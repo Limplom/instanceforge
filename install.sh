@@ -170,8 +170,9 @@ fetch_package() {
         (cd "$TMP" && sha256sum --quiet -c "$PACKAGE.sha256") || die "Die Prüfsumme stimmt nicht, es wurde nichts verändert." "The checksum does not match, nothing was changed."
     fi
     mkdir "$TMP/new"
-    tar -xzf "$TMP/$PACKAGE" -C "$TMP/new" --no-same-owner --strip-components=1 && [ -x "$TMP/new/$NAME" ] && [ -f "$TMP/new/VERSION" ] \
-        || die "Das ist kein Paket von $TITLE." "This is not a $TITLE package."
+    if ! { tar -xzf "$TMP/$PACKAGE" -C "$TMP/new" --no-same-owner --strip-components=1 && [ -x "$TMP/new/$NAME" ] && [ -f "$TMP/new/VERSION" ]; }; then
+        die "Das ist kein Paket von $TITLE." "This is not a $TITLE package."
+    fi
 }
 
 # Baut ein Image neu. Schlägt das bei einem Update fehl, bleibt das alte
