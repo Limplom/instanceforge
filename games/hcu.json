@@ -1,0 +1,19 @@
+{
+  "checked": "real",
+  "sources": ["https://steamah.com/hypercharge-unboxed-dedicated-server-guide/", "https://github.com/GameServerManagers/LinuxGSM"],
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-ServerName="},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "hint": "Bei Wellen höchstens 4", "group": "Allgemein", "type": "int", "min": 1, "max": 8, "in": "cmd", "arg": "?MaxPlayers="},
+    {"key": "map", "label": "Karte", "group": "Allgemein", "type": "select", "options": [["KidsBedroom", "Kids Bedroom"], ["Garage", "Garage"], ["Garden", "Garden"], ["ToyPalace", "Toy Palace"], ["Hallway_Hard", "Hallway (schwer)"], ["Hallway_Simple", "Hallway (leicht)"], ["Attic_Daytime", "Attic"], ["Bathroom", "Bathroom"], ["Airhockey_Shuffle", "Airhockey Shuffle"], ["Kitchen", "Kitchen"], ["Shed", "Shed"], ["Playground", "Playground"], ["NYApartment", "NY Apartment"]], "custom": true, "in": "cmd", "arg": "@1"},
+    {"key": "MapList", "label": "Weitere Karten", "hint": "Mit Komma getrennt", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "?MapList="},
+    {"key": "Game", "label": "Modus", "group": "Spielregeln", "type": "select", "options": [["WV", "Wellen"], ["SV", "Überleben"], ["DM", "Deathmatch"], ["TDM", "Team-Deathmatch"], ["PL", "Seuche"], ["FR", "Freies Spiel"]], "custom": true, "in": "cmd", "arg": "?Game="},
+    {"key": "Difficulty", "label": "Schwierigkeit", "hint": "Nur bei Wellen und Überleben", "group": "Spielregeln", "type": "select", "options": [["0", "Leicht"], ["1", "Normal"], ["2", "Schwer"], ["3", "Albtraum"]], "in": "cmd", "arg": "?Difficulty="},
+    {"key": "WeaponTypes", "label": "Waffen", "group": "Spielregeln", "type": "select", "options": [["0", "Normal"], ["1", "Maschinengewehre"], ["2", "Schrotflinten"], ["3", "Scharfschützengewehre"], ["4", "Werfer"], ["5", "Laser"], ["6", "Miniguns"], ["7", "Zufällig"]], "in": "cmd", "arg": "?WeaponTypes="},
+    {"key": "TimeLimit", "label": "Zeitlimit", "group": "Spielregeln", "type": "int", "min": 0, "max": 9999, "in": "cmd", "arg": "?TimeLimit="},
+    {"key": "ScoreLimit", "label": "Punktelimit", "group": "Spielregeln", "type": "int", "min": 0, "max": 1000, "in": "cmd", "arg": "?ScoreLimit="}
+  ],
+  "notes": [
+    "Der Server hat keine Config-Datei, alles steht im Startbefehl.",
+    "Er beantwortet keine Steam-Abfrage, deshalb zeigt das Panel keine Spielerzahl."
+  ]
+}

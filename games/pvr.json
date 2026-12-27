@@ -1,0 +1,34 @@
+{
+  "checked": "real",
+  "sources": ["https://pavlovwiki.com/index.php/Setting_up_a_dedicated_server", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "Pavlov/Saved/Config/LinuxServer/Game.ini", "format": "ini", "create": "[/Script/Pavlov.DedicatedServer]\nbEnabled=true\nServerName=Mein Server\nMaxPlayers=10\nMapRotation=(MapId=\"datacenter\", GameMode=\"TDM\")\n\n[InstanceForge]\nMapId=datacenter\nGameMode=TDM\n"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "hint": "Höchstens etwa 35 Zeichen", "group": "Allgemein", "type": "text", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "ApiKey", "label": "Schlüssel des Servers", "group": "Allgemein", "type": "password", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "Password", "label": "PIN", "hint": "Vier Ziffern", "group": "Allgemein", "type": "password", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 50, "default": "10", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "map", "label": "Erste Karte", "group": "Allgemein", "type": "select", "options": [["datacenter", "Datacenter"], ["sand", "Sand"], ["sand_night", "Sand (Nacht)"], ["bridge", "Bridge"], ["containeryard", "Container Yard"], ["siberia", "Prison Break"], ["hospital", "Hospital (Zombies)"], ["killhouse", "Killhouse"], ["range", "Schießstand"], ["santorini", "Santorini"], ["station", "Station"], ["industry", "Industry"], ["stalingrad", "Stalingrad"], ["stalingrad_night", "Stalingrad (Nacht)"], ["bunker", "Bunker"], ["japan", "Japan"], ["carnival", "Carnival"], ["PlazaCentral", "Plaza Central"], ["oilrig", "Oilrig"]], "custom": true, "in": "main", "section": "InstanceForge", "name": "MapId"},
+    {"key": "mode", "label": "Modus der ersten Karte", "group": "Allgemein", "type": "select", "options": [["TDM", "Team-Deathmatch"], ["DM", "Deathmatch"], ["SND", "Search and Destroy"], ["KOTH", "King of the Hill"], ["PUSH", "Push"], ["GUN", "Gun Game"], ["WW2GUN", "Gun Game (Zweiter Weltkrieg)"], ["OITC", "One in the Chamber"], ["TANKTDM", "Panzer-Deathmatch"], ["TTT", "TTT"], ["ZWV", "Zombies"], ["HIDE", "Verstecken"], ["INFECTION", "Infektion"], ["PH", "Prop Hunt"]], "in": "main", "section": "InstanceForge", "name": "GameMode"},
+    {"key": "bSecured", "label": "VAC-Schutz", "group": "Allgemein", "type": "bool", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "bWhitelist", "label": "Nur Spieler der Whitelist", "group": "Allgemein", "type": "bool", "default": "false", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "bCompetitive", "label": "Wettkampf", "hint": "Gilt nur für „Search and Destroy“", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "TimeLimit", "label": "Zeitlimit je Karte (Minuten)", "group": "Spielregeln", "type": "int", "min": 1, "default": "60", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "LimitedAmmoType", "label": "Munition", "group": "Spielregeln", "type": "select", "options": [["0", "Unbegrenzt"], ["1", "Begrenzt, eine Kiste je Waffenart"], ["2", "Begrenzt, eine Kiste je Waffe"], ["3", "Regelt die Karte"], ["4", "Nur Spezialwaffen begrenzt"], ["5", "Begrenzt, ohne Kisten"]], "default": "0", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "AFKTimeLimit", "label": "Rauswurf bei Untätigkeit (Sekunden)", "hint": "0 schaltet es aus", "group": "Spielregeln", "type": "int", "min": 0, "default": "300", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "bEnableBots", "label": "Mit Bots auffüllen", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "bCustomServer", "label": "Erweiterte Funktionen für Mods", "group": "Spielregeln", "type": "bool", "in": "main", "section": "/Script/Pavlov.DedicatedServer"},
+    {"key": "TickRate", "label": "Tickrate", "group": "Leistung", "type": "int", "min": 50, "max": 120, "default": "90", "in": "main", "section": "/Script/Pavlov.DedicatedServer"}
+  ],
+  "prepare": "ln -sfn /usr/lib/x86_64-linux-gnu/libc++.so.1 Pavlov/Binaries/Linux/libc++.so; f=Pavlov/Saved/Config/LinuxServer/Game.ini; w() { sed -n \"/^\\[InstanceForge\\]/,\\$s/^$1=//p\" \"$f\" | tail -n1 | tr -cd 'A-Za-z0-9_-'; }; m=$(w MapId); g=$(w GameMode); [ -z \"$m\" ] || [ -z \"$g\" ] || sed -i \"0,/^MapRotation=.*/s//MapRotation=(MapId=\\\"$m\\\", GameMode=\\\"$g\\\")/\" \"$f\"",
+  "ports": "+400",
+  "lists": [
+    {"key": "bans", "label": "Gebannte", "file": "Pavlov/Saved/Config/blacklist.txt", "id": "name"},
+    {"key": "whitelist", "label": "Whitelist", "file": "Pavlov/Saved/Config/whitelist.txt", "id": "name"}
+  ],
+  "notes": [
+    "Ohne eigenen Schlüssel von https://pavlov-ms.vankrupt.com/servers/v1/key erscheint der Server nicht in der Liste.",
+    "Weitere Karten: in Game.ini eine Zeile MapRotation= je Karte, das geht nur über „Dateien“. Ohne bEnabled=true dort bleibt der Server leer."
+  ]
+}

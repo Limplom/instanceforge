@@ -1,0 +1,27 @@
+{
+  "checked": "docs",
+  "sources": ["https://starbounder.org/Guide:Setting_Up_Multiplayer", "https://github.com/GameServerManagers/Game-Server-Configs/tree/main/sb"],
+  "files": {
+    "main": {"path": "storage/starbound_server.config", "format": "json"}
+  },
+  "settings": [
+    {"key": "serverName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "maxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": 8, "in": "main"},
+    {"key": "allowAnonymousConnections", "label": "Ohne Konto beitreten", "hint": "Aus: nur Konten aus „serverUsers“ in der Datei", "group": "Allgemein", "type": "bool", "in": "main"},
+    {"key": "allowAdminCommands", "label": "Admin-Befehle erlaubt", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main"},
+    {"key": "allowAdminCommandsFromAnyone", "label": "Admin-Befehle für alle", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main"},
+    {"key": "maxTeamSize", "label": "Größe eines Teams", "group": "Spielregeln", "type": "int", "min": 1, "in": "main"},
+    {"key": "allowAssetsMismatch", "label": "Andere Mods beim Spieler erlauben", "group": "Netzwerk", "type": "bool", "in": "main"},
+    {"key": "checkAssetsDigest", "label": "Spieldateien der Spieler prüfen", "group": "Netzwerk", "type": "bool", "default": "false", "in": "main"},
+    {"key": "safeScripts", "label": "Skripte nur eingeschränkt", "group": "Netzwerk", "type": "bool", "in": "main"},
+    {"key": "runQueryServer", "label": "Abfrage der Spielerzahl", "hint": "Ohne sie zeigt das Panel keine Spieler an", "group": "Netzwerk", "type": "bool", "default": "false", "in": "main"},
+    {"key": "gameServerPort", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "main"},
+    {"key": "queryServerPort", "label": "Port der Abfrage", "group": "Netzwerk", "type": "int", "port": true, "in": "main"}
+  ],
+  "query": {"port": "+0"},
+  "saves": "storage",
+  "notes": [
+    "Die Einstellungen gibt es erst nach dem ersten Start.",
+    "Ein Passwort gibt es nicht für den ganzen Server, sondern je Konto unter „serverUsers“ in storage/starbound_server.config."
+  ]
+}

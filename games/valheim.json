@@ -1,0 +1,39 @@
+{
+  "checked": "real",
+  "sources": ["https://www.valheimgame.com/support/a-guide-to-dedicated-servers/"],
+  "settings": [
+    {"key": "name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-name"},
+    {"key": "password", "label": "Passwort", "hint": "Mindestens 5 Zeichen, darf nicht im Welt-Namen vorkommen", "group": "Allgemein", "type": "password", "in": "cmd", "arg": "-password"},
+    {"key": "public", "label": "In der Serverliste zeigen", "hint": "Aus: beitreten nur über die Adresse, die Spielerzahl fehlt dann auch im Panel", "group": "Allgemein", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "cmd", "arg": "-public"},
+    {"key": "crossplay", "label": "Crossplay", "hint": "Lässt Spieler von Xbox und aus dem Microsoft Store dazu", "group": "Allgemein", "type": "bool", "in": "cmd", "arg": "-crossplay"},
+    {"key": "preset", "label": "Voreinstellung", "hint": "Setzt alle Regler darunter. Wird in der Welt gespeichert", "group": "Spielregeln", "type": "select", "options": [["normal", "Normal"], ["casual", "Gemütlich"], ["easy", "Leicht"], ["hard", "Schwer"], ["hardcore", "Hardcore"], ["immersive", "Immersiv"], ["hammer", "Hammer (freies Bauen)"]], "in": "cmd", "arg": "-preset"},
+    {"key": "combat", "label": "Kampf", "group": "Spielregeln", "type": "select", "options": [["default", "Normal"], ["veryeasy", "Sehr leicht"], ["easy", "Leicht"], ["hard", "Schwer"], ["veryhard", "Sehr schwer"]], "in": "cmd", "arg": "-modifier combat"},
+    {"key": "deathpenalty", "label": "Strafe beim Tod", "group": "Spielregeln", "type": "select", "options": [["default", "Normal"], ["casual", "Sehr gering"], ["veryeasy", "Gering"], ["easy", "Leicht"], ["hard", "Schwer"], ["hardcore", "Hardcore"]], "in": "cmd", "arg": "-modifier deathpenalty"},
+    {"key": "resources", "label": "Rohstoffe", "group": "Spielregeln", "type": "select", "options": [["default", "Normal"], ["muchless", "Viel weniger"], ["less", "Weniger"], ["more", "Mehr"], ["muchmore", "Viel mehr"], ["most", "Am meisten"]], "in": "cmd", "arg": "-modifier resources"},
+    {"key": "raids", "label": "Überfälle", "group": "Spielregeln", "type": "select", "options": [["default", "Normal"], ["none", "Keine"], ["muchless", "Viel weniger"], ["less", "Weniger"], ["more", "Mehr"], ["muchmore", "Viel mehr"]], "in": "cmd", "arg": "-modifier raids"},
+    {"key": "portals", "label": "Portale", "group": "Spielregeln", "type": "select", "options": [["default", "Normal"], ["casual", "Alles darf mit"], ["hard", "Keine Portale bei Bossen"], ["veryhard", "Keine Portale"]], "in": "cmd", "arg": "-modifier portals"},
+    {"key": "nobuildcost", "label": "Bauen ohne Material", "hint": "Bleibt in der Welt gespeichert, auch wenn man es wieder ausschaltet", "group": "Spielregeln", "type": "bool", "in": "cmd", "arg": "-setkey nobuildcost"},
+    {"key": "playerevents", "label": "Überfälle je nach Spielerfortschritt", "hint": "Bleibt in der Welt gespeichert", "group": "Spielregeln", "type": "bool", "in": "cmd", "arg": "-setkey playerevents"},
+    {"key": "passivemobs", "label": "Gegner greifen nicht von selbst an", "hint": "Bleibt in der Welt gespeichert", "group": "Spielregeln", "type": "bool", "in": "cmd", "arg": "-setkey passivemobs"},
+    {"key": "nomap", "label": "Ohne Karte", "hint": "Bleibt in der Welt gespeichert", "group": "Spielregeln", "type": "bool", "in": "cmd", "arg": "-setkey nomap"},
+    {"key": "world", "label": "Name der Welt", "hint": "Ein neuer Name legt eine neue Welt an", "group": "Welt", "type": "text", "in": "cmd", "arg": "-world"},
+    {"key": "saveinterval", "label": "Speicherabstand (Sekunden)", "group": "Welt", "type": "int", "min": 5, "default": 1800, "in": "cmd", "arg": "-saveinterval"},
+    {"key": "backups", "label": "Automatische Sicherungen", "group": "Welt", "type": "int", "min": 1, "default": 4, "in": "cmd", "arg": "-backups"},
+    {"key": "backupshort", "label": "Erste Sicherung nach (Sekunden)", "group": "Welt", "type": "int", "min": 5, "default": 7200, "in": "cmd", "arg": "-backupshort"},
+    {"key": "backuplong", "label": "Weitere Sicherungen alle (Sekunden)", "group": "Welt", "type": "int", "min": 5, "default": 43200, "in": "cmd", "arg": "-backuplong"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1",
+  "saves": "welt",
+  "prepare": "if [ -f BepInEx/core/BepInEx.Preloader.dll ] && [ -f doorstop_libs/libdoorstop_x64.so ]; then export DOORSTOP_ENABLED=1 DOORSTOP_TARGET_ASSEMBLY=./BepInEx/core/BepInEx.Preloader.dll LD_PRELOAD=\"$PWD/doorstop_libs/libdoorstop_x64.so${LD_PRELOAD:+:$LD_PRELOAD}\"; fi",
+  "lists": [
+    {"key": "admins", "label": "Admins", "file": "welt/adminlist.txt", "id": "steamid64"},
+    {"key": "banned", "label": "Gebannte", "file": "welt/bannedlist.txt", "id": "steamid64"},
+    {"key": "permitted", "label": "Whitelist", "file": "welt/permittedlist.txt", "id": "steamid64"}
+  ],
+  "notes": [
+    "Die Regler unter Spielregeln merkt sich die Welt. Zum Zurückstellen „Normal“ wählen, leer lassen ändert nichts.",
+    "Steht jemand auf der Whitelist, kommen nur noch Spieler von der Liste auf den Server."
+  ],
+  "mods": {"source": "thunderstore", "community": "valheim"}
+}

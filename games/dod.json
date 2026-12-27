@@ -1,0 +1,22 @@
+{
+  "extends": "_goldsrc",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/dod"],
+  "files": {
+    "main": {"path": "dod/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\npausable 0\nsv_aim 0\nexec listip.cfg\nexec banned.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dod_anzio", "dod_anzio"], ["dod_avalanche", "dod_avalanche"], ["dod_caen", "dod_caen"], ["dod_charlie", "dod_charlie"], ["dod_chemille", "dod_chemille"], ["dod_donner", "dod_donner"], ["dod_escape", "dod_escape"], ["dod_falaise", "dod_falaise"], ["dod_flash", "dod_flash"], ["dod_flugplatz", "dod_flugplatz"], ["dod_forest", "dod_forest"], ["dod_glider", "dod_glider"], ["dod_jagd", "dod_jagd"], ["dod_kalt", "dod_kalt"], ["dod_kraftstoff", "dod_kraftstoff"], ["dod_merderet", "dod_merderet"], ["dod_northbound", "dod_northbound"], ["dod_saints", "dod_saints"], ["dod_sturm", "dod_sturm"], ["dod_switch", "dod_switch"], ["dod_vicenza", "dod_vicenza"], ["dod_zalec", "dod_zalec"]], "custom": true},
+    {"key": "mp_allowspectators", "label": "Zuschauer erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "mp_forcecamera", "label": "Zuschauen nach dem Tod", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Alle Spieler"], ["1", "Nur das eigene Team"], ["2", "Nur aus der eigenen Position"]], "default": "1"},
+    {"key": "mp_fadetoblack", "label": "Schwarzer Bildschirm nach dem Tod", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_falldamage", "label": "Realistischer Fallschaden", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "mp_flashlight", "label": "Taschenlampe erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_footsteps", "label": "Schritte hörbar", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "mp_deathmsg", "label": "Todesmeldungen anzeigen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "mp_spawnbazookas", "label": "Panzerfäuste auf der Karte", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "mp_limitalliesspring", "label": "Höchstzahl Scharfschützen (Alliierte)", "group": "Teams", "type": "int", "in": "main", "min": -1, "hint": "-1 = beliebig viele", "default": "-1"},
+    {"key": "mp_limitaxisscopedkar", "label": "Höchstzahl Scharfschützen (Achse)", "group": "Teams", "type": "int", "in": "main", "min": -1, "hint": "-1 = beliebig viele", "default": "-1"}
+  ]
+}

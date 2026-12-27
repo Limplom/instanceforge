@@ -1,0 +1,33 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/css"],
+  "files": {
+    "main": {"path": "cstrike/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["cs_assault", "cs_assault"], ["cs_compound", "cs_compound"], ["cs_havana", "cs_havana"], ["cs_italy", "cs_italy"], ["cs_militia", "cs_militia"], ["cs_office", "cs_office"], ["de_aztec", "de_aztec"], ["de_cbble", "de_cbble"], ["de_chateau", "de_chateau"], ["de_dust", "de_dust"], ["de_dust2", "de_dust2"], ["de_inferno", "de_inferno"], ["de_nuke", "de_nuke"], ["de_piranesi", "de_piranesi"], ["de_port", "de_port"], ["de_prodigy", "de_prodigy"], ["de_tides", "de_tides"], ["de_train", "de_train"]], "custom": true},
+    {"key": "mp_roundtime", "label": "Rundenzeit (Minuten)", "group": "Spielregeln", "type": "float", "in": "main", "min": 1, "default": "2.5", "max": 9},
+    {"key": "mp_freezetime", "label": "Wartezeit zu Rundenbeginn (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "6", "max": 60},
+    {"key": "mp_buytime", "label": "Kaufzeit (Minuten)", "group": "Spielregeln", "type": "float", "in": "main", "min": 0.25, "default": "1.5"},
+    {"key": "mp_c4timer", "label": "Zeit bis zur Bombenexplosion (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 10, "default": "45", "max": 90},
+    {"key": "mp_startmoney", "label": "Startgeld", "group": "Spielregeln", "type": "int", "in": "main", "min": 800, "max": 16000, "default": "800"},
+    {"key": "mp_winlimit", "label": "Siege bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_maxrounds", "label": "Runden je Karte", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_forcecamera", "label": "Zuschauen nach dem Tod", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Alle Spieler"], ["1", "Nur das eigene Team"], ["2", "Nur aus der eigenen Position"]], "default": "1"},
+    {"key": "mp_fadetoblack", "label": "Schwarzer Bildschirm nach dem Tod", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_flashlight", "label": "Taschenlampe erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_footsteps", "label": "Schritte hörbar", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_autoteambalance", "label": "Teams automatisch ausgleichen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_limitteams", "label": "Erlaubter Unterschied zwischen den Teams", "group": "Teams", "type": "int", "in": "main", "min": 0, "hint": "Spieler, 0 = beliebig", "default": "2", "max": 30},
+    {"key": "mp_autokick", "label": "Untätige und Teamkiller entfernen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_tkpunish", "label": "Teamkiller setzen eine Runde aus", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "bot_quota", "label": "Anzahl Bots", "group": "Bots", "type": "int", "in": "main", "min": 0, "default": "0"},
+    {"key": "bot_difficulty", "label": "Stärke der Bots", "group": "Bots", "type": "select", "in": "main", "options": [["0", "Leicht"], ["1", "Normal"], ["2", "Schwer"], ["3", "Experte"]], "default": "1"},
+    {"key": "bot_quota_mode", "label": "Bots zählen", "group": "Bots", "type": "select", "in": "main", "options": [["normal", "Feste Anzahl"], ["fill", "Auffüllen: Spieler zählen mit"], ["match", "Verhältnis je Spieler"]], "default": "normal"},
+    {"key": "bot_join_after_player", "label": "Bots erst, wenn ein Spieler da ist", "group": "Bots", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "bot_auto_vacate", "label": "Bots machen Platz für Spieler", "group": "Bots", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 1, "default": "10", "max": 120},
+    {"key": "sv_airaccelerate", "label": "Beschleunigung in der Luft", "group": "Welt", "type": "float", "in": "main", "min": 0, "hint": "Höhere Werte machen Surfen und Springen leichter", "default": "10"}
+  ]
+}

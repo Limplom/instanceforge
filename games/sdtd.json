@@ -1,0 +1,53 @@
+{
+  "checked": "real",
+  "sources": ["https://developer.valvesoftware.com/wiki/7_Days_to_Die_Dedicated_Server", "https://7daystodie.wiki.gg/wiki/Server"],
+  "files": {
+    "main": {"path": "serverconfig.xml", "format": "xml-property"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "ServerPassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main"},
+    {"key": "ServerDescription", "label": "Beschreibung", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "ServerWebsiteURL", "label": "Webseite", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "ServerLoginConfirmationText", "label": "Text beim Beitreten", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "ServerMaxPlayerCount", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "in": "main"},
+    {"key": "ServerReservedSlots", "label": "Freigehaltene Plätze", "group": "Allgemein", "type": "int", "min": 0, "in": "main"},
+    {"key": "ServerVisibility", "label": "Sichtbarkeit", "group": "Allgemein", "type": "select", "options": [["2", "Öffentlich"], ["1", "Nur Freunde"], ["0", "Nicht in der Liste"]], "in": "main"},
+    {"key": "Region", "label": "Region", "group": "Allgemein", "type": "select", "options": [["NorthAmericaEast", "Nordamerika Ost"], ["NorthAmericaWest", "Nordamerika West"], ["CentralAmerica", "Mittelamerika"], ["SouthAmerica", "Südamerika"], ["Europe", "Europa"], ["Russia", "Russland"], ["Asia", "Asien"], ["MiddleEast", "Naher Osten"], ["Africa", "Afrika"], ["Oceania", "Ozeanien"]], "in": "main"},
+    {"key": "Language", "label": "Sprache der Spieler", "hint": "Englischer Name, z. B. German", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "ServerAllowCrossplay", "label": "Crossplay", "hint": "Braucht EAC und höchstens 8 Plätze", "group": "Allgemein", "type": "bool", "in": "main"},
+    {"key": "SandboxCode", "label": "Schwierigkeit und Regeln (Sandbox-Code)", "hint": "Einen eigenen Code zeigt das Spiel unter „Neues Spiel“ bei den Sandbox-Optionen", "group": "Spielregeln", "type": "select", "options": [["AAAKABKARDBNB", "Scavenger (am leichtesten)"], ["AAAJABJACJADJARFBNC", "Adventurer"], ["A", "Nomad"], ["AAAGABGARJ", "Warrior"], ["AAAEABEARKBNE", "True Survivalist"], ["AAADABDARLBNF", "Insane (am schwersten)"]], "custom": true, "in": "main"},
+    {"key": "PlayerKillingMode", "label": "Kampf unter Spielern", "group": "Spielregeln", "type": "select", "options": [["0", "Aus"], ["1", "Nur Verbündete"], ["2", "Nur Fremde"], ["3", "Alle"]], "in": "main"},
+    {"key": "BuildCreate", "label": "Kreativmodus", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "PlayerSafeZoneLevel", "label": "Schutz für Neue bis Stufe", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "PlayerSafeZoneHours", "label": "Schutz für Neue (Spielstunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "AllowSpawnNearFriend", "label": "Bei Freunden einsteigen", "group": "Spielregeln", "type": "select", "options": [["0", "Nein"], ["1", "Immer"], ["2", "Nur nahe Freunde im Wald"]], "in": "main"},
+    {"key": "BedrollDeadZoneSize", "label": "Zombiefreie Zone um den Schlafsack (Blöcke)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "PartySharedKillRange", "label": "Reichweite für geteilte Erfahrung", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "CameraRestrictionMode", "label": "Kamera", "group": "Spielregeln", "type": "select", "options": [["0", "Frei wählbar"], ["1", "Nur Ego"], ["2", "Nur Schulterblick"]], "in": "main"},
+    {"key": "GameWorld", "label": "Welt", "group": "Welt", "type": "select", "options": [["Navezgane", "Navezgane (feste Karte)"], ["RWG", "Zufällig erzeugt"], ["Pregen06k01", "Vorgefertigt 6k 1"], ["Pregen06k02", "Vorgefertigt 6k 2"], ["Pregen08k01", "Vorgefertigt 8k 1"], ["Pregen08k02", "Vorgefertigt 8k 2"]], "custom": true, "in": "main"},
+    {"key": "WorldGenSeed", "label": "Seed", "hint": "Nur bei zufällig erzeugter Welt", "group": "Welt", "type": "text", "in": "main"},
+    {"key": "WorldGenSize", "label": "Größe", "hint": "Nur bei zufällig erzeugter Welt", "group": "Welt", "type": "select", "options": [["6144", "6144"], ["8192", "8192"], ["10240", "10240"]], "custom": true, "in": "main"},
+    {"key": "GameName", "label": "Name des Spielstands", "hint": "Ein neuer Name beginnt von vorn", "group": "Welt", "type": "text", "in": "main"},
+    {"key": "MaxChunkAge", "label": "Gebiete zurücksetzen nach (Spieltagen)", "hint": "-1 ist aus", "group": "Welt", "type": "int", "min": -1, "in": "main"},
+    {"key": "LandClaimCount", "label": "Grundstücke je Spieler", "group": "Grundstücke", "type": "int", "min": 0, "in": "main"},
+    {"key": "LandClaimSize", "label": "Größe (Blöcke)", "group": "Grundstücke", "type": "int", "min": 1, "in": "main"},
+    {"key": "LandClaimDeadZone", "label": "Abstand (Blöcke)", "group": "Grundstücke", "type": "int", "min": 0, "in": "main"},
+    {"key": "LandClaimExpiryTime", "label": "Verfall nach (Tagen offline)", "group": "Grundstücke", "type": "int", "min": 0, "in": "main"},
+    {"key": "LandClaimOnlineDurabilityModifier", "label": "Schutz, wenn Besitzer da ist (Faktor)", "hint": "0 ist unzerstörbar", "group": "Grundstücke", "type": "int", "min": 0, "in": "main"},
+    {"key": "LandClaimOfflineDurabilityModifier", "label": "Schutz, wenn Besitzer weg ist (Faktor)", "hint": "0 ist unzerstörbar", "group": "Grundstücke", "type": "int", "min": 0, "in": "main"},
+    {"key": "MaxSpawnedZombies", "label": "Zombies höchstens", "group": "Leistung", "type": "int", "min": 0, "in": "main"},
+    {"key": "MaxSpawnedAnimals", "label": "Tiere höchstens", "group": "Leistung", "type": "int", "min": 0, "in": "main"},
+    {"key": "ServerMaxAllowedViewDistance", "label": "Sichtweite", "group": "Leistung", "type": "int", "min": 6, "max": 12, "in": "main"},
+    {"key": "SaveDataLimit", "label": "Platz für den Spielstand (MB)", "hint": "-1 ist unbegrenzt", "group": "Leistung", "type": "int", "min": -1, "in": "main"},
+    {"key": "ServerPort", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "main"},
+    {"key": "EACEnabled", "label": "Easy Anti-Cheat", "group": "Netzwerk", "type": "bool", "in": "main"}
+  ],
+  "query": {"port": "+0"},
+  "ports": "+1, +2",
+  "saves": ".local/share/7DaysToDie",
+  "notes": [
+    "Seit Version 3 stehen Schwierigkeit, Erfahrung, Beute, Blutmond und Tageslänge zusammen im Sandbox-Code. Die alten Einträge dafür liest der Server nicht mehr.",
+    "Admins, Gebannte und die Whitelist stehen in .local/share/7DaysToDie/Saves/serveradmin.xml."
+  ]
+}

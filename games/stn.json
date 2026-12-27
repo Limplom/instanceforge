@@ -1,0 +1,47 @@
+{
+  "checked": "real",
+  "sources": ["https://survivethenights.fandom.com/wiki/Server_Config", "https://github.com/GameServerManagers/Game-Server-Configs"],
+  "files": {
+    "main": {"path": "Config/ServerConfig.txt", "format": "ini", "create_from": "Server_Linux_x64_Data/StreamingAssets/Config_Template/ServerConfig.txt"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "serverPassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main"},
+    {"key": "slots", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "in": "cmd", "arg": "-mc"},
+    {"key": "ShowInPublicLobby", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "ServerOwner", "label": "Besitzer (SteamID64)", "hint": "Vor dem ersten Start eintragen", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "WelcomeMessage", "label": "Begrüßung beim ersten Mal", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "RecurringWelcomeMessage", "label": "Begrüßung bei jedem Beitritt", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "pvpDisabled", "label": "Spieler können sich nicht verletzen", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "playerNutrition", "label": "Hunger und Durst", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "useCraftLeveling", "label": "Herstellen über Stufen freischalten", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "allowMapUsage", "label": "Karte erlaubt", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "showDeathMessages", "label": "Tode melden", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "PlayerStartingAttributePoints", "label": "Attributpunkte zu Beginn", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "ZombieAmount", "label": "Zombies", "group": "Zombies", "type": "int", "min": 0, "max": 6, "in": "main"},
+    {"key": "ZombieMinHealth", "label": "Leben der Zombies, mindestens", "group": "Zombies", "type": "int", "min": 1, "in": "main"},
+    {"key": "ZombieMaxHealth", "label": "Leben der Zombies, höchstens", "group": "Zombies", "type": "int", "min": 1, "in": "main"},
+    {"key": "ZombieHeadshotsOnly", "label": "Zombies sterben nur durch Kopftreffer", "group": "Zombies", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "roamingHordeEnabled", "label": "Umherziehende Horden", "group": "Zombies", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "HordeAvoidanceAllowed", "label": "Horden kann man ausweichen", "group": "Zombies", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "WorldName", "label": "Name der Welt", "group": "Welt", "type": "text", "in": "main"},
+    {"key": "DayCycleInMinutes", "label": "Länge eines Tages (Minuten)", "group": "Welt", "type": "int", "min": 1, "in": "main"},
+    {"key": "ProgressTime", "label": "Zeit läuft", "group": "Welt", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "StartingHour", "label": "Startstunde", "group": "Welt", "type": "int", "min": 0, "max": 23, "in": "main"},
+    {"key": "RandomWeather", "label": "Wechselndes Wetter", "group": "Welt", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "LootSpawnRate", "label": "Beute", "hint": "0 ist keine", "group": "Welt", "type": "int", "min": 0, "max": 9, "in": "main"},
+    {"key": "VehicleSpawnRate", "label": "Fahrzeuge", "group": "Welt", "type": "int", "min": 0, "max": 9, "in": "main"},
+    {"key": "VehicleRespawn", "label": "Fahrzeuge erscheinen neu", "group": "Welt", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "ItemDecaySystem", "label": "Gegenstände verfallen", "group": "Welt", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "PowerStationShutoff", "label": "Strom fällt aus nach (Tagen)", "group": "Welt", "type": "int", "in": "main"},
+    {"key": "waterPlantShutoff", "label": "Wasser fällt aus nach (Tagen)", "group": "Welt", "type": "int", "in": "main"},
+    {"key": "ServerPort", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "main"},
+    {"key": "UseUpnp", "label": "Ports im Router selbst öffnen (UPnP)", "group": "Netzwerk", "type": "bool", "true": "True", "false": "False", "in": "main"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1",
+  "saves": "Config",
+  "notes": [
+    "Die Welt liegt in der versteckten Datei .stn-server-V8.db im Serverordner, für eine Sicherung gehört sie zum Ordner Config dazu."
+  ]
+}

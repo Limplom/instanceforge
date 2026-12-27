@@ -1,0 +1,24 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/nmrih"],
+  "files": {
+    "main": {"path": "nmrih/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "prepare": "sed -i 's#|[.][.]/[.][.]/workshop/#|steamapps/workshop/#' nmrih/gameinfo.txt",
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["nmo_anxiety", "nmo_anxiety"], ["nmo_asylum", "nmo_asylum"], ["nmo_boardwalk", "nmo_boardwalk"], ["nmo_broadway", "nmo_broadway"], ["nmo_broadway2", "nmo_broadway2"], ["nmo_brooklyn", "nmo_brooklyn"], ["nmo_cabin", "nmo_cabin"], ["nmo_chinatown", "nmo_chinatown"], ["nmo_cleopas", "nmo_cleopas"], ["nmo_fema", "nmo_fema"], ["nmo_junction", "nmo_junction"], ["nmo_lakeside", "nmo_lakeside"], ["nmo_quarantine", "nmo_quarantine"], ["nmo_rockpit", "nmo_rockpit"], ["nmo_shelter", "nmo_shelter"], ["nmo_shoreline", "nmo_shoreline"], ["nmo_suzhou", "nmo_suzhou"], ["nmo_toxteth", "nmo_toxteth"], ["nmo_toxtethdark", "nmo_toxtethdark"], ["nmo_underground", "nmo_underground"], ["nmo_zephyr", "nmo_zephyr"], ["nms_arpley", "nms_arpley"], ["nms_camilla", "nms_camilla"], ["nms_campblood", "nms_campblood"], ["nms_drugstore", "nms_drugstore"], ["nms_favela", "nms_favela"], ["nms_flooded", "nms_flooded"], ["nms_isolated", "nms_isolated"], ["nms_laundry", "nms_laundry"], ["nms_midwest", "nms_midwest"], ["nms_northway", "nms_northway"], ["nms_notld", "nms_notld"], ["nms_ransack", "nms_ransack"], ["nms_silence", "nms_silence"]], "custom": true, "hint": "nmo_ = Mission, nms_ = Überleben"},
+    {"key": "sv_difficulty", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "in": "main", "options": [["casual", "Leicht (Casual)"], ["classic", "Klassisch"], ["nightmare", "Albtraum (Nightmare)"]], "default": "classic"},
+    {"key": "sv_realism", "label": "Realismus-Modus", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "sv_hardcore_survival", "label": "Hardcore im Überlebensmodus", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "sv_friendly_fire_factor", "label": "Schaden am eigenen Team (Anteil)", "group": "Spielregeln", "type": "float", "in": "main", "min": 0, "hint": "1 = voller Schaden", "default": "0.1"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "mp_forcecamera", "label": "Zuschauen nach dem Tod", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Alle Spieler"], ["1", "Nur das eigene Team"], ["2", "Nur aus der eigenen Position"]], "default": "1"},
+    {"key": "sv_idle_autokick_time", "label": "Untätige nach (Sekunden) entfernen", "group": "Teams", "type": "int", "in": "main", "min": 0, "default": "120"},
+    {"key": "mp_mapcycle_empty_timeout_seconds", "label": "Leeren Server zur nächsten Karte wechseln (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = nie", "default": "0"},
+    {"key": "maxplayers", "label": "Spielerplätze", "group": "Allgemein", "type": "int", "in": "cmd", "arg": "-maxplayers", "min": 1, "max": 8},
+    {"key": "sv_vote_issue_kick_allowed", "label": "Abstimmung: Spieler kicken", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "sv_vote_issue_changelevel_allowed", "label": "Abstimmung: Karte wechseln", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_vote_issue_changedifficulty_allowed", "label": "Abstimmung: Schwierigkeit", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"}
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/CubeCoders/AMPTemplates", "https://github.com/GameServerManagers/Game-Server-Configs"],
+  "files": {
+    "main": {"path": "Dragons/Saved/Config/LinuxServer/Game.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-SteamServerName="},
+    {"key": "sServerMOTD", "label": "Begrüßung", "group": "Allgemein", "type": "text", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "sServerPassword", "label": "Admin-Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "sServerDiscord", "label": "Discord-Einladung", "group": "Allgemein", "type": "text", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "iMaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 200, "default": "100", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bUseFriendsList", "label": "Freundesliste", "group": "Allgemein", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bDisablePVP", "label": "PvP aus", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bDisableAI", "label": "Computergesteuerte Tiere aus", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bRoleplay", "label": "Rollenspiel-Funktionen", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bEnableGroupDamage", "label": "Schaden in der eigenen Gruppe", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bFlagHatchlingKillers", "label": "Wer Jungtiere tötet, wird markiert", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "iMaxClans", "label": "Clans auf dem Server", "group": "Spielregeln", "type": "int", "min": 0, "max": 255, "default": "255", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "iMaxClanMembers", "label": "Mitglieder je Clan", "group": "Spielregeln", "type": "int", "min": 8, "max": 1000, "default": "1000", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bAlwaysShowAdminTags", "label": "Admins immer kennzeichnen", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bAlwaysShowPlayerTags", "label": "Spielernamen immer zeigen", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bChatShowClanTags", "label": "Clan im Chat zeigen", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "iCorpseDespawnTime", "label": "Kadaver verschwinden nach (Sekunden)", "group": "Welt", "type": "int", "min": 60, "max": 86400, "default": "300", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "iAutoSaveSeconds", "label": "Speicherabstand (Sekunden)", "group": "Leistung", "type": "int", "min": 60, "max": 3600, "default": "300", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "iMaxLatencyMS", "label": "Höchster Ping (ms)", "group": "Netzwerk", "type": "int", "min": 100, "max": 800, "default": "800", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"},
+    {"key": "bUseLatencyHardCap", "label": "Bei zu hohem Ping trennen", "group": "Netzwerk", "type": "bool", "true": "True", "false": "False", "default": "False", "in": "main", "section": "/Game/_Dev/Runtime/Classes/DragonsGI.DragonsGI_C"}
+  ],
+  "query": {"port": "arg:-QueryPort="},
+  "ports": "27015",
+  "saves": "Dragons/Saved",
+  "notes": [
+    "Admins stehen in Game.ini als Zeile sServerAdmins=SteamID je Person, das geht nur über „Dateien“.",
+    "Der Server braucht etwa 5 GB Arbeitsspeicher, und das Stoppen dauert ein bis zwei Minuten."
+  ]
+}

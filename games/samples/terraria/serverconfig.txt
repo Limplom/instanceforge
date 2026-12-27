@@ -1,0 +1,10 @@
+difficulty=1
+language=de-DE
+worldrollbackstokeep=2
+npcstream=60
+journeypermission_godmode=2
+journeypermission_setdifficulty=2
+journeypermission_time_setspeed=2
+journeypermission_time_setfrozen=2
+journeypermission_setspawnrate=2
+journeypermission_biomespread_setfrozen=2

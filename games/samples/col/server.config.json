@@ -1,0 +1,22 @@
+{
+  "NewOptions": {
+    "WorldName": "Welt",
+    "Seed": "Hallo",
+    "DifficultyKey": "2",
+    "DifficultyIsLocked": false
+  },
+  "ServerSettings": {
+    "ServerName": "Mein Server",
+    "ServerPassword": "",
+    "ServerIP": "0.0.0.0",
+    "ServerGamePort": 27004,
+    "UseVAC": false,
+    "MaxPlayerCount": 12,
+    "MaxDrawDistance": 1024,
+    "NetworkType": "SteamOnline",
+    "ServerListPublicly": true,
+    "ServerListLAN": true,
+    "ServerListFriends": true,
+    "RCONPassword": ""
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "checked": "real",
+  "sources": ["https://squad.fandom.com/wiki/Server_Configuration", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "PostScriptum/ServerConfig/Server.cfg", "format": "ini"},
+    "extra": {"path": "PostScriptum/ServerConfig/CustomOptions.cfg", "format": "ini"},
+    "rcon": {"path": "PostScriptum/ServerConfig/Rcon.cfg", "format": "ini"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "ServerPassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main"},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 100, "in": "main"},
+    {"key": "NumReservedSlots", "label": "Reservierte Plätze", "group": "Allgemein", "type": "int", "min": 0, "in": "main"},
+    {"key": "ShouldAdvertise", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "in": "main"},
+    {"key": "ServerMessageInterval", "label": "Abstand der Servernachrichten (Sekunden)", "group": "Allgemein", "type": "int", "min": 1, "in": "main"},
+    {"key": "MapVoting", "label": "Abstimmung über Karten", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "AllowTeamChanges", "label": "Teamwechsel erlauben", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "PreventTeamChangeIfUnbalanced", "label": "Teamwechsel nur bei Ausgleich", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "NumPlayersDiffForTeamChanges", "label": "Größter Unterschied der Teams", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "EnforceTeamBalance", "label": "Teams ausgleichen", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "RejoinSquadDelayAfterKick", "label": "Sperre nach Rauswurf aus der Section (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "TKAutoKickEnabled", "label": "Bei Teamkills sperren", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "AutoTKBanTime", "label": "Dauer der Sperre (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "RecordDemos", "label": "Runden aufzeichnen", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "SeedPlayersThreshold", "label": "Spieler bis zum echten Spiel", "group": "Seeding", "type": "int", "min": 1, "default": "45", "in": "extra"},
+    {"key": "SeedMinimumPlayersToLive", "label": "Mindestens während des Countdowns", "group": "Seeding", "type": "int", "min": 0, "default": "40", "in": "extra"},
+    {"key": "SeedSecondsBeforeLive", "label": "Countdown (Sekunden)", "group": "Seeding", "type": "int", "min": 0, "default": "60", "in": "extra"},
+    {"key": "SeedMatchLengthSeconds", "label": "Rundenlänge (Sekunden)", "group": "Seeding", "type": "int", "min": 1, "default": "21600", "in": "extra"},
+    {"key": "SeedInitialTickets", "label": "Tickets zu Beginn", "group": "Seeding", "type": "int", "min": 1, "default": "999", "in": "extra"},
+    {"key": "SeedLiveTickets", "label": "Tickets im echten Spiel", "group": "Seeding", "type": "int", "min": 1, "default": "100", "in": "extra"},
+    {"key": "ZombieEnableSpawnAI", "label": "Zombies im Zombie-Modus", "group": "Zombies", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "extra"},
+    {"key": "ZombieMaxSpawnedAI", "label": "Zombies gleichzeitig", "group": "Zombies", "type": "int", "min": 0, "default": "40", "in": "extra"},
+    {"key": "RconPassword", "label": "RCON-Passwort", "hint": "Leer schaltet RCON aus", "group": "Netzwerk", "type": "password", "in": "rcon", "name": "Password"},
+    {"key": "RconPort", "label": "RCON-Port", "group": "Netzwerk", "type": "int", "min": 1, "max": 65535, "in": "rcon", "name": "Port"}
+  ],
+  "query": {"port": "arg:-QueryPort="},
+  "ports": "10037",
+  "notes": [
+    "Admins stehen mit Gruppen in PostScriptum/ServerConfig/Admins.cfg, das geht nur über „Dateien“.",
+    "Karten der Reihe nach stehen in MapRotation.cfg im selben Ordner."
+  ]
+}

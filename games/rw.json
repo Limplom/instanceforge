@@ -1,0 +1,49 @@
+{
+  "checked": "real",
+  "sources": ["https://www.rising-world.net/en/", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "server.properties", "format": "ini", "create_from": "server.example.properties"}
+  },
+  "settings": [
+    {"key": "Server_Name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "Server_Password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main"},
+    {"key": "Settings_MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "in": "main"},
+    {"key": "Server_Description", "label": "Beschreibung", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "Server_Visible", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Server_Admins", "label": "Admins (UID)", "hint": "Mit Strichpunkt getrennt", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "Server_UseWhitelist", "label": "Nur Spieler von der Whitelist", "hint": "Datei „whitelist“ im Serverordner", "group": "Allgemein", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Server_UseBlacklist", "label": "Gebannte sperren", "hint": "Datei „blacklist“ im Serverordner", "group": "Allgemein", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Settings_GameMode", "label": "Spielmodus", "group": "Spielregeln", "type": "select", "options": [["0", "Überleben"], ["1", "Kreativ"]], "in": "main"},
+    {"key": "Settings_PvP", "label": "Kampf unter Spielern", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Settings_PeacefulMode", "label": "Friedlicher Modus", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Settings_PauseWhenEmpty", "label": "Anhalten, wenn niemand da ist", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Settings_CraftingProgression", "label": "Rezepte erst freischalten", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Settings_HungerThirstDurationFactor", "label": "Hunger und Durst kommen später (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "main"},
+    {"key": "Settings_ItemDurabilityFactor", "label": "Haltbarkeit von Gegenständen (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "main"},
+    {"key": "Settings_ItemDespawnTime", "label": "Fallengelassenes verschwindet nach (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "Settings_ShowPlayersOnMap", "label": "Spieler auf der Karte zeigen", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Settings_NpcSpawnrateAnimals", "label": "Tiere (Faktor)", "group": "Tiere und Gegner", "type": "float", "min": 0, "in": "main"},
+    {"key": "Settings_NpcSpawnrateBandits", "label": "Banditen (Faktor)", "group": "Tiere und Gegner", "type": "float", "min": 0, "in": "main"},
+    {"key": "Settings_NpcSpawnrateSurfaceMonsters", "label": "Monster an der Oberfläche (Faktor)", "group": "Tiere und Gegner", "type": "float", "min": 0, "in": "main"},
+    {"key": "Settings_NpcSpawnrateUndergroundMonsters", "label": "Monster unter der Erde (Faktor)", "group": "Tiere und Gegner", "type": "float", "min": 0, "in": "main"},
+    {"key": "Settings_NpcDamageFactor", "label": "Schaden der Gegner (Faktor)", "group": "Tiere und Gegner", "type": "float", "min": 0, "in": "main"},
+    {"key": "World_Name", "label": "Name der Welt", "hint": "Ein neuer Name legt eine neue Welt an", "group": "Welt", "type": "text", "in": "main"},
+    {"key": "World_Seed", "label": "Seed", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "text", "in": "main"},
+    {"key": "World_WorldType", "label": "Art der Welt", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "select", "options": [["Default", "Normal"], ["Superflat", "Ganz flach"], ["FlatIslands", "Flache Inseln"]], "in": "main"},
+    {"key": "World_Flatness", "label": "Gelände", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "select", "options": [["VeryFlat", "Sehr flach"], ["Flat", "Flach"], ["Default", "Normal"], ["Steep", "Steil"], ["VerySteep", "Sehr steil"]], "in": "main"},
+    {"key": "World_OreAmount", "label": "Erz", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "select", "options": [["Off", "Keins"], ["Low", "Wenig"], ["Default", "Normal"], ["High", "Viel"], ["VeryHigh", "Sehr viel"]], "in": "main"},
+    {"key": "Settings_TimeDuration", "label": "Länge eines Tages (Minuten)", "group": "Welt", "type": "int", "min": 1, "in": "main"},
+    {"key": "Settings_SeasonsEnabled", "label": "Jahreszeiten", "group": "Welt", "type": "bool", "true": "True", "false": "False", "in": "main"},
+    {"key": "Settings_PlantGrowthDurationFactor", "label": "Wachstumsdauer der Pflanzen (Faktor)", "group": "Welt", "type": "float", "min": 0, "in": "main"},
+    {"key": "Settings_ChunkLifeSpan", "label": "Unbenutzte Gebiete entladen nach (Sekunden)", "group": "Leistung", "type": "int", "min": 1, "in": "main"},
+    {"key": "Server_Framerate", "label": "Berechnungen je Sekunde", "group": "Leistung", "type": "int", "min": 1, "in": "main"},
+    {"key": "Server_Port", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "main"},
+    {"key": "Server_WebserverEnabled", "label": "Abfragen erlauben", "hint": "Aus: der Server fehlt in der Serverliste", "group": "Netzwerk", "type": "bool", "true": "True", "false": "False", "in": "main"}
+  ],
+  "query": {"port": "4254"},
+  "ports": "4254",
+  "saves": "Worlds",
+  "notes": [
+    "Die Abfrage läuft immer auf dem Port vor dem Hauptport. Das Panel fragt 4254 ab, das passt zum Port 4255."
+  ]
+}

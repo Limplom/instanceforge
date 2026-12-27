@@ -1,0 +1,29 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "config.txt", "format": "ini"}
+  },
+  "settings": [
+    {"key": "ServerPort", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "port": true},
+    {"key": "QueryPort", "label": "Weiterer Port", "group": "Netzwerk", "type": "int", "in": "main", "port": "+1"},
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "Password", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 2, "max": 16, "default": 12, "in": "main"},
+    {"key": "MaxSpectators", "label": "Zuschauerplätze", "group": "Allgemein", "type": "int", "min": 0, "default": 4, "in": "main"},
+    {"key": "GameMap", "label": "Startkarte", "group": "Allgemein", "type": "select", "options": [["1", "Sunnsquare Mall"], ["2", "Corporate Park"], ["3", "Hollow"], ["4", "Nox Museum"], ["5", "Overhead"], ["6", "Citadel"], ["7", "Hakim"], ["8", "Blackfield"], ["9", "Wonderdome"], ["10", "Reinstate"]], "default": "3", "in": "main"},
+    {"key": "GameMode", "label": "Spielmodus", "group": "Allgemein", "type": "select", "options": [["1", "Team-Deathmatch"], ["2", "Eroberung"], ["3", "King of the Hill"], ["4", "Runden"], ["5", "Jeder gegen jeden"]], "default": "4", "in": "main"},
+    {"key": "OwnerId", "label": "Besitzer (SteamID64)", "hint": "Nur dieses Konto darf im Chat Serverbefehle geben", "group": "Allgemein", "type": "text", "default": "", "in": "main"},
+    {"key": "MatchTime", "label": "Spieldauer (Minuten)", "group": "Spielregeln", "type": "int", "min": 1, "default": 10, "in": "main"},
+    {"key": "Rounds", "label": "Runden", "group": "Spielregeln", "type": "int", "min": 1, "default": 7, "in": "main"},
+    {"key": "RoundTime", "label": "Rundendauer (Sekunden)", "group": "Spielregeln", "type": "int", "min": 1, "default": 90, "in": "main"},
+    {"key": "WarmUpTime", "label": "Aufwärmzeit (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": 26, "in": "main"},
+    {"key": "Autobalance", "label": "Teams ausgleichen", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "MaxPing", "label": "Höchster Ping", "hint": "0 schaltet die Grenze ab", "group": "Netzwerk", "type": "int", "min": 0, "default": 0, "in": "main"},
+    {"key": "DedicatedBroadcast", "label": "Übertragung der Spielerpositionen", "group": "Netzwerk", "type": "select", "options": [["0", "Direkt zwischen Spielern"], ["1", "Über den Server bei hohem Ping"], ["2", "Immer über den Server"]], "default": "1", "in": "main"},
+    {"key": "BannerURL", "label": "Bild beim Verbinden (Adresse)", "hint": "JPG oder PNG, 328 × 82 Pixel", "group": "Allgemein", "type": "text", "default": "", "in": "main"},
+    {"key": "ClickURL", "label": "Adresse hinter dem Bild", "group": "Allgemein", "type": "text", "default": "", "in": "main"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1"
+}

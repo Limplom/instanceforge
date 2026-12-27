@@ -1,0 +1,45 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": ".config/Natural Selection 2/ServerConfig.json", "format": "json", "create": "{\n  \"settings\":{\n    \"steam_web_api_key\":\"\",\n    \"min_game_ownership_days\":0,\n    \"target_build\":\"auto\",\n    \"auto_vote_add_commander_bots\":true,\n    \"alltalk\":false,\n    \"pregamealltalk\":false,\n    \"hiveranking\":true,\n    \"use_own_consistency_config\":false,\n    \"consistency_enabled\":true,\n    \"jit_maxmcode\":35000,\n    \"jit_maxtrace\":20000,\n    \"mod_backup_servers\":[],\n    \"mod_backup_before_steam\":false,\n    \"dyndns\":\"\",\n    \"enabledyndns\":false,\n    \"rookie_only\":false,\n    \"rookie_only_bots\":12,\n    \"filler_bots\":12,\n    \"force_even_teams_on_join\":true,\n    \"auto_team_balance\":{\n      \"enabled\":true,\n      \"enabled_on_unbalance_amount\":2,\n      \"enabled_after_seconds\":10\n    },\n    \"map_annotations_url\":\"https://api.ns2cdt.com\",\n    \"load_reclaim_time\":180,\n    \"load_timeout\":900,\n    \"end_round_on_team_unbalance\":0.4,\n    \"end_round_on_team_unbalance_check_after_time\":300,\n    \"end_round_on_team_unbalance_after_warning_time\":30,\n    \"auto_kick_afk_time\":300,\n    \"voting\":{\n      \"voterandomizerr\":true,\n      \"votingforceeventeams\":true,\n      \"voteaddcommanderbots\":true,\n      \"votekickplayer\":true,\n      \"votekick_bantime\":2,\n      \"votechangemap\":true,\n      \"voteresetgame\":true\n    },\n    \"max_http_requests\":8,\n    \"season_month\":0,\n    \"season\":\"\",\n    \"quickplay_ready\":true\n  },\n  \"tags\":[\"\"]\n}\n"},
+    "maps": {"path": ".config/Natural Selection 2/MapCycle.json", "format": "json", "create": "{\n  \"time\":30,\n  \"maps\":[\"ns2_ayumi\",\"ns2_biodome\",\"ns2_caged\",\"ns2_eclipse\",\"ns2_derelict\",\"ns2_descent\",\"ns2_docking\",\"ns2_kodiak\",\"ns2_metro\",\"ns2_mineshaft\",\"ns2_origin\",\"ns2_refinery\",\"ns2_summit\",\"ns2_tanith\",\"ns2_tram\",\"ns2_unearthed\",\"ns2_veil\"],\n  \"mode\":\"order\"\n}\n"}
+  },
+  "settings": [
+    {"key": "name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-name"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "cmd", "arg": "-password"},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "options": [["ns2_summit", "Summit"], ["ns2_ayumi", "Ayumi"], ["ns2_biodome", "Biodome"], ["ns2_caged", "Caged"], ["ns2_derelict", "Derelict"], ["ns2_descent", "Descent"], ["ns2_docking", "Docking"], ["ns2_eclipse", "Eclipse"], ["ns2_kodiak", "Kodiak"], ["ns2_metro", "Metro"], ["ns2_mineshaft", "Mineshaft"], ["ns2_origin", "Origin"], ["ns2_refinery", "Refinery"], ["ns2_tanith", "Tanith"], ["ns2_tram", "Tram"], ["ns2_unearthed", "Unearthed"], ["ns2_veil", "Veil"]], "custom": true, "in": "cmd", "arg": "-map"},
+    {"key": "limit", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 24, "in": "cmd", "arg": "-limit"},
+    {"key": "speclimit", "label": "Zuschauerplätze", "group": "Allgemein", "type": "int", "min": 0, "in": "cmd", "arg": "-speclimit"},
+    {"key": "webuser", "label": "Benutzer der Web-Verwaltung", "group": "Web-Verwaltung", "type": "text", "in": "cmd", "arg": "-webuser"},
+    {"key": "webpassword", "label": "Passwort der Web-Verwaltung", "group": "Web-Verwaltung", "type": "password", "in": "cmd", "arg": "-webpassword"},
+    {"key": "webport", "label": "Port der Web-Verwaltung", "group": "Web-Verwaltung", "type": "int", "min": 1024, "max": 65535, "in": "cmd", "arg": "-webport"},
+    {"key": "rookie_only", "label": "Nur für Anfänger", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "name": "settings.rookie_only"},
+    {"key": "hiveranking", "label": "Spielstärke werten (Hive)", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "settings.hiveranking"},
+    {"key": "filler_bots", "label": "Mit Bots auffüllen bis", "group": "Spielregeln", "type": "int", "min": 0, "max": 24, "default": 12, "in": "main", "name": "settings.filler_bots"},
+    {"key": "force_even_teams_on_join", "label": "Gleich große Teams beim Beitritt", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "settings.force_even_teams_on_join"},
+    {"key": "auto_team_balance.enabled", "label": "Teams selbst ausgleichen", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "settings.auto_team_balance.enabled"},
+    {"key": "auto_team_balance.enabled_on_unbalance_amount", "label": "Ausgleich ab diesem Unterschied (Spieler)", "group": "Spielregeln", "type": "int", "min": 1, "default": 2, "in": "main", "name": "settings.auto_team_balance.enabled_on_unbalance_amount"},
+    {"key": "auto_kick_afk_time", "label": "Untätige entfernen nach (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": 300, "in": "main", "name": "settings.auto_kick_afk_time"},
+    {"key": "alltalk", "label": "Sprachchat mit allen", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "name": "settings.alltalk"},
+    {"key": "pregamealltalk", "label": "Sprachchat mit allen vor dem Spiel", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "name": "settings.pregamealltalk"},
+    {"key": "voting.votekickplayer", "label": "Abstimmung: Rauswurf", "group": "Abstimmungen", "type": "bool", "default": "true", "in": "main", "name": "settings.voting.votekickplayer"},
+    {"key": "voting.votechangemap", "label": "Abstimmung: Karte wechseln", "group": "Abstimmungen", "type": "bool", "default": "true", "in": "main", "name": "settings.voting.votechangemap"},
+    {"key": "voting.voteresetgame", "label": "Abstimmung: Spiel neu starten", "group": "Abstimmungen", "type": "bool", "default": "true", "in": "main", "name": "settings.voting.voteresetgame"},
+    {"key": "voting.voterandomizerr", "label": "Abstimmung: Teams mischen", "group": "Abstimmungen", "type": "bool", "default": "true", "in": "main", "name": "settings.voting.voterandomizerr"},
+    {"key": "time", "label": "Kartenwechsel nach (Minuten)", "hint": "Gewechselt wird erst nach dem Ende der Runde", "group": "Welt", "type": "int", "min": 1, "default": 30, "in": "maps"},
+    {"key": "mode", "label": "Reihenfolge der Karten", "group": "Welt", "type": "select", "options": [["order", "Der Reihe nach"], ["random", "Zufällig"]], "default": "order", "in": "maps"},
+    {"key": "consistency_enabled", "label": "Spieldateien der Spieler prüfen", "group": "Netzwerk", "type": "bool", "default": "true", "in": "main", "name": "settings.consistency_enabled"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1",
+  "stop": "quit",
+  "commands": [
+    {"label": "Nachricht an alle", "cmd": "sv_say {text}"},
+    {"label": "Karte wechseln", "cmd": "sv_changemap {text}"},
+    {"label": "Runde neu starten", "cmd": "sv_reset"}
+  ],
+  "notes": [
+    "Die Kartenliste steht in .config/Natural Selection 2/MapCycle.json, Admins in ServerAdmin.json daneben."
+  ]
+}

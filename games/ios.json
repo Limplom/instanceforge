@@ -1,0 +1,26 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/ios"],
+  "files": {
+    "main": {"path": "iosoccer/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["11v11_municipal_field", "11v11_municipal_field"], ["11v11_north", "11v11_north"], ["4v4_arena", "4v4_arena"], ["4v4_indoor", "4v4_indoor"], ["4v4_rooftop", "4v4_rooftop"], ["4v4_samba", "4v4_samba"], ["5v5_mountain", "5v5_mountain"], ["5v5_night_academy", "5v5_night_academy"], ["5v5_north", "5v5_north"], ["5v5_south", "5v5_south"], ["6v6_coral", "6v6_coral"], ["6v6_nightfall", "6v6_nightfall"], ["6v6_peacock_park", "6v6_peacock_park"], ["6v6_south", "6v6_south"], ["8v8_coral", "8v8_coral"], ["8v8_court_hey", "8v8_court_hey"], ["8v8_dayfall", "8v8_dayfall"], ["8v8_glasgow", "8v8_glasgow"], ["8v8_italia", "8v8_italia"], ["8v8_london", "8v8_london"], ["8v8_nightfall", "8v8_nightfall"], ["8v8_stanley_park", "8v8_stanley_park"], ["8v8_vienna", "8v8_vienna"]], "custom": true},
+    {"key": "mp_maxplayers", "label": "Spieler je Mannschaft", "group": "Spielregeln", "type": "int", "in": "main", "min": 1, "max": 11, "default": "8"},
+    {"key": "mp_timelimit_match", "label": "Spielzeit (Minuten)", "group": "Spielregeln", "type": "float", "in": "main", "min": 0.1, "max": 90, "default": "20"},
+    {"key": "mp_timelimit_halftime", "label": "Halbzeitpause (Minuten)", "group": "Spielregeln", "type": "float", "in": "main", "min": 0, "default": "0.5"},
+    {"key": "mp_timelimit_cooldown", "label": "Pause nach dem Spiel (Minuten)", "group": "Spielregeln", "type": "float", "in": "main", "min": 0, "default": "0.5"},
+    {"key": "mp_extratime", "label": "Verlängerung", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_penalties", "label": "Elfmeterschießen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_offside", "label": "Abseits", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_botkeepers", "label": "Torwart-Bots", "group": "Bots", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_captaincy_home", "label": "Heimmannschaft hat einen Kapitän", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_captaincy_away", "label": "Gastmannschaft hat einen Kapitän", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_timeout_count", "label": "Auszeiten je Mannschaft", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "3"},
+    {"key": "mp_blockjoin_during_live", "label": "Einsteigen während des Spiels sperren", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "sv_autostartmatch", "label": "Spiel automatisch anpfeifen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_replay_instant_first_enabled", "label": "Zeitlupe nach Toren", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"}
+  ],
+  "remove": ["mp_timelimit", "mp_friendlyfire", "sv_gravity"]
+}

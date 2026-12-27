@@ -1,0 +1,23 @@
+{
+  "extends": "_goldsrc",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/tfc"],
+  "files": {
+    "main": {"path": "tfc/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\npausable 0\nsv_aim 0\nexec listip.cfg\nexec banned.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["2fort", "2fort"], ["avanti", "avanti"], ["badlands", "badlands"], ["casbah", "casbah"], ["crossover2", "crossover2"], ["cz2", "cz2"], ["dustbowl", "dustbowl"], ["epicenter", "epicenter"], ["flagrun", "flagrun"], ["hunted", "hunted"], ["push", "push"], ["ravelin", "ravelin"], ["rock2", "rock2"], ["warpath", "warpath"], ["well", "well"]], "custom": true},
+    {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_falldamage", "label": "Realistischer Fallschaden", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_flashlight", "label": "Taschenlampe erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "tfc_autoteam", "label": "Teams automatisch zuteilen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "tfc_balance_teams", "label": "Teams ausgleichen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "tfc_clanbattle", "label": "Clan-Modus", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "tfc_clanbattle_prematch", "label": "Vorlauf im Clan-Modus (Minuten)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "0"},
+    {"key": "tfc_respawndelay", "label": "Wartezeit bis zum Wiedereinstieg (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "0"},
+    {"key": "tfc_birthday", "label": "Geburtstagsmodus", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "allow_spectators", "label": "Zuschauer erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"}
+  ],
+  "remove": ["mp_friendlyfire"]
+}

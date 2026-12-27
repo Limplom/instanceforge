@@ -1,0 +1,18 @@
+{
+  "extends": "_test-base", "remove": ["weg"],
+  "checked": "docs", "sources": ["https://example.org"],
+  "files": { "modus": { "path": "modus.json", "format": "json" } },
+  "settings": [
+    { "key": "level", "label": "Stufe", "group": "Welt", "type": "select", "options": [["1", "Leicht"], ["2", "Schwer"]], "in": "main", "section": "S", "name": "Level", "default": 1 },
+    { "key": "mode", "label": "Modus", "group": "Eigenes", "type": "text", "in": "modus" },
+    { "key": "rate", "label": "Rate", "group": "Spielregeln", "type": "float", "min": 0.5, "in": "main", "section": "S", "name": "Rate", "default": "1.0" },
+    { "key": "name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-name" },
+    { "key": "pw", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "S", "name": "Pw" },
+    { "key": "slots", "label": "Plätze", "group": "Allgemein", "type": "int", "min": 1, "max": 64, "in": "cmd", "arg": "?Max=" },
+    { "key": "map", "label": "Karte", "group": "Allgemein", "type": "select", "custom": true, "options": [["Insel", "Insel"]], "in": "cmd", "arg": "@1" },
+    { "key": "cross", "label": "Crossplay", "group": "Allgemein", "type": "bool", "in": "cmd", "arg": "-cross" }
+  ],
+  "query": { "port": "+1" },
+  "lists": [ { "key": "admins", "label": "Admins", "file": "welt/admins.txt", "id": "steamid64" }, { "key": "namen", "label": "Namen", "file": "namen.txt", "id": "name" } ],
+  "notes": ["Hinweis"]
+}

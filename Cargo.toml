@@ -1,0 +1,51 @@
+[package]
+name = "instanceforge"
+version = "0.1.0"
+edition = "2024"
+description = "Offenes Panel für Spielserver, jeder Server in einem eigenen Container"
+rust-version = "1.93"
+repository = "https://github.com/Limplom/instanceforge"
+license = "AGPL-3.0-only"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+argon2 = "0.6.0"
+async-trait = "0.1.92"
+axum = { version = "0.8.9", features = ["multipart", "macros"] }
+bollard = "0.22.0"
+cap-std = "4.0.3"
+flate2 = "1.1.11"
+futures-util = "0.3.34"
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo"] }
+libc = "0.2.192"
+md-5 = "0.11.0"
+rand = "0.10.5"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+rustix = { version = "1.1.7", features = ["fs"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+tar = { version = "0.4.47", default-features = false }
+thiserror = "2.0.24"
+tokio = { version = "1.55.0", features = ["full"] }
+tokio-util = { version = "0.7.20", features = ["io"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64"] }
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["test-util"] }
+tower = { version = "0.5.3", features = ["util"] }
+
+# Ohne Optimierung schafft Packen und Entpacken nur etwa 4 MB/s, auch mit `cargo run` soll es brauchbar sein
+[profile.dev.package.zlib-rs]
+opt-level = 3
+[profile.dev.package.flate2]
+opt-level = 3
+[profile.dev.package.crc32fast]
+opt-level = 3

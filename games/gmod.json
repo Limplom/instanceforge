@@ -1,0 +1,39 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/gmod"],
+  "files": {
+    "main": {"path": "garrysmod/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["gm_construct", "gm_construct"], ["gm_flatgrass", "gm_flatgrass"]], "custom": true},
+    {"key": "gamemode", "label": "Spielmodus", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+gamemode", "options": [["sandbox", "Sandbox"], ["terrortown", "Trouble in Terrorist Town"]], "custom": true},
+    {"key": "workshop_collection", "label": "Workshop-Sammlung", "group": "Welt", "type": "text", "in": "cmd", "arg": "+host_workshop_collection", "hint": "Nummer der Sammlung aus dem Steam-Workshop"},
+    {"key": "tickrate", "label": "Tickrate", "group": "Leistung", "type": "int", "in": "cmd", "arg": "-tickrate", "min": 11, "max": 100},
+    {"key": "token", "label": "Steam-Token des Servers", "group": "Netzwerk", "type": "password", "in": "cmd", "arg": "+sv_setsteamaccount", "hint": "Empfohlen, App-ID 4000, von steamcommunity.com/dev/managegameservers"},
+    {"key": "sv_loadingurl", "label": "Adresse des Ladebildschirms", "group": "Allgemein", "type": "text", "in": "main", "hint": "Webseite, die beim Beitreten erscheint"},
+    {"key": "sbox_maxprops", "label": "Höchstzahl Requisiten je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "200"},
+    {"key": "sbox_maxragdolls", "label": "Höchstzahl Ragdolls je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "sbox_maxnpcs", "label": "Höchstzahl NPCs je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "sbox_maxvehicles", "label": "Höchstzahl Fahrzeuge je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "4"},
+    {"key": "sbox_maxsents", "label": "Höchstzahl Objekte (Entities) je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "100"},
+    {"key": "sbox_maxeffects", "label": "Höchstzahl Effekte je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "200"},
+    {"key": "sbox_maxballoons", "label": "Höchstzahl Ballons je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "100"},
+    {"key": "sbox_maxbuttons", "label": "Höchstzahl Knöpfe je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "50"},
+    {"key": "sbox_maxdynamite", "label": "Höchstzahl Dynamit je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "sbox_maxemitters", "label": "Höchstzahl Emitter je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "20"},
+    {"key": "sbox_maxhoverballs", "label": "Höchstzahl Hoverballs je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "50"},
+    {"key": "sbox_maxlamps", "label": "Höchstzahl Lampen je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "3"},
+    {"key": "sbox_maxlights", "label": "Höchstzahl Lichter je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "5"},
+    {"key": "sbox_maxthrusters", "label": "Höchstzahl Schubdüsen je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "50"},
+    {"key": "sbox_maxwheels", "label": "Höchstzahl Räder je Spieler", "group": "Sandbox", "type": "int", "in": "main", "min": 0, "default": "50"},
+    {"key": "sbox_noclip", "label": "Fliegen (Noclip) erlaubt", "group": "Sandbox", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sbox_godmode", "label": "Unverwundbar", "group": "Sandbox", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "sbox_playershurtplayers", "label": "Spieler können sich verletzen", "group": "Sandbox", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sbox_weapons", "label": "Waffen zu Beginn", "group": "Sandbox", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sbox_persist", "label": "Gebautes behalten: Name des Speicherstands", "group": "Sandbox", "type": "text", "in": "main", "hint": "Leer = nichts behalten"},
+    {"key": "sv_kickerrornum", "label": "Spieler nach so vielen Lua-Fehlern entfernen", "group": "Netzwerk", "type": "int", "in": "main", "min": 0, "hint": "0 = nie", "default": "0"}
+  ],
+  "remove": ["mp_timelimit", "mp_friendlyfire"],
+  "mods": {"source": "workshop", "app": 4000, "layout": "gmod"}
+}

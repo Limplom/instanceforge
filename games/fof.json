@@ -1,0 +1,25 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/fof"],
+  "files": {
+    "main": {"path": "fof/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["fof_cripplecreek", "fof_cripplecreek"], ["fof_depot", "fof_depot"], ["fof_desperados", "fof_desperados"], ["fof_fistful", "fof_fistful"], ["fof_impact", "fof_impact"], ["fof_nest", "fof_nest"], ["fof_nest_12", "fof_nest_12"], ["fof_overtop", "fof_overtop"], ["fof_revenge", "fof_revenge"], ["fof_robertlee", "fof_robertlee"], ["fof_robertlee_12", "fof_robertlee_12"], ["fof_sawmill_12", "fof_sawmill_12"], ["fof_sweetwater", "fof_sweetwater"], ["fof_sweetwater_12", "fof_sweetwater_12"], ["fof_tortuga_12", "fof_tortuga_12"], ["fof_tramonto_12", "fof_tramonto_12"], ["fof_winterlong", "fof_winterlong"], ["fofhr_coldblood", "fofhr_coldblood"], ["fofhr_monumentvalley", "fofhr_monumentvalley"], ["fofhr_tramonto", "fofhr_tramonto"], ["gt_creepycreek", "gt_creepycreek"], ["gt_desperados", "gt_desperados"], ["gt_nest", "gt_nest"], ["gt_overtop", "gt_overtop"], ["tp_abandoned", "tp_abandoned"], ["tp_assault", "tp_assault"], ["tp_coastal", "tp_coastal"], ["tp_eliminator", "tp_eliminator"], ["tp_forest", "tp_forest"], ["tp_loothill", "tp_loothill"], ["tp_riobravo", "tp_riobravo"], ["tp_snowy", "tp_snowy"], ["tp_station", "tp_station"], ["tp_yosemite", "tp_yosemite"], ["vs_desert", "vs_desert"], ["vs_forest", "vs_forest"], ["vs_river", "vs_river"]], "custom": true},
+    {"key": "fof_sv_maxteams", "label": "Anzahl Teams", "group": "Teams", "type": "int", "in": "main", "min": 2, "max": 4},
+    {"key": "mp_teamplay", "label": "Team gegen Team", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_winlimit", "label": "Siege bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "fof_sv_maxrounds", "label": "Runden je Karte (Teamspiel)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_bonusroundtime", "label": "Pause nach der Runde (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 5, "max": 15, "default": "15"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "15"},
+    {"key": "mp_autoteambalance", "label": "Teams automatisch ausgleichen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_forcecamera", "label": "Zuschauen nach dem Tod", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Alle Spieler"], ["1", "Nur das eigene Team"], ["2", "Nur aus der eigenen Position"]]},
+    {"key": "fof_sv_item_respawn_time", "label": "Gegenstände erscheinen neu nach (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "60"},
+    {"key": "fof_sv_spawn_invul_time", "label": "Schutz nach dem Einstieg (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "2"},
+    {"key": "fof_sv_bot_slotpct", "label": "Anteil der Plätze für Bots", "group": "Bots", "type": "float", "in": "main", "min": 0, "max": 1, "hint": "0 bis 1, 0 = keine Bots", "default": "0"},
+    {"key": "fof_bot_skill", "label": "Stärke der Bots", "group": "Bots", "type": "int", "in": "main", "min": 0},
+    {"key": "mp_mapcycle_empty_timeout_seconds", "label": "Leeren Server zur nächsten Karte wechseln (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = nie", "default": "0"}
+  ]
+}

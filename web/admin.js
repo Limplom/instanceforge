@@ -1,0 +1,75 @@
+// Einstellungen für Admins (Benutzer, Zugriff von außen, Steam, CurseForge, Protokoll) und das eigene Konto
+import{tr,lang as LANG,LANGS,MODES,COLORS,setLang,setLook}from'./i18n.js';
+import{h,raw,say,option,api,ask,toast,work,field,panel,form,count,session,serverPath}from'./ui.js';
+
+const title=(t,lead)=>h('div',{class:'head'},h('div',{},h('h1',{},t),lead&&h('p',{class:'lead',style:'margin-top:6px'},lead)));
+const lead=(...t)=>h('p',{class:'lead',style:'margin-bottom:18px'},...t);
+
+/// Alles, was das ganze Panel betrifft, je Bereich ein Reiter
+export function settingsPage(all,wanted){const tab=all[wanted]?wanted:Object.keys(all)[0],view=all[tab][0]();
+return{e:h('div',{},title('Einstellungen'),h('nav',{class:'tabs','aria-label':'Bereiche'},Object.entries(all).map(([k,v])=>h('a',{href:'#/einstellungen/'+k,'aria-current':k==tab?'page':null},v[1]))),view.e),tick:view.tick}}
+
+export function usersPage(){const list=h('div'),name=h('input',{required:true,autocomplete:'off'}),pw=h('input',{type:'password',minLength:8,autocomplete:'new-password',required:true}),role=h('select',{},option('Normaler Benutzer','user'),option('Admin','admin'));
+async function load(){const l=await api('/api/users');list.replaceChildren(...l.map(u=>{const p=h('input',{type:'password',minLength:8,required:true,placeholder:'Neues Passwort','aria-label':`Neues Passwort für ${u.name}`,autocomplete:'new-password'}),change=form({class:'inline wide',hidden:true,style:'max-width:460px'},async()=>{await api('/api/users',{name:u.name,role:u.role,password:p.value});toast(`Passwort von ${u.name} geändert.`);load()},p,h('button',{},'Passwort speichern')),own=u.name==session.me.name;
+return h('div',{class:'line'},h('span',{},h('b',{},raw(u.name)),h('small',{},u.role=='admin'?'Admin, darf alles':u.servers.length?['Server: ',u.servers.flatMap((s,i)=>[i?', ':'',h('a',{href:'#'+serverPath(s,'einstellungen')},raw(s))])]:'Noch kein Server freigegeben')),
+h('div',{class:'actions'},!own&&h('button',{class:'quiet',onclick:()=>{change.hidden=!change.hidden;p.focus()}},'Neues Passwort'),!own&&h('button',{class:'quiet',onclick:async()=>{const up=u.role=='user';if(await ask(up?`${u.name} zum Admin machen?`:`${u.name} die Admin-Rechte nehmen?`,up?'Admins dürfen alles, auf jedem Server.':`${u.name} sieht danach nur noch Server, die du freigibst.`,up?'Zum Admin machen':'Admin-Rechte nehmen')){await api('/api/users',{name:u.name,role:up?'admin':'user'});load()}}},u.role=='user'?'Zum Admin machen':'Admin-Rechte nehmen'),!own&&h('button',{class:'quiet danger',onclick:async()=>{if(await ask(`${u.name} löschen?`,'Das Konto und alle Freigaben dafür sind danach weg. Die Server bleiben.','Benutzer löschen',true)){await api('/api/users',{name:u.name,delete:true});toast(`${u.name} gelöscht.`);load()}}},'Löschen')),change)}))}
+load();return{e:h('div',{},lead('Welche Server jemand sieht und was dort erlaubt ist, legst du beim Server unter „Einstellungen“ fest.'),h('section',{class:'panel'},list),
+panel('Benutzer anlegen',form({class:'stack',style:'margin-top:14px'},async e=>{await api('/api/users',{name:name.value,password:pw.value,role:role.value});toast(`${name.value} angelegt.`);e.target.reset();load()},h('div',{class:'fields'},field('Benutzername',name),field('Passwort',pw,'Mindestens 8 Zeichen'),field('Rolle',role)),h('button',{class:'primary'},'Benutzer anlegen'))))}}
+
+/// Für alle: Farben, Sprache und Passwort des eigenen Profils
+export function accountPage(){const me=session.me,a=h('input',{type:'password',autocomplete:'current-password',required:true}),b=h('input',{type:'password',minLength:8,autocomplete:'new-password',required:true});
+const save=async()=>{setLook(me.mode,me.color);await api('/api/me',{mode:me.mode,color:me.color,lang:me.lang});setLang(me.lang)};
+const pick=(title,key,all,swatch)=>h('fieldset',{class:'choice'},h('legend',{},title),Object.entries(all).map(([v,label])=>h('label',{},h('input',{type:'radio',name:key,value:v,checked:(Object.hasOwn(all,me[key])?me[key]:'')==v,onchange:()=>{me[key]=v;save()}}),swatch&&h('span',{class:'swatch','data-color':v||'kiefer','aria-hidden':'true'},h('i'),h('i'),h('i')),h('span',{},label))));
+const lang=h('select',{onchange:()=>{me.lang=lang.value;save()}},option('Wie der Browser',''),...Object.entries(LANGS).map(([k,n])=>new Option(n,k)));lang.value=LANGS[me.lang]?me.lang:'';
+return{e:h('div',{},title('Mein Konto',`Angemeldet als ${me.name}.`),
+panel('Aussehen',h('div',{class:'stack',style:'margin-top:14px'},h('p',{class:'lead'},'Gilt nur für dein Profil, auf jedem Gerät, an dem du dich anmeldest.'),pick('Farbe','color',COLORS,true),pick('Helligkeit','mode',MODES),h('div',{class:'fields'},field('Sprache',lang)))),
+panel('Passwort ändern',form({class:'stack',style:'margin-top:14px'},async e=>{await api('/api/password',{old:a.value,new:b.value});e.target.reset();toast('Passwort geändert. Andere Geräte wurden abgemeldet.')},h('div',{class:'fields'},field('Altes Passwort',a),field('Neues Passwort',b,'Mindestens 8 Zeichen')),h('button',{class:'primary'},'Passwort ändern'))))}}
+
+export function steamPage(){const box=h('div',{class:'stack'}),log=h('pre',{class:'console small','aria-label':'Ausgabe von Steam'}),msg=h('p',{role:'status'});let shown;
+const user=h('input',{required:true,autocomplete:'off'}),pw=h('input',{type:'password',required:true,autocomplete:'new-password'}),code=h('input',{required:true,maxLength:8,autocomplete:'one-time-code'});
+const cancel=()=>h('button',{type:'button',class:'quiet',onclick:async()=>{await api('/api/steam/cancel',{});tick()}},'Abbrechen');
+const views={
+account:()=>[msg,h('p',{class:'lead'},'Dieses Steam-Konto gehört nur zu deinem Profil. Andere Benutzer sehen es nicht und können damit keine Server laden oder updaten.'),h('button',{class:'danger',onclick:async e=>{const b=e.target;if(await ask('Steam-Konto abmelden?','Server, die dieses Konto brauchen, lassen sich erst nach einer neuen Anmeldung wieder laden oder updaten.','Abmelden',true)){await work(b,'Wird abgemeldet …',()=>api('/api/steam/logout',{}));tick()}}},'Abmelden')],
+login:()=>[msg,form({class:'stack wide'},async()=>{try{await api('/api/steam',{user:user.value,password:pw.value})}finally{pw.value=''}tick()},h('div',{class:'fields'},field('Accountname',user),field('Passwort',pw,'Wird nur an Steam übergeben und nicht gespeichert.')),h('button',{class:'primary'},'Bei Steam anmelden'))],
+code:()=>[msg,form({class:'inline',style:'max-width:460px'},async()=>{await api('/api/steam/code',{code:code.value});code.value='';tick()},Object.assign(code,{ariaLabel:tr('Steam-Guard-Code'),placeholder:tr('Code')}),h('button',{class:'primary'},'Code absenden'),cancel()),log],
+wait:()=>[msg,cancel(),log]};
+async function tick(){const j=await api('/api/steam',null,{quiet:true}),v=j.step=='code'?'code':['busy','confirm'].includes(j.step)?'wait':j.user?'account':'login';
+if(v!=shown){shown=v;box.replaceChildren(...views[v]());if(v=='code')code.focus()}
+msg.className=j.step=='error'&&v=='login'?'error':'';if(log.textContent!=j.log)log.textContent=j.log||'';
+say(msg,v=='account'?`Angemeldet als ${j.user}`:{busy:'Anmeldung läuft, bitte warten …',confirm:'Bestätige die Anmeldung jetzt in der Steam-App auf deinem Handy.',code:(j.again?tr('Der Code war falsch oder abgelaufen.')+' ':'')+tr(j.source=='app'?'Gib den aktuellen Code aus der Steam-App auf deinem Handy ein.':'Steam hat dir einen Code per E-Mail geschickt. Gib ihn hier ein.'),error:j.error}[j.step]||'Einen Code brauchst du nur, wenn Steam danach fragt.')}
+tick();return{e:h('div',{},lead('Manche Spiele lädt Steam nur für Konten, die sie besitzen.'),h('section',{class:'panel'},box)),tick}}
+
+export function cursePage(){const key=h('input',{type:'password',autocomplete:'off',required:true}),msg=h('p',{role:'status'}),off=h('button',{type:'button',class:'quiet danger',onclick:async()=>{await api('/api/curseforge',{key:''});toast('Schlüssel entfernt.');load()}},'Entfernen');
+async function load(){const j=await api('/api/curseforge');say(msg,j.set?'Ein Schlüssel ist hinterlegt.':'Noch kein Schlüssel hinterlegt.');off.hidden=!j.set}load();
+return{e:h('div',{},lead('Für Modpacks von CurseForge brauchst du einen eigenen API-Schlüssel.'),h('section',{class:'panel stack'},msg,h('p',{class:'lead'},'Du bekommst ihn kostenlos unter ',h('a',{href:'https://console.curseforge.com/',target:'_blank',rel:'noopener'},'console.curseforge.com'),' bei „API Keys“. Er gehört nur zu deinem Profil, andere Benutzer können ihn weder sehen noch verwenden.'),
+form({class:'inline',style:'max-width:560px'},async()=>{await api('/api/curseforge',{key:key.value});key.value='';toast('Schlüssel gespeichert.');load()},Object.assign(key,{placeholder:tr('API-Schlüssel'),ariaLabel:tr('API-Schlüssel')}),h('button',{class:'primary'},'Speichern'),off)))}}
+
+export function auditPage(){const srv=h('select',{'aria-label':'Server',onchange:()=>load()}),usr=h('select',{'aria-label':'Benutzer',onchange:()=>load()}),rows=h('tbody'),note=h('p',{class:'note muted',role:'status'}),more=h('button',{class:'more',hidden:true},'Mehr anzeigen');
+const fill=(e,all,l)=>{const v=e.value;e.replaceChildren(option(all,''),...[...new Set(v?[...l,v]:l)].map(x=>new Option(x)));e.value=v};
+const row=x=>h('tr',{},h('td',{},new Date(x.t*1000).toLocaleString(LANG=='de'?'de-DE':LANG=='en'?navigator.languages.find(l=>l.startsWith('en-'))||'en-GB':LANG,{dateStyle:'short',timeStyle:'medium'})),h('td',{},raw(x.user)),h('td',{},raw(x.server||'–')),h('td',{},x.what,x.error&&h('small',{class:'error'},tr('Nicht ausgeführt:')+' '+tr(x.error))));
+async function load(){const path=`/api/audit?server=${encodeURIComponent(srv.value)}&user=${encodeURIComponent(usr.value)}`,j=await api(path);fill(srv,'Alle Server',j.servers);fill(usr,'Alle Benutzer',j.users);say(note,j.total?j.total==1?'1 Eintrag':`${count(j.total)} Einträge`:'Noch keine Einträge.');rows.replaceChildren(...j.rows.map(row));
+const next=n=>{more.hidden=!n;more.onclick=()=>work(more,'Lädt …',async()=>{const k=await api(path+'&offset='+n);rows.append(...k.rows.map(row));next(k.next)})};next(j.next)}
+load();return{e:h('div',{},lead('Wer hat wann was gemacht?'),h('div',{class:'finder'},srv,usr,h('button',{onclick:()=>load()},'Aktualisieren')),note,h('section',{class:'panel'},h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},['Zeit','Benutzer','Server','Aktion'].map(t=>h('th',{},t)))),rows))),more)}}
+
+/// Eigene Adresse mit HTTPS. Eingerichtet wird sie vom Hilfsdienst des Installers, siehe src/https.rs
+export function httpsPage(){const name=h('input',{required:true,placeholder:'panel.example.org',autocomplete:'off',spellcheck:false,inputMode:'url'}),light=h('span',{class:'lamp',role:'status'}),info=h('p',{class:'lead'}),link=h('a',{target:'_blank',rel:'noopener'}),save=h('button',{class:'primary'},'Einrichten'),off=h('button',{type:'button',class:'quiet danger'},'Ausschalten'),dns=h('small'),box=h('div'),here=()=>j&&location.hostname==j.domain;let j,key;
+const label=()=>say(save,!j.domain?'Einrichten':name.value.trim()==j.domain&&j.state!='ready'?'Noch einmal versuchen':'Adresse ändern');name.oninput=label;
+async function send(domain){await api('/api/https',{domain});key=null;await tick()}
+off.onclick=async()=>{if(await ask('Zugriff von außen ausschalten?',here()?'Du benutzt das Panel gerade über diese Adresse. Danach erreichst du es nur noch im Heimnetz oder direkt auf dem Rechner.':'Das Panel ist danach nur noch im Heimnetz oder direkt auf dem Rechner erreichbar. Die Spielserver laufen weiter.','Ausschalten',true)){name.value='';await send('')}};
+const setup=form({class:'stack'},async()=>{if(here()&&name.value!=j.domain&&!await ask('Adresse ändern?','Du benutzt das Panel gerade über die alte Adresse. Sie geht danach nicht mehr.','Adresse ändern',true))return;await work(save,'Wird eingerichtet …',()=>send(name.value))},h('div',{class:'fields'},field('Adresse',name,'Ein Name, der auf deinen Internetanschluss zeigt.')),h('div',{class:'actions'},save,off));
+const views={
+none:()=>[h('p',{},'Dieses Panel wurde nicht mit dem Installer eingerichtet. Stell für den Zugriff von außen selbst einen Reverse-Proxy mit HTTPS davor, zum Beispiel Caddy.')],
+all:()=>[h('section',{class:'panel stack'},h('div',{},light),h('p',{},link),info,setup),
+panel('Das brauchst du dafür',h('ol',{class:'needs'},
+h('li',{},h('b',{},'Einen Namen'),h('span',{},'Eine eigene Domain oder ein kostenloser DynDNS-Name. Viele Router haben DynDNS eingebaut.'),dns),
+h('li',{},h('b',{},'Offene Ports im Router'),h('span',{},j.local?`Leite 80 und 443 (TCP) an ${j.local} weiter, dazu die Ports deiner Spielserver.`:'Leite 80 und 443 (TCP) an diesen Rechner weiter, dazu die Ports deiner Spielserver.'),h('span',{},`Port ${j.port} bleibt zu, er ist unverschlüsselt.`)),
+h('li',{},h('b',{},'Eine öffentliche IPv4-Adresse'),h('span',{},'Manche Anschlüsse haben keine eigene (DS-Lite, CGNAT). Dort hilft nur ein VPN oder ein gemieteter Server.')))),
+h('p',{class:'note muted'},'Das Zertifikat kommt von Let’s Encrypt und wird von selbst erneuert. Ist auf dem Rechner eine Firewall an (ufw oder firewalld), werden 80 und 443 dort mit geöffnet.')]};
+const texts={off:['Aus','s-stopped','Das Panel ist nur im Heimnetz oder direkt auf dem Rechner erreichbar.'],busy:['Wird eingerichtet …','s-wait','Das dauert beim ersten Mal ein bis zwei Minuten.'],waiting:['Wartet auf das Zertifikat …','s-wait','Prüfe die Punkte unten. Es wird von selbst weiter versucht.'],ready:['Eingerichtet','s-running','Das Zertifikat ist gültig. Nimm lange Passwörter, das Panel steht jetzt im Internet.'],error:['Hat nicht geklappt','s-stopped','']};
+async function tick(){j=await api('/api/https',null,{quiet:true});const v=j.available?'all':'none';
+if(key!=v){box.replaceChildren(...views[v]());if(key===undefined||key===null)name.value=j.domain||'';key=v}
+if(v=='none')return;const[t,c,i]=texts[j.state];light.className='lamp '+c;say(light,t);info.className=j.state=='error'?'error':'lead';
+say(info,j.state=='error'?tr(j.error)+'.':j.detail?tr(i)+' '+tr('Let’s Encrypt meldet:')+' '+j.detail:i);
+link.parentNode.hidden=j.state!='ready';link.href='https://'+j.domain;link.textContent='https://'+j.domain;off.hidden=!j.domain;label();
+dns.hidden=!j.domain;say(dns,j.points?.length?`${j.domain} zeigt auf ${j.points.join(', ')}.`:`${j.domain} zeigt noch nirgends hin.`)}
+tick().catch(()=>{});return{e:h('div',{},lead('So erreicht ihr das Panel auch unterwegs, verschlüsselt und unter einem eigenen Namen.'),box),tick}}

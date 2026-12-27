@@ -1,0 +1,196 @@
+//! Anmeldung, Sitzungen, Benutzer und ihre Rechte auf den Servern.
+mod password;
+mod rights;
+#[cfg(test)]
+mod rights_tests;
+mod session;
+#[cfg(test)]
+pub mod testing;
+#[cfg(test)]
+mod tests;
+mod users;
+pub use rights::{Right, Rights, of_user};
+
+use crate::{error::{Error, Result}, model::Role, state::AppState};
+use axum::{
+    Router,
+    body::Bytes,
+    extract::{ConnectInfo, DefaultBodyLimit, FromRequest, FromRequestParts, Path, Request},
+    http::{HeaderValue, Method, StatusCode, request::Parts},
+    middleware::Next,
+    response::Response,
+    routing::{get, post},
+};
+use rusqlite::{OptionalExtension, params};
+use serde_json::{Map, Value};
+use std::{collections::HashMap, convert::Infallible, net::{IpAddr, SocketAddr}};
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/login", post(session::login))
+        .route("/api/logout", post(session::logout))
+        .route("/api/me", get(session::me).post(session::save_look))
+        .route("/api/password", post(users::change_password))
+        .route("/api/users", get(users::list).post(users::save))
+        .route("/api/access", post(access_moved))
+        .route("/api/servers/{n}/users", get(rights::list).post(rights::save))
+        .layer(DefaultBodyLimit::max(64 * 1024))
+}
+
+/// Angemeldeter Benutzer. Ohne gültige Sitzung antwortet der Extraktor mit 401.
+#[derive(Clone, Debug)]
+pub struct User {
+    pub name: String,
+    pub role: Role,
+}
+
+impl User {
+    pub fn is_admin(&self) -> bool { self.role == Role::Admin }
+    /// Bei Aufrufen zu einem Server stattdessen `Access::require_admin` nehmen.
+    pub fn require_admin(&self) -> Result<()> {
+        if self.is_admin() { Ok(()) } else { Err(Error::forbidden("Dafür brauchst du Admin-Rechte")) }
+    }
+}
+
+impl FromRequestParts<AppState> for User {
+    type Rejection = Error;
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self> {
+        session::user(state, &parts.headers)?.ok_or_else(|| Error::User(StatusCode::UNAUTHORIZED, "Bitte anmelden".into()))
+    }
+}
+
+/// Angemeldeter Admin, sonst 401 oder 403.
+#[derive(Clone, Debug)]
+pub struct Admin(pub User);
+
+impl FromRequestParts<AppState> for Admin {
+    type Rejection = Error;
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self> {
+        let user = User::from_request_parts(parts, state).await?;
+        user.require_admin()?;
+        Ok(Self(user))
+    }
+}
+
+/// Zugriff auf den Server aus dem Pfadparameter `n`. Der Extraktor prüft nur, ob der Benutzer den Server sehen darf.
+/// Jeder Endpunkt ruft zusätzlich `require` oder `require_admin` auf, und zwar erst direkt vor der Arbeit: Beide fragen
+/// die Datenbank neu. Sonst ließe sich eine Anfrage vor einem Entzug der Rechte beginnen und danach zu Ende schicken.
+#[derive(Clone)]
+pub struct Access {
+    pub user: User,
+    pub server: String,
+    state: AppState,
+}
+
+impl Access {
+    /// Stand von jetzt: Ist er Admin, und was darf er? 404, wenn er den Server nicht (mehr) sieht.
+    fn load(&self) -> Result<(bool, Rights)> {
+        let row: Option<(bool, Option<String>)> = self.state.db.lock().query_row(
+            "SELECT u.role = 'admin', a.rights FROM servers s JOIN users u ON u.name = ?1 LEFT JOIN access a ON a.user = u.name AND a.server = s.name WHERE s.name = ?2",
+            params![self.user.name, self.server],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        ).optional()?;
+        match row {
+            Some((true, _)) => Ok((true, Rights::all())),
+            Some((false, Some(rights))) => Ok((false, Rights::parse(&rights))),
+            _ => Err(Error::not_found("Server nicht gefunden")),
+        }
+    }
+    /// Rechte auf diesem Server, bei Admins alle.
+    pub fn rights(&self) -> Result<Rights> { Ok(self.load()?.1) }
+    pub fn require(&self, right: Right) -> Result<()> {
+        if self.rights()?.has(right) { Ok(()) } else { Err(Error::forbidden("Dafür fehlt dir auf diesem Server die Berechtigung")) }
+    }
+    /// Für alles, wofür es kein eigenes Recht gibt.
+    pub fn require_admin(&self) -> Result<()> {
+        if self.load()?.0 { Ok(()) } else { Err(Error::forbidden("Dafür brauchst du Admin-Rechte")) }
+    }
+}
+
+impl FromRequestParts<AppState> for Access {
+    type Rejection = Error;
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self> {
+        let user = User::from_request_parts(parts, state).await?;
+        let missing = || Error::not_found("Server nicht gefunden");
+        let Path(mut path) = Path::<HashMap<String, String>>::from_request_parts(parts, state).await.map_err(|_| missing())?;
+        let server = path.remove("n").ok_or_else(missing)?;
+        let access = Self { user, server, state: state.clone() };
+        access.load()?;
+        Ok(access)
+    }
+}
+
+/// Zugewiesen wird je Server über `/api/servers/{n}/users`.
+async fn access_moved(_: User) -> Result<()> { Err(Error::not_found("Zugriff wird jetzt beim Server vergeben, unter /api/servers/{n}/users")) }
+
+/// Adresse des Browsers. Dem Kopf `X-Forwarded-For` glaubt das Panel nur, wenn er von einem Reverse-Proxy auf demselben
+/// Rechner kommt. Es zählt der letzte Eintrag, den dieser selbst angehängt hat.
+struct Client(Option<IpAddr>);
+
+impl<S: Sync> FromRequestParts<S> for Client {
+    type Rejection = Infallible;
+    async fn from_request_parts(parts: &mut Parts, _: &S) -> std::result::Result<Self, Infallible> {
+        let peer = parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip());
+        let named = || parts.headers.get_all("x-forwarded-for").iter().next_back()?.to_str().ok()?.rsplit(',').next()?.trim().parse().ok();
+        Ok(Self(if peer.is_some_and(|p| p.is_loopback()) { named().or(peer) } else { peer }))
+    }
+}
+
+/// Middleware: Kein fremdes Skript, und keine fremde Seite darf das Panel in einem Rahmen zeigen. Bilder kommen auch von Steam und Modrinth.
+pub async fn protect(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    for (name, value) in [
+        ("content-security-policy", "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),
+        ("x-content-type-options", "nosniff"),
+        ("referrer-policy", "same-origin"),
+    ] { response.headers_mut().insert(name, HeaderValue::from_static(value)); }
+    response
+}
+
+/// Middleware: Alles außer GET braucht den Header `X-Panel: 1`. Fremde Webseiten können ihn nicht setzen.
+pub async fn require_panel_header(request: Request, next: Next) -> Result<Response> {
+    if request.method() != Method::GET && request.headers().get("x-panel").is_none_or(|v| v != "1") {
+        return Err(Error::forbidden("Anfrage abgelehnt: Header X-Panel fehlt"));
+    }
+    Ok(next.run(request).await)
+}
+
+/// Beim ersten Start den Admin anlegen.
+pub async fn ensure_admin(state: &AppState) -> Result<()> {
+    let given = std::env::var("INSTANCEFORGE_ADMIN_PASSWORD").ok().filter(|p| !p.is_empty());
+    if let Some(password) = users::create_first_admin(state, given).await? {
+        println!("\nErster Start: Admin angelegt.\n  Name:     admin\n  Passwort: {password}\nDas Passwort wird nur dieses eine Mal angezeigt.\n");
+    }
+    Ok(())
+}
+
+/// JSON-Objekt der Anfrage. Der Extraktor schlägt nie fehl, damit auch ungültige Versuche ins Protokoll kommen.
+struct Input(Option<Map<String, Value>>);
+
+impl FromRequest<AppState> for Input {
+    type Rejection = Infallible;
+    async fn from_request(request: Request, state: &AppState) -> std::result::Result<Self, Infallible> {
+        let body = Bytes::from_request(request, state).await.ok();
+        Ok(Self(body.and_then(|b| serde_json::from_slice(&b).ok())))
+    }
+}
+
+impl Input {
+    fn get(&self, key: &str) -> Option<&Value> { self.0.as_ref()?.get(key).filter(|v| !v.is_null()) }
+    /// Text oder "", wenn das Feld fehlt oder kein Text ist.
+    fn text(&self, key: &str) -> &str { self.get(key).and_then(Value::as_str).unwrap_or("") }
+    fn flag(&self, key: &str) -> bool { self.get(key).and_then(Value::as_bool).unwrap_or(false) }
+    fn check(&self) -> Result<()> {
+        if self.0.is_some() { Ok(()) } else { Err(Error::bad("Ungültige Anfrage")) }
+    }
+    /// Beschreibung fürs Protokoll.
+    fn describe(&self, text: impl FnOnce() -> String) -> String {
+        if self.0.is_some() { text() } else { "Unvollständige oder ungültige Anfrage".into() }
+    }
+}
+
+/// Bis zum Ende ausführen, auch wenn der Client die Verbindung trennt. Sonst ließen sich
+/// Wartezeit und Protokoll nach einem Fehlversuch durch Abbrechen umgehen.
+async fn detached<T: Send + 'static>(work: impl Future<Output = Result<T>> + Send + 'static) -> Result<T> {
+    tokio::spawn(work).await.map_err(Error::internal)?
+}

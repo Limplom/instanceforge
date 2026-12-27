@@ -1,0 +1,42 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/CubeCoders/AMPTemplates"],
+  "files": {
+    "main": {"path": "TheIsle/Saved/Config/LinuxServer/Game.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bServerPassword", "label": "Passwort verlangen", "group": "Allgemein", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "ServerPassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "MaxPlayerCount", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": "100", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bQueueEnabled", "label": "Warteschlange, wenn der Server voll ist", "group": "Allgemein", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bServerWhitelist", "label": "Nur Spieler der Whitelist", "group": "Allgemein", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bEnableGlobalChat", "label": "Chat für alle", "group": "Allgemein", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "Discord", "label": "Discord-Einladung", "group": "Allgemein", "type": "text", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bEnableHumans", "label": "Menschen spielbar", "group": "Spielregeln", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "GrowthMultiplier", "label": "Tempo beim Wachsen", "group": "Spielregeln", "type": "float", "min": 0, "default": "1", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bEnableDiets", "label": "Ernährung", "group": "Spielregeln", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bEnableMutations", "label": "Mutationen", "group": "Spielregeln", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bEnableMigration", "label": "Wanderungen", "group": "Spielregeln", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "SpeciesMigrationTime", "label": "Abstand der Wanderungen (Sekunden)", "group": "Spielregeln", "type": "int", "min": 1, "default": "10800", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bEnableMassMigration", "label": "Große Wanderung", "group": "Spielregeln", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "MassMigrationTime", "label": "Abstand der großen Wanderung (Sekunden)", "group": "Spielregeln", "type": "int", "min": 1, "default": "43200", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bAllowRecordingReplay", "label": "Aufzeichnungen erlauben", "group": "Spielregeln", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "ServerDayLengthMinutes", "label": "Länge des Tages (Minuten)", "group": "Welt", "type": "int", "min": 1, "default": "45", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "ServerNightLengthMinutes", "label": "Länge der Nacht (Minuten)", "group": "Welt", "type": "int", "min": 1, "default": "25", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bRandomWeatherEnabled", "label": "Wechselndes Wetter", "group": "Welt", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bSpawnAI", "label": "Computergesteuerte Tiere", "group": "Welt", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "AIDensity", "label": "Menge der Tiere", "group": "Welt", "type": "float", "min": 0, "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "AISpawnInterval", "label": "Abstand neuer Tiere (Sekunden)", "group": "Welt", "type": "int", "min": 1, "default": "40", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bSpawnPlants", "label": "Pflanzen zum Fressen", "group": "Welt", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "PlantSpawnMultiplier", "label": "Menge der Pflanzen", "group": "Welt", "type": "float", "min": 0, "default": "1", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "CorpseDecayMultiplier", "label": "Tempo beim Verwesen", "group": "Welt", "type": "float", "min": 0, "default": "1", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "bRconEnabled", "label": "RCON", "group": "Netzwerk", "type": "bool", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "RconPassword", "label": "RCON-Passwort", "group": "Netzwerk", "type": "password", "in": "main", "section": "/Script/TheIsle.TIGameSession"},
+    {"key": "RconPort", "label": "RCON-Port", "group": "Netzwerk", "type": "int", "min": 1, "max": 65535, "default": "8888", "in": "main", "section": "/Script/TheIsle.TIGameSession"}
+  ],
+  "saves": "TheIsle/Saved/PlayerData",
+  "notes": [
+    "Admins, Whitelist und erlaubte Arten stehen in Game.ini unter [/Script/TheIsle.TIGameStateBase] als eine Zeile je Eintrag (AdminsSteamIDs=, WhitelistIDs=, AllowedClasses=), das geht nur über „Dateien“."
+  ]
+}

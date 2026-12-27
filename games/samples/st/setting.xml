@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SettingData>
+  <AutoSave>true</AutoSave>
+  <SaveInterval>300</SaveInterval>
+  <MaxAutoSaves>5</MaxAutoSaves>
+  <ServerName>Stationeers</ServerName>
+  <ServerVisible>false</ServerVisible>
+  <ServerPassword>geheim</ServerPassword>
+  <AdminPassword>chef</AdminPassword>
+  <ServerMaxPlayers>9</ServerMaxPlayers>
+  <GamePort>27016</GamePort>
+  <UPNPEnabled>true</UPNPEnabled>
+  <AutoPauseServer>true</AutoPauseServer>
+</SettingData>

@@ -1,0 +1,26 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/cc"],
+  "files": {
+    "main": {"path": "cure/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "prepare": "sed -i 's#[.][.]/[.][.]/workshop/#steamapps/workshop/#' cure/gameinfo.txt",
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["cbe_bunker", "cbe_bunker"], ["cbe_cityblock", "cbe_cityblock"], ["cbe_flatline", "cbe_flatline"], ["cbe_frostbite", "cbe_frostbite"], ["cbe_office", "cbe_office"], ["cbe_trainstation", "cbe_trainstation"], ["cpvp_minetown", "cpvp_minetown"], ["cpvp_streetwar", "cpvp_streetwar"], ["csv_compound", "csv_compound"], ["csv_forest", "csv_forest"], ["csv_house", "csv_house"], ["csv_industrial", "csv_industrial"], ["csv_neighbourhood", "csv_neighbourhood"]], "custom": true},
+    {"key": "mp_maxrounds", "label": "Runden je Karte", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_allowspectators", "label": "Zuschauer erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 1, "max": 120, "default": "10"},
+    {"key": "mp_mapcycle_empty_timeout_seconds", "label": "Leeren Server zur nächsten Karte wechseln (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = nie", "default": "0"},
+    {"key": "bot_quota", "label": "Anzahl Bots", "group": "Bots", "type": "int", "in": "main", "min": 0, "default": "0"},
+    {"key": "sv_autokick_cooldown", "label": "Teamkiller: Verwarnung verfällt nach (Sekunden)", "group": "Teams", "type": "int", "in": "main", "min": 10, "max": 60, "default": "15"},
+    {"key": "sv_autokick_strikes", "label": "Teamkiller: Verwarnungen bis zum Entfernen", "group": "Teams", "type": "int", "in": "main", "min": 5, "max": 30, "default": "10"},
+    {"key": "sv_kickbantime", "label": "Bann nach einer Kick-Abstimmung (Minuten)", "group": "Abstimmungen", "type": "int", "in": "main", "min": -1, "hint": "-1 = kein Bann, 0 = für immer", "default": "5"},
+    {"key": "sv_allowvotekick", "label": "Abstimmung: Spieler kicken", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_allowvotediff", "label": "Abstimmung: Schwierigkeit", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_allowvotemap", "label": "Abstimmung: Karte wechseln", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_votetime", "label": "Dauer einer Abstimmung (Sekunden)", "group": "Abstimmungen", "type": "int", "in": "main", "min": 0, "default": "20"},
+    {"key": "sv_votenext", "label": "Wartezeit bis zur nächsten Abstimmung (Sekunden)", "group": "Abstimmungen", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "maxplayers", "label": "Spielerplätze", "group": "Allgemein", "type": "int", "in": "cmd", "arg": "-maxplayers", "min": 1, "max": 5}
+  ]
+}

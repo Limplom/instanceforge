@@ -1,0 +1,52 @@
+{
+  "checked": "real",
+  "sources": ["https://squad.fandom.com/wiki/Server_Configuration", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "SquadGame/ServerConfig/Server.cfg", "format": "ini"},
+    "vote": {"path": "SquadGame/ServerConfig/VoteConfig.cfg", "format": "ini"},
+    "rcon": {"path": "SquadGame/ServerConfig/Rcon.cfg", "format": "ini"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "ServerPassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main"},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 100, "in": "main"},
+    {"key": "NumReservedSlots", "label": "Reservierte Plätze", "group": "Allgemein", "type": "int", "min": 0, "in": "main"},
+    {"key": "PublicQueueLimit", "label": "Länge der Warteschlange", "group": "Allgemein", "type": "int", "min": 0, "in": "main"},
+    {"key": "ShouldAdvertise", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "in": "main"},
+    {"key": "IsLANMatch", "label": "Nur im eigenen Netz", "group": "Allgemein", "type": "bool", "in": "main"},
+    {"key": "Tags", "label": "Schlagwörter", "hint": "Mit Leerzeichen getrennt, zum Beispiel language_de mode_aas", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "Rules", "label": "Regeln als Schlagwörter", "hint": "Mit Leerzeichen getrennt, zum Beispiel rule_play_objective", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "ServerMessageInterval", "label": "Abstand der Servernachrichten (Sekunden)", "group": "Allgemein", "type": "int", "min": 1, "in": "main"},
+    {"key": "MapRotationMode", "label": "Kartenwahl", "group": "Spielregeln", "type": "select", "options": [["LevelList", "Karten der Reihe nach"], ["LayerList", "Layer der Reihe nach"], ["LayerList_Vote", "Abstimmung über Layer"], ["LevelList_Randomized", "Karten zufällig"], ["LayerList_Randomized", "Layer zufällig"]], "in": "main"},
+    {"key": "RandomizeAtStart", "label": "Liste beim Start mischen", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "UseVoteFactions", "label": "Abstimmung über Fraktionen", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "AllowFireteamLayersInRotation", "label": "Kleine Fireteam-Layer erlauben", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "AllowTeamChanges", "label": "Teamwechsel erlauben", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "PreventTeamChangeIfUnbalanced", "label": "Teamwechsel nur bei Ausgleich", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "NumPlayersDiffForTeamChanges", "label": "Größter Unterschied der Teams", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "RejoinSquadDelayAfterKick", "label": "Sperre nach Rauswurf aus dem Squad (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "TKAutoKickEnabled", "label": "Bei Teamkills sperren", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "AutoTKBanNumberTKs", "label": "Teamkills bis zur Sperre", "group": "Spielregeln", "type": "int", "min": 1, "in": "main"},
+    {"key": "AutoTKBanTime", "label": "Dauer der Sperre (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "VehicleKitRequirementDisabled", "label": "Fahrzeuge ohne passendes Kit", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "VehicleClaimingDisabled", "label": "Fahrzeuge ohne Anspruch", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "PrepTimeStandard", "label": "Vorbereitung (Sekunden)", "group": "Spielregeln", "type": "int", "min": 60, "max": 300, "in": "main"},
+    {"key": "PrepTimeSmallScale", "label": "Vorbereitung bei kleinen Modi (Sekunden)", "group": "Spielregeln", "type": "int", "min": 60, "max": 300, "in": "main"},
+    {"key": "TimeBetweenMatches", "label": "Pause zwischen Runden (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "RecordDemos", "label": "Runden aufzeichnen", "group": "Spielregeln", "type": "bool", "in": "main"},
+    {"key": "LayerOptionsNumber", "label": "Layer zur Auswahl", "group": "Abstimmung", "type": "int", "min": 2, "max": 6, "in": "vote"},
+    {"key": "LayerVoteDuration", "label": "Abstimmung über Layer (Sekunden)", "group": "Abstimmung", "type": "int", "min": 1, "in": "vote"},
+    {"key": "TeamVoteOptionsNumber", "label": "Fraktionen zur Auswahl", "group": "Abstimmung", "type": "int", "min": 2, "max": 6, "in": "vote"},
+    {"key": "TeamVote_Duration", "label": "Abstimmung über Fraktionen (Sekunden)", "group": "Abstimmung", "type": "int", "min": 1, "in": "vote"},
+    {"key": "MapSkipRounds", "label": "Runden bis eine Karte wiederkommt", "group": "Abstimmung", "type": "int", "min": 0, "in": "vote"},
+    {"key": "DisplayVotes", "label": "Stimmen anzeigen", "group": "Abstimmung", "type": "bool", "in": "vote"},
+    {"key": "RconPassword", "label": "RCON-Passwort", "hint": "Leer schaltet RCON aus", "group": "Netzwerk", "type": "password", "in": "rcon", "name": "Password"},
+    {"key": "RconPort", "label": "RCON-Port", "group": "Netzwerk", "type": "int", "min": 1, "max": 65535, "in": "rcon", "name": "Port"}
+  ],
+  "ports": "27165, 15000",
+  "notes": [
+    "Der Server beantwortet keine Steam-Abfragen, darum zeigt das Panel keine Spielerzahl.",
+    "Admins stehen mit Gruppen in SquadGame/ServerConfig/Admins.cfg, das geht nur über „Dateien“.",
+    "Karten der Reihe nach stehen in LayerRotation.cfg im selben Ordner."
+  ]
+}

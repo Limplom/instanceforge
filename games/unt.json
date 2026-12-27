@@ -1,0 +1,30 @@
+{
+  "checked": "real",
+  "sources": ["https://docs.smartlydressedgames.com/en/stable/servers/server-hosting.html"],
+  "files": {
+    "main": {"path": "Servers/server/Server/Commands.dat", "format": "space"}
+  },
+  "settings": [
+    {"key": "name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-name"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "name": "Password"},
+    {"key": "maxplayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 200, "in": "cmd", "arg": "-maxplayers"},
+    {"key": "welcome", "label": "Begrüßung", "hint": "Farbe dahinter möglich: Text/255/0/0", "group": "Allgemein", "type": "text", "in": "main", "name": "Welcome"},
+    {"key": "owner", "label": "Besitzer (SteamID64)", "hint": "Ist immer Admin", "group": "Allgemein", "type": "text", "in": "main", "name": "Owner"},
+    {"key": "map", "label": "Karte", "group": "Welt", "type": "select", "options": [["PEI", "PEI"], ["Washington", "Washington"], ["Russia", "Russland"], ["Germany", "Deutschland"], ["Yukon", "Yukon"], ["Alpha Valley", "Alpha Valley"], ["Monolith", "Monolith"], ["Destruction", "Destruction"], ["Paintball_Arena_0", "Paintball-Arena"]], "custom": true, "in": "cmd", "arg": "-map"},
+    {"key": "mode", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "options": [["easy", "Leicht"], ["normal", "Normal"], ["hard", "Schwer"]], "in": "cmd", "arg": "-mode"},
+    {"key": "perspective", "label": "Kamera", "group": "Spielregeln", "type": "select", "options": [["first", "Ego"], ["third", "Schulterblick"], ["both", "Beide"], ["vehicle", "Schulterblick nur in Fahrzeugen"]], "in": "cmd", "arg": "-perspective"},
+    {"key": "cycle", "label": "Länge eines Tages (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "name": "Cycle"},
+    {"key": "loadout", "label": "Startausrüstung", "hint": "Fertigkeit/Gegenstand/Gegenstand, 255 gilt für alle, z. B. 255/15/16", "group": "Spielregeln", "type": "text", "in": "main", "name": "Loadout"},
+    {"key": "chatrate", "label": "Abstand zwischen Chatnachrichten (Sekunden)", "group": "Spielregeln", "type": "float", "min": 0, "in": "main", "name": "Chatrate"},
+    {"key": "timeout", "label": "Höchster Ping (ms)", "group": "Netzwerk", "type": "int", "min": 50, "max": 10000, "in": "main", "name": "Timeout"},
+    {"key": "queue", "label": "Warteschlange", "group": "Netzwerk", "type": "int", "min": 0, "max": 64, "in": "main", "name": "Queue_Size"},
+    {"key": "gslt", "label": "Server-Token (GSLT)", "hint": "Von steamcommunity.com/dev/managegameservers, App-ID 304930. Ein falscher Token trennt den Server von Steam", "group": "Netzwerk", "type": "password", "in": "main", "name": "GSLT"}
+  ],
+  "query": {"port": "+0"},
+  "ports": "+1",
+  "saves": "Servers/server",
+  "notes": [
+    "Ohne Server-Token steht der Server nicht in der Internet-Serverliste.",
+    "Beute, Zombies und Fahrzeuge stehen in Servers/server/Config.txt (nach dem ersten Start, über „Dateien“)."
+  ]
+}

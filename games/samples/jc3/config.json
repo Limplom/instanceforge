@@ -1,0 +1,18 @@
+{
+    "announce": false,
+    "bannerUploadUrl": "https://platform-services.just-cause.mp/server-banners/upload",
+    "description": "You can change this in your config file",
+    "host": "0.0.0.0",
+    "httpPort": 4203,
+    "logLevel": 2,
+    "logo": "",
+    "maxPlayers": 32,
+    "maxTickRate": 60,
+    "minNetworkVersion": 19,
+    "name": "Default Just Cause 3 Multiplayer Servers",
+    "password": "",
+    "port": 4200,
+    "queryPort": 4201,
+    "requiredDLC": [],
+    "steamPort": 4202
+}

@@ -1,0 +1,38 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": ".config/NS2Combat/ServerConfig.json", "format": "json", "create": "{\n  \"tags\": [\n    \"rookie\"\n  ],\n  \"settings\": {\n    \"rookie_server\": true,\n    \"rookie_friendly\": true,\n    \"end_round_on_team_unbalance_check_after_time\": 300,\n    \"auto_kick_afk_capacity\": 0.5,\n    \"end_round_on_team_unbalance\": 0.4,\n    \"force_even_teams_on_join\": true,\n    \"pregamealltalk\": false,\n    \"auto_kick_afk_time\": 300,\n    \"auto_team_balance\": {\n      \"enabled_after_seconds\": 10,\n      \"enabled_on_unbalance_amount\": 2\n    },\n    \"alltalk\": false,\n    \"voting\": {\n      \"voterandomizerr\": true,\n      \"votechangemap\": true,\n      \"votingforceeventeams\": true,\n      \"voteresetgame\": true,\n      \"votekickplayer\": true\n    },\n    \"use_own_consistency_config\": false,\n    \"max_bots\": 8,\n    \"hiveranking\": true,\n    \"end_round_on_team_unbalance_after_warning_time\": 30\n  }\n}\n"},
+    "maps": {"path": ".config/NS2Combat/MapCycle.json", "format": "json", "create": "{\n  \"maps\": [\n    \"co_pulse\",\n    \"co_sava\",\n    \"co_kestrel\",\n    \"co_core\",\n    \"co_p33\",\n    \"cp_pulse\",\n    \"cp_sava\",\n    \"cp_kestrel\",\n    \"cp_core\"\n  ],\n  \"time\": 30,\n  \"mode\": \"random\"\n}\n"}
+  },
+  "prepare": "cp -f /opt/steamcmd/linux32/{steamclient,libtier0_s,libvstdlib_s}.so ia32/",
+  "terminal": true,
+  "settings": [
+    {"key": "name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-name"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "cmd", "arg": "-password"},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "options": [["co_core", "Combat Core"], ["co_kestrel", "Combat Kestrel"], ["co_legacy", "Combat Legacy"], ["co_nest", "Combat Nest"], ["co_p33", "Combat P33"], ["co_pulse", "Combat Pulse"], ["co_sava", "Combat Sava"], ["cp_core", "Capture Core"], ["cp_kestrel", "Capture Kestrel"], ["cp_pulse", "Capture Pulse"], ["cp_sava", "Capture Sava"]], "custom": true, "in": "cmd", "arg": "-map"},
+    {"key": "limit", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 24, "in": "cmd", "arg": "-limit"},
+    {"key": "webuser", "label": "Benutzer der Web-Verwaltung", "group": "Web-Verwaltung", "type": "text", "in": "cmd", "arg": "-webuser"},
+    {"key": "webpassword", "label": "Passwort der Web-Verwaltung", "group": "Web-Verwaltung", "type": "password", "in": "cmd", "arg": "-webpassword"},
+    {"key": "webport", "label": "Port der Web-Verwaltung", "group": "Web-Verwaltung", "type": "int", "min": 1024, "max": 65535, "in": "cmd", "arg": "-webport"},
+    {"key": "max_bots", "label": "Mit Bots auffüllen bis", "group": "Spielregeln", "type": "int", "min": 0, "max": 24, "default": 8, "in": "main", "name": "settings.max_bots"},
+    {"key": "rookie_server", "label": "Server für Anfänger", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "settings.rookie_server"},
+    {"key": "hiveranking", "label": "Spielstärke werten (Hive)", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "settings.hiveranking"},
+    {"key": "force_even_teams_on_join", "label": "Gleich große Teams beim Beitritt", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "settings.force_even_teams_on_join"},
+    {"key": "auto_team_balance.enabled_on_unbalance_amount", "label": "Ausgleich ab diesem Unterschied (Spieler)", "group": "Spielregeln", "type": "int", "min": 1, "default": 2, "in": "main", "name": "settings.auto_team_balance.enabled_on_unbalance_amount"},
+    {"key": "auto_kick_afk_time", "label": "Untätige entfernen nach (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": 300, "in": "main", "name": "settings.auto_kick_afk_time"},
+    {"key": "alltalk", "label": "Sprachchat mit allen", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "name": "settings.alltalk"},
+    {"key": "pregamealltalk", "label": "Sprachchat mit allen vor dem Spiel", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "name": "settings.pregamealltalk"},
+    {"key": "voting.votekickplayer", "label": "Abstimmung: Rauswurf", "group": "Abstimmungen", "type": "bool", "default": "true", "in": "main", "name": "settings.voting.votekickplayer"},
+    {"key": "voting.votechangemap", "label": "Abstimmung: Karte wechseln", "group": "Abstimmungen", "type": "bool", "default": "true", "in": "main", "name": "settings.voting.votechangemap"},
+    {"key": "voting.voteresetgame", "label": "Abstimmung: Spiel neu starten", "group": "Abstimmungen", "type": "bool", "default": "true", "in": "main", "name": "settings.voting.voteresetgame"},
+    {"key": "voting.voterandomizerr", "label": "Abstimmung: Teams mischen", "group": "Abstimmungen", "type": "bool", "default": "true", "in": "main", "name": "settings.voting.voterandomizerr"},
+    {"key": "time", "label": "Kartenwechsel nach (Minuten)", "group": "Welt", "type": "int", "min": 1, "default": 30, "in": "maps"},
+    {"key": "mode", "label": "Reihenfolge der Karten", "group": "Welt", "type": "select", "options": [["order", "Der Reihe nach"], ["random", "Zufällig"]], "default": "random", "in": "maps"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1",
+  "notes": [
+    "Die Konsole zeigt nur an und nimmt keine Befehle. Karten wechseln und Spieler entfernen geht über die Web-Verwaltung, die Kartenliste steht in .config/NS2Combat/MapCycle.json."
+  ]
+}

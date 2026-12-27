@@ -1,0 +1,49 @@
+{
+  "checked": "real",
+  "sources": ["https://techwiki.scpslgame.com/books/server-guides", "https://github.com/northwood-studios/LocalAdmin-V2"],
+  "files": {
+    "main": {"path": ".config/SCP Secret Laboratory/config/7777/config_gameplay.txt", "format": "space", "create_from": "ConfigTemplates/config_gameplay.template.txt"}
+  },
+  "settings": [
+    {"key": "server_name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "name": "server_name:"},
+    {"key": "max_players", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": 20, "in": "main", "name": "max_players:"},
+    {"key": "contact_email", "label": "Kontaktadresse", "hint": "Nötig, damit der Server in die öffentliche Liste kommt. „default“ heißt keine", "group": "Allgemein", "type": "text", "in": "main", "name": "contact_email:"},
+    {"key": "serverinfo_pastebin_id", "label": "Serverinfo (Pastebin-ID)", "group": "Allgemein", "type": "text", "in": "main", "name": "serverinfo_pastebin_id:"},
+    {"key": "enable_whitelist", "label": "Nur Spieler von der Whitelist", "group": "Allgemein", "type": "bool", "default": "false", "in": "main", "name": "enable_whitelist:"},
+    {"key": "friendly_fire", "label": "Eigenbeschuss", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "name": "friendly_fire:"},
+    {"key": "friendly_fire_multiplier", "label": "Schaden bei Eigenbeschuss (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "default": 0.4, "in": "main", "name": "friendly_fire_multiplier:"},
+    {"key": "auto_round_restart_time", "label": "Pause zwischen Runden (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": 10, "in": "main", "name": "auto_round_restart_time:"},
+    {"key": "late_join_time", "label": "Nachträglich mitspielen (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": 0, "in": "main", "name": "late_join_time:"},
+    {"key": "disable_decontamination", "label": "Keine Dekontamination", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "name": "disable_decontamination:"},
+    {"key": "warhead_tminus_start_duration", "label": "Countdown des Sprengkopfs (Sekunden)", "group": "Spielregeln", "type": "int", "default": 90, "in": "main", "name": "warhead_tminus_start_duration:"},
+    {"key": "auto_warhead_start_minutes", "label": "Sprengkopf zündet von selbst nach (Minuten)", "hint": "0 ist aus", "group": "Spielregeln", "type": "int", "min": 0, "default": 0, "in": "main", "name": "auto_warhead_start_minutes:"},
+    {"key": "keep_items_after_escaping", "label": "Gegenstände nach der Flucht behalten", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "keep_items_after_escaping:"},
+    {"key": "cuffed_escapee_change_team", "label": "Gefesselte wechseln bei Flucht das Team", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "cuffed_escapee_change_team:"},
+    {"key": "sinkhole_spawn_chance", "label": "Chance auf Senklöcher (Prozent)", "group": "Spielregeln", "type": "int", "min": 0, "max": 100, "default": 0, "in": "main", "name": "sinkhole_spawn_chance:"},
+    {"key": "intercom_cooldown", "label": "Pause der Durchsage (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": 120, "in": "main", "name": "intercom_cooldown:"},
+    {"key": "intercom_max_speech_time", "label": "Längste Durchsage (Sekunden)", "group": "Spielregeln", "type": "int", "min": 1, "default": 20, "in": "main", "name": "intercom_max_speech_time:"},
+    {"key": "end_round_on_one_player", "label": "Runde endet beim letzten Spieler", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "name": "end_round_on_one_player:"},
+    {"key": "afk_time", "label": "Rauswurf ohne Bewegung (Sekunden)", "hint": "0 ist aus", "group": "Spielregeln", "type": "int", "default": 90, "in": "main", "name": "afk_time:"},
+    {"key": "map_seed", "label": "Seed der Karte", "hint": "-1 ist zufällig", "group": "Welt", "type": "int", "default": -1, "in": "main", "name": "map_seed:"},
+    {"key": "server_tickrate", "label": "Berechnungen je Sekunde", "group": "Leistung", "type": "int", "min": 1, "default": 60, "in": "main", "name": "server_tickrate:"},
+    {"key": "idle_mode_enabled", "label": "Sparbetrieb ohne Spieler", "group": "Leistung", "type": "bool", "default": "true", "in": "main", "name": "idle_mode_enabled:"},
+    {"key": "restart_after_rounds", "label": "Neustart nach so vielen Runden", "hint": "0 ist aus", "group": "Leistung", "type": "int", "min": 0, "default": 0, "in": "main", "name": "restart_after_rounds:"},
+    {"key": "forward_ports", "label": "Ports im Router selbst öffnen (UPnP)", "group": "Netzwerk", "type": "bool", "default": "true", "in": "main", "name": "forward_ports:"},
+    {"key": "online_mode", "label": "Anmeldung der Spieler prüfen", "group": "Netzwerk", "type": "bool", "default": "true", "in": "main", "name": "online_mode:"},
+    {"key": "ip_banning", "label": "Auch die Adresse bannen", "group": "Netzwerk", "type": "bool", "default": "true", "in": "main", "name": "ip_banning:"}
+  ],
+  "query": {"port": "+0"},
+  "stop": "exit",
+  "commands": [
+    {"label": "Spieler anzeigen", "cmd": "players"},
+    {"label": "Runde starten", "cmd": "forcestart"},
+    {"label": "Runde neu starten", "cmd": "roundrestart"},
+    {"label": "Neustart nach dieser Runde", "cmd": "restartnextround"},
+    {"label": "Einstellungen neu laden", "cmd": "config reload"}
+  ],
+  "notes": [
+    "Beim ersten Start fragt der Server in der Konsole nach seiner Konfiguration: erst „keep“, dann „this“ eingeben.",
+    "Die Einstellungen gelten für Port 7777. Mit einem anderen Port liest der Server einen eigenen Ordner mit dieser Nummer.",
+    "Admins stehen in config_remoteadmin.txt im selben Ordner wie config_gameplay.txt."
+  ]
+}

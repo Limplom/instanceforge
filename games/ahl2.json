@@ -1,0 +1,32 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/ahl2"],
+  "files": {
+    "main": {"path": "ahl2/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["act_airport", "act_airport"], ["act_bazaar", "act_bazaar"], ["act_city", "act_city"], ["act_corp", "act_corp"], ["act_crash", "act_crash"], ["act_cuba", "act_cuba"], ["act_doombank", "act_doombank"], ["act_engholm", "act_engholm"], ["act_enterprise", "act_enterprise"], ["act_fishdock", "act_fishdock"], ["act_island", "act_island"], ["act_killakorp", "act_killakorp"], ["act_mansion", "act_mansion"], ["act_metro", "act_metro"], ["act_moa", "act_moa"], ["act_plaza", "act_plaza"], ["act_postal", "act_postal"], ["act_rails", "act_rails"], ["act_rooftops", "act_rooftops"], ["act_skylounge", "act_skylounge"], ["act_snowmax", "act_snowmax"], ["act_uninvited", "act_uninvited"]], "custom": true},
+    {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_maxrounds", "label": "Runden je Karte", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_teamplay", "label": "Team gegen Team", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_threeteams", "label": "Drei Teams", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_playerlives", "label": "Leben je Runde", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = unbegrenzt", "default": "0"},
+    {"key": "mp_roundtimelimit", "label": "Rundenzeit (Minuten)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "5"},
+    {"key": "mp_forcerespawn", "label": "Sofort neu einsteigen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aus: Der Spieler drückt selbst eine Taste", "default": "0"},
+    {"key": "mp_falldamage", "label": "Realistischer Fallschaden", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_allowspectators", "label": "Zuschauer erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_autoteambalance", "label": "Teams automatisch ausgleichen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_tkpunish", "label": "Teamkiller bestrafen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_forcerandom", "label": "Zufällige Ausrüstung", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Nein"], ["1", "Jeder anders"], ["2", "Alle gleich"]], "default": "0"},
+    {"key": "mp_allowequip", "label": "Ausrüstung wählen", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Nichts"], ["1", "Pistolen"], ["2", "Pistolen und Gegenstände"], ["3", "Alles"]], "default": "3"},
+    {"key": "mp_allowpickup", "label": "Waffen aufheben", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Nichts"], ["1", "Pistolen"], ["2", "Pistolen und Gegenstände"], ["3", "Alles"]], "default": "3"},
+    {"key": "mp_instagib", "label": "Jeder Treffer tötet", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_allowctb", "label": "Ziel: Aktenkoffer erobern", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_allowdante", "label": "Ziel: Dante Must Die", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_allowvip", "label": "Ziel: VIP", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_allowcustom", "label": "Ziele der Karte", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "bot_quota", "label": "Anzahl Bots", "group": "Bots", "type": "int", "in": "main", "min": 0, "default": "0"},
+    {"key": "mp_mapcycle_empty_timeout_seconds", "label": "Leeren Server zur nächsten Karte wechseln (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = nie", "default": "0"}
+  ]
+}

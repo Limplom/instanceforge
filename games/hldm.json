@@ -1,0 +1,23 @@
+{
+  "extends": "_goldsrc",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/hldm"],
+  "files": {
+    "main": {"path": "valve/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\npausable 0\nsv_aim 0\nexec listip.cfg\nexec banned.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["boot_camp", "boot_camp"], ["bounce", "bounce"], ["contamination", "contamination"], ["crossfire", "crossfire"], ["datacore", "datacore"], ["disposal", "disposal"], ["doublecross", "doublecross"], ["frenzy", "frenzy"], ["gasworks", "gasworks"], ["lambda_bunker", "lambda_bunker"], ["pool_party", "pool_party"], ["rapidcore", "rapidcore"], ["rocket_frenzy", "rocket_frenzy"], ["rustmill", "rustmill"], ["snark_pit", "snark_pit"], ["stalkyard", "stalkyard"], ["subtransit", "subtransit"], ["undertow", "undertow"], ["xen_dm", "xen_dm"]], "custom": true},
+    {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_teamplay", "label": "Team gegen Team", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_teamlist", "label": "Teams", "group": "Spielregeln", "type": "text", "in": "main", "hint": "Spielermodelle mit Strichpunkt getrennt, z. B. hgrunt;scientist", "default": "hgrunt;scientist"},
+    {"key": "mp_forcerespawn", "label": "Sofort neu einsteigen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aus: Der Spieler drückt selbst eine Taste", "default": "1"},
+    {"key": "mp_weaponstay", "label": "Waffen bleiben liegen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aufgehobene Waffen bleiben auch für andere da", "default": "0"},
+    {"key": "mp_falldamage", "label": "Realistischer Fallschaden", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_flashlight", "label": "Taschenlampe erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_footsteps", "label": "Schritte hörbar", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_autocrosshair", "label": "Automatisches Fadenkreuz", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "allow_spectators", "label": "Zuschauer erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_allowmonsters", "label": "Monster erlauben", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Nur auf Karten, die welche haben", "default": "0"}
+  ]
+}

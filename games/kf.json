@@ -1,0 +1,36 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/GameServerManagers/LinuxGSM", "https://github.com/CubeCoders/AMPTemplates"],
+  "files": {
+    "main": {"path": "System/KillingFloor.ini", "format": "ini", "create_from": "System/Default.ini"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "Engine.GameReplicationInfo"},
+    {"key": "MessageOfTheDay", "label": "Begrüßung", "group": "Allgemein", "type": "text", "in": "main", "section": "Engine.GameReplicationInfo"},
+    {"key": "GamePassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "Engine.AccessControl"},
+    {"key": "AdminPassword", "label": "Admin-Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "Engine.AccessControl"},
+    {"key": "AdminName", "label": "Name des Admins", "group": "Allgemein", "type": "text", "in": "main", "section": "Engine.GameReplicationInfo"},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": "6", "in": "main", "section": "Engine.GameInfo"},
+    {"key": "MaxSpectators", "label": "Zuschauer", "group": "Allgemein", "type": "int", "min": 0, "in": "main", "section": "Engine.GameInfo"},
+    {"key": "map", "label": "Karte", "group": "Allgemein", "type": "select", "options": [["KF-AbusementPark.rom", "Abusement Park"], ["KF-Aperture.rom", "Aperture"], ["KF-Bedlam.rom", "Bedlam"], ["KF-Biohazard.rom", "Biohazard"], ["KF-BioticsLab.rom", "Biotics Lab"], ["KF-Clandestine.rom", "Clandestine"], ["KF-Crash.rom", "Crash"], ["KF-Departed.rom", "Departed"], ["KF-EvilSantasLair.rom", "Evil Santas Lair"], ["KF-Farm.rom", "Farm"], ["KF-FilthsCross.rom", "Filths Cross"], ["KF-Forgotten.rom", "Forgotten"], ["KF-Foundry.rom", "Foundry"], ["KF-FrightYard.rom", "Fright Yard"], ["KF-Hell.rom", "Hell"], ["KF-Hellride.rom", "Hellride"], ["KF-HillbillyHorror.rom", "Hillbilly Horror"], ["KF-Hospitalhorrors.rom", "Hospitalhorrors"], ["KF-Icebreaker.rom", "Icebreaker"], ["KF-IceCave.rom", "Ice Cave"], ["KF-Manor.rom", "Manor"], ["KF-MoonBase.rom", "Moon Base"], ["KF-MountainPass.rom", "Mountain Pass"], ["KF-Offices.rom", "Offices"], ["KF-SirensBelch.rom", "Sirens Belch"], ["KF-Steamland.rom", "Steamland"], ["KF-Stronghold.rom", "Stronghold"], ["KF-Suburbia.rom", "Suburbia"], ["KF-ThrillsChills.rom", "Thrills Chills"], ["KF-Transit.rom", "Transit"], ["KF-Waterworks.rom", "Waterworks"], ["KF-WestLondon.rom", "West London"], ["KF-Wyre.rom", "Wyre"], ["KFO-FrightYard.rom", "Fright Yard (Objective)"], ["KFO-Steamland.rom", "Steamland (Objective)"], ["KFO-Transit.rom", "Transit (Objective)"]], "custom": true, "in": "cmd", "arg": "@2"},
+    {"key": "VACSecured", "label": "VAC-Schutz", "group": "Allgemein", "type": "bool", "in": "cmd", "arg": "?VACSecured="},
+    {"key": "GameDifficulty", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "options": [["1.000000", "Anfänger"], ["2.000000", "Normal"], ["4.000000", "Schwer"], ["5.000000", "Selbstmörderisch"], ["7.000000", "Hölle auf Erden"]], "in": "main", "section": "Engine.GameInfo"},
+    {"key": "KFGameLength", "label": "Länge", "hint": "Startgeld, Mindestgeld (je bis 500), Pausen und Endgegner gelten nur bei „Eigene Wellen“. Dort sammeln die Spieler aber keine Erfahrung", "group": "Spielregeln", "type": "select", "options": [["0", "Kurz"], ["1", "Mittel"], ["2", "Lang"], ["3", "Eigene Wellen"]], "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "FriendlyFireScale", "label": "Schaden an eigenen Leuten", "group": "Spielregeln", "type": "float", "min": 0, "max": 1, "default": "0.000000", "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "StartingCash", "label": "Startgeld", "group": "Spielregeln", "type": "int", "min": 0, "max": 500, "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "MinRespawnCash", "label": "Mindestgeld beim Wiedereinstieg", "group": "Spielregeln", "type": "int", "min": 0, "max": 500, "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "TimeBetweenWaves", "label": "Pause zwischen Wellen (Sekunden)", "group": "Spielregeln", "type": "int", "min": 1, "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "LobbyTimeout", "label": "Wartezeit in der Lobby (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "bNoLateJoiners", "label": "Kein Einstieg im laufenden Spiel", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "bEnemyHealthBars", "label": "Lebensbalken der Gegner", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "bUseEndGameBoss", "label": "Endgegner", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "KFmod.KFGameType"},
+    {"key": "bKickVote", "label": "Abstimmung über Rauswurf", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "xVoting.xVotingHandler"},
+    {"key": "KickPercent", "label": "Nötige Stimmen (Prozent)", "group": "Spielregeln", "type": "int", "min": 1, "max": 100, "in": "main", "section": "xVoting.xVotingHandler"},
+    {"key": "Port", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "section": "URL", "port": true},
+    {"key": "WebAdmin", "label": "Web-Verwaltung", "group": "Netzwerk", "type": "bool", "true": "True", "false": "False", "in": "main", "name": "bEnabled", "section": "UWeb.WebServer"},
+    {"key": "ListenPort", "label": "Port der Web-Verwaltung", "group": "Netzwerk", "type": "int", "min": 1, "max": 65535, "in": "main", "section": "UWeb.WebServer"}
+  ],
+  "prepare": "sed -i '/^OldQueryPortNumber=/d' System/KillingFloor.ini 2>/dev/null",
+  "query": {"port": "+1", "kind": "unreal2"},
+  "ports": "+1, 7717"
+}

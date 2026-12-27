@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<ServerSettings>
+	<property name="ServerName"						value="My Game Host"/>
+	<property name="ServerDescription"				value="A 7 Days to Die server"/>
+	<property name="ServerWebsiteURL"				value=""/>
+	<property name="ServerPassword"					value=""/>
+	<property name="ServerLoginConfirmationText"	value=""/>
+	<property name="Region"							value="NorthAmericaEast"/>
+	<property name="Language"						value="English"/>
+	<property name="ServerPort"						value="26900"/>
+	<property name="ServerVisibility"				value="2"/>
+	<property name="ServerMaxPlayerCount"			value="8"/>
+	<property name="ServerReservedSlots"			value="0"/>
+	<property name="ServerAllowCrossplay"			value="false"/>
+	<property name="EACEnabled"						value="true"/>
+	<property name="MaxChunkAge"					value="-1"/>
+	<property name="SaveDataLimit"					value="-1"/>
+	<property name="GameWorld"						value="Navezgane"/>
+	<property name="WorldGenSeed"					value="MyGame"/>
+	<property name="WorldGenSize"					value="6144"/>
+	<property name="GameName"						value="MyGame"/>
+	<property name="PlayerSafeZoneLevel"			value="5"/>
+	<property name="PlayerSafeZoneHours"			value="5"/>
+	<property name="BuildCreate"					value="false"/>
+	<property name="BedrollDeadZoneSize"			value="15"/>
+	<property name="AllowSpawnNearFriend"			value="2"/>
+	<property name="CameraRestrictionMode"			value="0"/>
+	<property name="MaxSpawnedZombies"				value="64" />
+	<property name="MaxSpawnedAnimals"				value="50" />
+	<property name="ServerMaxAllowedViewDistance"	value="12" />
+	<property name="PartySharedKillRange"			value="100"/>
+	<property name="PlayerKillingMode"				value="3"/>
+	<property name="LandClaimCount"					value="5"/>
+	<property name="LandClaimSize"					value="41"/>
+	<property name="LandClaimDeadZone"				value="30"/>
+	<property name="LandClaimExpiryTime"			value="7"/>
+	<property name="LandClaimOnlineDurabilityModifier"	value="4"/>
+	<property name="LandClaimOfflineDurabilityModifier"	value="4"/>
+	<property name="SandboxCode"					value="AAAJABJACJADJARFBNC"/>
+</ServerSettings>

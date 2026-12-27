@@ -1,0 +1,47 @@
+{
+  "checked": "real",
+  "sources": ["https://wiki.play.eco/en/Server_Configuration"],
+  "files": {
+    "network": {"path": "Configs/Network.eco", "format": "json", "create_from": "Configs/Network.eco.template"},
+    "difficulty": {"path": "Configs/Difficulty.eco", "format": "json", "create_from": "Configs/Difficulty.eco.template"},
+    "backup": {"path": "Configs/Backup.eco", "format": "json", "create_from": "Configs/Backup.eco.template"},
+    "sleep": {"path": "Configs/Sleep.eco", "format": "json", "create_from": "Configs/Sleep.eco.template"},
+    "world": {"path": "Configs/WorldGenerator.eco", "format": "json", "create_from": "Configs/WorldGenerator.eco.template"}
+  },
+  "settings": [
+    {"key": "Name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "network", "name": "Name"},
+    {"key": "DetailedDescription", "label": "Beschreibung", "group": "Allgemein", "type": "text", "in": "network", "name": "DetailedDescription"},
+    {"key": "Password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "network", "name": "Password"},
+    {"key": "PublicServer", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "in": "network", "name": "PublicServer"},
+    {"key": "DefaultSlots", "label": "Spielerzahl", "hint": "-1 ist unbegrenzt", "group": "Allgemein", "type": "int", "min": -1, "in": "network", "name": "DefaultSlots"},
+    {"key": "ReservedSlots", "label": "Plätze für Admins", "group": "Allgemein", "type": "int", "min": 0, "in": "network", "name": "ReservedSlots"},
+    {"key": "DiscordAddress", "label": "Discord-Adresse", "group": "Allgemein", "type": "text", "in": "network", "name": "DiscordAddress"},
+    {"key": "Playtime", "label": "Übliche Spielzeiten", "group": "Allgemein", "type": "text", "in": "network", "name": "Playtime"},
+    {"key": "HasMeteor", "label": "Meteor", "group": "Spielregeln", "type": "bool", "in": "difficulty", "name": "GameSettings.HasMeteor"},
+    {"key": "MeteorImpactInDays", "label": "Einschlag nach (Tagen)", "group": "Spielregeln", "type": "float", "min": 1, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.MeteorImpactInDays"},
+    {"key": "AnimalBehavior", "label": "Verhalten der Tiere", "group": "Spielregeln", "type": "select", "options": [["AttackNormally", "Greifen an"], ["DefensiveOnly", "Wehren sich nur"], ["None", "Friedlich"]], "in": "difficulty", "name": "GameSettings.AnimalBehavior"},
+    {"key": "ExhaustionEnabled", "label": "Erschöpfung nach langer Spielzeit", "group": "Spielregeln", "type": "bool", "in": "difficulty", "name": "GameSettings.ExhaustionEnabled"},
+    {"key": "SkillCostMultiplier", "label": "Erfahrung je Stern (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.SkillCostMultiplier"},
+    {"key": "CraftResourceMultiplier", "label": "Material beim Herstellen (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.CraftResourceMultiplier"},
+    {"key": "CraftTimeMultiplier", "label": "Zeit beim Herstellen (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.CraftTimeMultiplier"},
+    {"key": "StackSizeMultiplier", "label": "Stapelgröße (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.StackSizeMultiplier"},
+    {"key": "WeightMultiplier", "label": "Gewicht (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.WeightMultiplier"},
+    {"key": "FuelEfficiencyMultiplier", "label": "Brennstoff hält (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.FuelEfficiencyMultiplier"},
+    {"key": "GrowthRateMultiplier", "label": "Pflanzen wachsen (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.GrowthRateMultiplier"},
+    {"key": "ShelfLifeMultiplier", "label": "Essen hält (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.ShelfLifeMultiplier"},
+    {"key": "ConnectionRangeMultiplier", "label": "Reichweite der Lager (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "difficulty", "name": "GameSettings.AdvancedGameSettings.ConnectionRangeMultiplier"},
+    {"key": "AllowFastForward", "label": "Schlafen spult die Zeit vor", "group": "Spielregeln", "type": "bool", "in": "sleep", "name": "AllowFastForward"},
+    {"key": "Dimensions.WorldWidth", "label": "Breite der Welt (Chunks)", "hint": "Gilt nur für neue Welten. Ein Chunk hat 10 × 10 Blöcke", "group": "Welt", "type": "int", "min": 4, "in": "world", "name": "Dimensions.WorldWidth"},
+    {"key": "Dimensions.WorldLength", "label": "Länge der Welt (Chunks)", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "int", "min": 4, "in": "world", "name": "Dimensions.WorldLength"},
+    {"key": "Enabled", "label": "Sicherungen anlegen", "group": "Leistung", "type": "bool", "in": "backup", "name": "Enabled"},
+    {"key": "BackupFrequencyInHours", "label": "Sicherung alle (Stunden)", "group": "Leistung", "type": "float", "min": 0, "in": "backup", "name": "BackupFrequencyInHours"},
+    {"key": "GameServerPort", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "network", "name": "GameServerPort"},
+    {"key": "UPnPEnabled", "label": "Ports im Router selbst öffnen (UPnP)", "group": "Netzwerk", "type": "bool", "in": "network", "name": "UPnPEnabled"}
+  ],
+  "ports": "3001",
+  "saves": "Storage",
+  "notes": [
+    "Voreingestellt ist -offline, also ohne Anmeldung bei Strange Loop. Für einen öffentlichen Server im Startbefehl stattdessen -userToken=… eintragen.",
+    "Karte und Spielerliste zeigt die Webseite des Servers auf Port 3001."
+  ]
+}

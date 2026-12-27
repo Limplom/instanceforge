@@ -1,0 +1,31 @@
+{
+  "tags": [
+    "rookie"
+  ],
+  "settings": {
+    "rookie_server": true,
+    "rookie_friendly": true,
+    "end_round_on_team_unbalance_check_after_time": 300,
+    "auto_kick_afk_capacity": 0.5,
+    "end_round_on_team_unbalance": 0.4,
+    "force_even_teams_on_join": true,
+    "pregamealltalk": false,
+    "auto_kick_afk_time": 300,
+    "auto_team_balance": {
+      "enabled_after_seconds": 10,
+      "enabled_on_unbalance_amount": 2
+    },
+    "alltalk": false,
+    "voting": {
+      "voterandomizerr": true,
+      "votechangemap": true,
+      "votingforceeventeams": true,
+      "voteresetgame": true,
+      "votekickplayer": true
+    },
+    "use_own_consistency_config": false,
+    "max_bots": 8,
+    "hiveranking": true,
+    "end_round_on_team_unbalance_after_warning_time": 30
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "config.lua", "format": "lua", "create_from": "default_config.lua"}
+  },
+  "settings": [
+    {"key": "Server.BindPort", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "port": true},
+    {"key": "Server.Name", "label": "Servername", "group": "Allgemein", "type": "text", "default": "JC2-MP Server", "in": "main"},
+    {"key": "Server.Description", "label": "Beschreibung", "group": "Allgemein", "type": "text", "default": "No description available.", "in": "main"},
+    {"key": "Server.Password", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "Server.MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": 5000, "in": "main"},
+    {"key": "Server.Announce", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "default": "true", "in": "main"},
+    {"key": "World.Time", "label": "Uhrzeit beim Start (Stunde)", "group": "Welt", "type": "float", "min": 0, "max": 24, "default": 0, "in": "main"},
+    {"key": "World.TimeStep", "label": "Tempo der Uhr", "group": "Welt", "type": "float", "min": 0, "default": 1, "in": "main"},
+    {"key": "World.WeatherSeverity", "label": "Wetter", "hint": "0 ist klar, höher ist schlechter", "group": "Welt", "type": "float", "min": 0, "default": 0, "in": "main"},
+    {"key": "Vehicle.DeathRespawnTime", "label": "Zerstörte Fahrzeuge kommen zurück nach (Sekunden)", "group": "Fahrzeuge", "type": "int", "min": 0, "default": 10, "in": "main"},
+    {"key": "Vehicle.DeathRemove", "label": "Zerstörte Fahrzeuge entfernen", "group": "Fahrzeuge", "type": "bool", "default": "false", "in": "main"},
+    {"key": "Vehicle.UnoccupiedRespawnTime", "label": "Verlassene Fahrzeuge kommen zurück nach (Sekunden)", "group": "Fahrzeuge", "type": "int", "min": 0, "default": 45, "in": "main"},
+    {"key": "Vehicle.UnoccupiedRemove", "label": "Verlassene Fahrzeuge entfernen", "group": "Fahrzeuge", "type": "bool", "default": "false", "in": "main"},
+    {"key": "Streamer.StreamDistance", "label": "Sichtweite für Spieler und Fahrzeuge", "group": "Leistung", "type": "int", "min": 1, "default": 500, "in": "main"},
+    {"key": "Server.SyncUpdate", "label": "Abgleich der Spieler", "group": "Leistung", "type": "int", "min": 1, "default": 180, "in": "main"}
+  ],
+  "query": {"port": "+0"},
+  "stop": "quit",
+  "commands": [
+    {"label": "Skript neu laden", "cmd": "reload {text}"}
+  ],
+  "notes": [
+    "Ohne Skripte ist die Welt leer: den Inhalt von default_scripts nach scripts kopieren."
+  ]
+}

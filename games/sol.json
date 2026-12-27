@@ -1,0 +1,44 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/opensoldat/opensoldat", "https://zap-hosting.com/en/tools/soldat/config-generator", "https://github.com/GameServerManagers/Game-Server-Configs"],
+  "files": {
+    "main": {"path": "soldat.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "Port", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "section": "NETWORK", "port": true},
+    {"key": "Server_Name", "label": "Servername", "group": "Allgemein", "type": "text", "default": "Soldat Server", "in": "main", "section": "NETWORK"},
+    {"key": "Game_Password", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main", "section": "NETWORK"},
+    {"key": "Admin_Password", "label": "Admin-Passwort", "hint": "Für Befehle im Spiel und für das Programm Soldat Admin", "group": "Allgemein", "type": "password", "default": "", "in": "main", "section": "NETWORK"},
+    {"key": "Max_Players", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 32, "default": 32, "in": "main", "section": "NETWORK"},
+    {"key": "Max_Spectators", "label": "Zuschauerplätze", "group": "Allgemein", "type": "int", "min": 0, "max": 32, "default": 10, "in": "main", "section": "NETWORK"},
+    {"key": "Greeting_Message", "label": "Begrüßung", "group": "Allgemein", "type": "text", "default": "Welcome", "in": "main", "section": "NETWORK"},
+    {"key": "Greeting_Message2", "label": "Begrüßung, zweite Zeile", "group": "Allgemein", "type": "text", "default": "", "in": "main", "section": "NETWORK"},
+    {"key": "Lobby_Register", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main", "section": "NETWORK"},
+    {"key": "GameStyle", "label": "Spielmodus", "hint": "Die Karten in mapslist.txt müssen dazu passen (ctf_, htf_, inf_)", "group": "Spielregeln", "type": "select", "options": [["0", "Deathmatch"], ["1", "Pointmatch"], ["2", "Team-Deathmatch"], ["3", "Capture the Flag"], ["4", "Rambo"], ["5", "Infiltration"], ["6", "Hold the Flag"]], "default": "3", "in": "main", "section": "GAME"},
+    {"key": "Time_Limit", "label": "Zeitlimit (Minuten)", "group": "Spielregeln", "type": "int", "min": 1, "default": 10, "in": "main", "section": "GAME"},
+    {"key": "Capture_Limit", "label": "Punktelimit Capture the Flag", "group": "Spielregeln", "type": "int", "min": 1, "default": 10, "in": "main", "section": "GAME"},
+    {"key": "Deathmatch_Limit", "label": "Punktelimit Deathmatch", "group": "Spielregeln", "type": "int", "min": 1, "default": 30, "in": "main", "section": "GAME"},
+    {"key": "Teammatch_Limit", "label": "Punktelimit Team-Deathmatch", "group": "Spielregeln", "type": "int", "min": 1, "default": 60, "in": "main", "section": "GAME"},
+    {"key": "Respawn_Time", "label": "Wiedereinstieg nach", "hint": "60 entspricht einer Sekunde", "group": "Spielregeln", "type": "int", "min": 0, "default": 180, "in": "main", "section": "GAME"},
+    {"key": "Friendly_Fire", "label": "Beschuss von Mitspielern", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main", "section": "GAME"},
+    {"key": "Realistic_Mode", "label": "Realistischer Modus", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main", "section": "GAME"},
+    {"key": "Survival_Mode", "label": "Überlebensmodus", "hint": "Wiedereinstieg erst in der nächsten Runde", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main", "section": "GAME"},
+    {"key": "Max_Grenades", "label": "Granaten je Spieler", "group": "Spielregeln", "type": "int", "min": 0, "max": 5, "default": 3, "in": "main", "section": "GAME"},
+    {"key": "Bonus_Frequency", "label": "Häufigkeit der Extras", "hint": "0 ist aus", "group": "Spielregeln", "type": "int", "min": 0, "max": 5, "default": 0, "in": "main", "section": "GAME"},
+    {"key": "Balance_Teams", "label": "Teams ausgleichen", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main", "section": "NETWORK"},
+    {"key": "Vote_Percent", "label": "Zustimmung für Abstimmungen (Prozent)", "group": "Spielregeln", "type": "int", "min": 0, "max": 200, "default": 60, "in": "main", "section": "NETWORK"},
+    {"key": "Random_Bots", "label": "Bots ohne Teams", "group": "Bots", "type": "int", "min": 0, "max": 32, "default": 0, "in": "main", "section": "GAME"},
+    {"key": "Random_Bots_1", "label": "Bots Team Rot", "group": "Bots", "type": "int", "min": 0, "max": 32, "default": 0, "in": "main", "section": "GAME"},
+    {"key": "Random_Bots_2", "label": "Bots Team Blau", "group": "Bots", "type": "int", "min": 0, "max": 32, "default": 0, "in": "main", "section": "GAME"},
+    {"key": "Difficulty", "label": "Schwäche der Bots", "hint": "10 ist kaum zu schlagen, 50 stark, 100 normal, 300 harmlos", "group": "Bots", "type": "int", "min": 0, "max": 300, "default": 50, "in": "main", "section": "BOTS"},
+    {"key": "Max_Ping", "label": "Höchster Ping", "group": "Netzwerk", "type": "int", "min": 0, "default": 400, "in": "main", "section": "NETWORK"},
+    {"key": "Allow_Download", "label": "Karten vom Server laden", "group": "Netzwerk", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main", "section": "NETWORK"}
+  ],
+  "ports": "+10",
+  "lists": [
+    {"key": "maps", "label": "Karten der Reihe nach", "file": "mapslist.txt", "id": "name"}
+  ],
+  "notes": [
+    "Der Server nimmt keine Konsolenbefehle an. Verwaltet wird er im Spiel oder mit dem Programm Soldat Admin und dem Admin-Passwort."
+  ]
+}

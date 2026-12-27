@@ -1,0 +1,31 @@
+{
+  "checked": "real",
+  "sources": ["https://colonysurvival.fandom.com/wiki/Dedicated_Server"],
+  "files": {
+    "main": {"path": "server.config.json", "format": "json", "create": "{\n  \"NewOptions\": {\n    \"WorldName\": \"Welt\",\n    \"Seed\": \"\",\n    \"DifficultyKey\": \"2\",\n    \"DifficultyIsLocked\": false\n  },\n  \"ServerSettings\": {\n    \"ServerName\": \"Mein Server\",\n    \"ServerPassword\": \"\",\n    \"ServerIP\": \"0.0.0.0\",\n    \"ServerGamePort\": 27004,\n    \"UseVAC\": false,\n    \"MaxPlayerCount\": 10,\n    \"MaxDrawDistance\": 1024,\n    \"NetworkType\": \"SteamOnline\",\n    \"ServerListPublicly\": true,\n    \"ServerListLAN\": true,\n    \"ServerListFriends\": true,\n    \"RCONPassword\": \"\"\n  }\n}\n"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "name": "ServerSettings.ServerName"},
+    {"key": "ServerPassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "name": "ServerSettings.ServerPassword"},
+    {"key": "MaxPlayerCount", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "in": "main", "name": "ServerSettings.MaxPlayerCount"},
+    {"key": "ServerListPublicly", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "in": "main", "name": "ServerSettings.ServerListPublicly"},
+    {"key": "ServerListLAN", "label": "Im Heimnetz zeigen", "group": "Allgemein", "type": "bool", "in": "main", "name": "ServerSettings.ServerListLAN"},
+    {"key": "ServerListFriends", "label": "Freunden zeigen", "group": "Allgemein", "type": "bool", "in": "main", "name": "ServerSettings.ServerListFriends"},
+    {"key": "DifficultyKey", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "options": [["0", "Friedlich"], ["1", "Wenige Monster"], ["2", "Normal"], ["3", "Viele Monster"], ["4", "Sehr viele Monster"]], "in": "main", "name": "NewOptions.DifficultyKey"},
+    {"key": "DifficultyIsLocked", "label": "Schwierigkeit festschreiben", "group": "Spielregeln", "type": "bool", "in": "main", "name": "NewOptions.DifficultyIsLocked"},
+    {"key": "WorldName", "label": "Name der Welt", "hint": "Ein neuer Name legt eine neue Welt an", "group": "Welt", "type": "text", "in": "main", "name": "NewOptions.WorldName"},
+    {"key": "Seed", "label": "Seed", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "text", "in": "main", "name": "NewOptions.Seed"},
+    {"key": "MaxDrawDistance", "label": "Sichtweite (Blöcke)", "group": "Leistung", "type": "int", "min": 1, "in": "main", "name": "ServerSettings.MaxDrawDistance"},
+    {"key": "ServerGamePort", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "main", "name": "ServerSettings.ServerGamePort"},
+    {"key": "NetworkType", "label": "Verbindung", "group": "Netzwerk", "type": "select", "options": [["SteamOnline", "Über Steam"], ["SteamNonPublic", "Über Steam, nicht öffentlich"], ["LocalHost", "Nur lokal"]], "in": "main", "name": "ServerSettings.NetworkType"},
+    {"key": "UseVAC", "label": "VAC-Schutz", "group": "Netzwerk", "type": "bool", "in": "main", "name": "ServerSettings.UseVAC"}
+  ],
+  "saves": "gamedata/savegames",
+  "lists": [
+    {"key": "whitelist", "label": "Whitelist", "file": "gamedata/savegames/whitelist.txt", "id": "steamid64"},
+    {"key": "blacklist", "label": "Gebannte", "file": "gamedata/savegames/blacklist.txt", "id": "steamid64"}
+  ],
+  "notes": [
+    "Im Startbefehl muss hinter +server.config der Dateiname stehen: +server.config server.config.json. Sonst wartet der Server nur und lädt keine Welt."
+  ]
+}

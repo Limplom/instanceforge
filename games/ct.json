@@ -1,0 +1,32 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/ct", "https://pingperfect.com/index.php/knowledgebase/1040/Craftopia--Server-Configuration.html"],
+  "files": {
+    "main": {"path": "ServerSetting.ini", "format": "ini", "create": "[GameWorld]\nname=InstanceForge\ndifficulty=1\ngameMode=1\n\n[Host]\nport=6587\nmaxPlayerNumber=7\nusePassword=0\nserverPassword=00000000\n\n[Save]\nautoSaveSec=300\nautoSavePerHour=1\nsavePath=/server/DedicatedServerSave/\n"}
+  },
+  "settings": [
+    {"key": "name", "label": "Name der Welt", "group": "Allgemein", "type": "text", "in": "main", "section": "GameWorld"},
+    {"key": "maxPlayerNumber", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 127, "in": "main", "section": "Host"},
+    {"key": "usePassword", "label": "Passwort verlangen", "group": "Allgemein", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "Host"},
+    {"key": "serverPassword", "label": "Passwort", "hint": "Nur Ziffern, höchstens 8", "group": "Allgemein", "type": "password", "in": "main", "section": "Host"},
+    {"key": "difficulty", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "options": [["0", "Leicht"], ["1", "Normal"], ["2", "Schwer"], ["3", "Sehr schwer"]], "default": "1", "in": "main", "section": "GameWorld"},
+    {"key": "gameMode", "label": "Spielmodus", "hint": "Gilt nur für neue Welten", "group": "Spielregeln", "type": "select", "options": [["1", "Normal"], ["2", "Kreativ: Bauen"], ["3", "Kreativ: Spielen"]], "default": "1", "in": "main", "section": "GameWorld"},
+    {"key": "ageLevel", "label": "Zeitalter", "group": "Kreativmodus", "type": "int", "min": 1, "in": "main", "section": "CreativeModeSetting"},
+    {"key": "islandLevel", "label": "Stufe der Inseln", "hint": "-1 ist normal", "group": "Kreativmodus", "type": "int", "min": -1, "in": "main", "section": "CreativeModeSetting"},
+    {"key": "quickCraft", "label": "Herstellen ohne Material", "group": "Kreativmodus", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "CreativeModeSetting"},
+    {"key": "noDeath", "label": "Unsterblich", "group": "Kreativmodus", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "CreativeModeSetting"},
+    {"key": "noDamage", "label": "Kein Schaden", "group": "Kreativmodus", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "CreativeModeSetting"},
+    {"key": "noHunger", "label": "Kein Hunger", "group": "Kreativmodus", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "CreativeModeSetting"},
+    {"key": "infinitStamina", "label": "Unendlich Ausdauer", "group": "Kreativmodus", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "CreativeModeSetting"},
+    {"key": "forceDayTime", "label": "Feste Uhrzeit", "hint": "-1 ist aus", "group": "Kreativmodus", "type": "int", "min": -1, "max": 24, "in": "main", "section": "CreativeModeSetting"},
+    {"key": "noBuild", "label": "Bauen verboten", "group": "Kreativmodus", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "CreativeModeSetting"},
+    {"key": "autoSaveSec", "label": "Speicherabstand (Sekunden)", "hint": "-1 ist aus", "group": "Leistung", "type": "int", "min": -1, "in": "main", "section": "Save"},
+    {"key": "autoSavePerHour", "label": "Stündliche Sicherung", "group": "Leistung", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "Save"},
+    {"key": "maxFPS", "label": "Berechnungen je Sekunde", "hint": "-1 ist unbegrenzt", "group": "Leistung", "type": "int", "min": -1, "in": "main", "section": "Graphics"},
+    {"key": "port", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "main", "section": "Host"}
+  ],
+  "saves": "DedicatedServerSave",
+  "notes": [
+    "In ServerSetting.ini muss savePath=/server/DedicatedServerSave/ stehen. Mit dem Wert, den das Spiel selbst einträgt, startet der Server nicht."
+  ]
+}

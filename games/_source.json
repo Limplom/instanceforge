@@ -1,0 +1,29 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main"],
+  "settings": [
+    {"key": "hostname", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "sv_password", "label": "Server-Passwort", "group": "Allgemein", "type": "password", "in": "main", "hint": "Leer = jeder darf beitreten"},
+    {"key": "rcon_password", "label": "RCON-Passwort", "group": "Allgemein", "type": "password", "in": "main", "hint": "Für die Fernsteuerung aus dem Spiel. Leer = RCON aus"},
+    {"key": "maxplayers", "label": "Spielerplätze", "group": "Allgemein", "type": "int", "in": "cmd", "arg": "-maxplayers", "min": 1, "max": 128},
+    {"key": "sv_alltalk", "label": "Sprachchat mit allen", "group": "Allgemein", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aus: nur das eigene Team hört mit"},
+    {"key": "mp_timelimit", "label": "Zeit je Karte (Minuten)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = kein Zeitlimit"},
+    {"key": "mp_friendlyfire", "label": "Beschuss des eigenen Teams", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "sv_gravity", "label": "Schwerkraft", "group": "Welt", "type": "int", "in": "main", "min": 0},
+    {"key": "sv_cheats", "label": "Cheats erlauben", "group": "Allgemein", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "sv_downloadurl", "label": "Download-Adresse für eigene Karten", "group": "Netzwerk", "type": "text", "in": "main", "hint": "Webadresse des Spielordners (FastDL)"},
+    {"key": "sv_allowdownload", "label": "Karten vom Server laden erlauben", "group": "Netzwerk", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "sv_allowupload", "label": "Eigene Sprays hochladen erlauben", "group": "Netzwerk", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "sv_region", "label": "Region in der Serverliste", "group": "Netzwerk", "type": "select", "in": "main", "options": [["255", "Weltweit"], ["0", "USA Ost"], ["1", "USA West"], ["2", "Südamerika"], ["3", "Europa"], ["4", "Asien"], ["5", "Australien"], ["6", "Naher Osten"], ["7", "Afrika"]], "custom": true},
+    {"key": "sv_lan", "label": "Nur im eigenen Netz (LAN)", "group": "Netzwerk", "type": "bool", "in": "main", "true": "1", "false": "0"}
+  ],
+  "query": {"port": "+0"},
+  "terminal": true,
+  "stop": "quit",
+  "commands": [
+    {"label": "Nachricht an alle", "cmd": "say {text}"},
+    {"label": "Karte wechseln", "cmd": "changelevel {text}"},
+    {"label": "Spieler kicken (Name)", "cmd": "kick \"{text}\""},
+    {"label": "Spieler und Karte anzeigen", "cmd": "status"}
+  ]
+}

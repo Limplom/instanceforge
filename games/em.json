@@ -1,0 +1,14 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/em"],
+  "files": {
+    "main": {"path": "empires/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["as_escort", "as_escort"], ["con_district402", "con_district402"], ["con_eastborough", "con_eastborough"], ["con_glycencity", "con_glycencity"], ["con_urbanchaos", "con_urbanchaos"], ["emp_arid", "emp_arid"], ["emp_bush", "emp_bush"], ["emp_canyon", "emp_canyon"], ["emp_chain", "emp_chain"], ["emp_coast", "emp_coast"], ["emp_crossroads", "emp_crossroads"], ["emp_cyclopean", "emp_cyclopean"], ["emp_duststorm", "emp_duststorm"], ["emp_isle", "emp_isle"], ["emp_midbridge", "emp_midbridge"], ["emp_money", "emp_money"], ["emp_mvalley", "emp_mvalley"], ["emp_palmbay", "emp_palmbay"], ["emp_slaughtered", "emp_slaughtered"], ["emp_streetsoffire", "emp_streetsoffire"], ["emp_tutorial_2015_fix", "emp_tutorial_2015_fix"], ["mm_crossroads", "mm_crossroads"]], "custom": true},
+    {"key": "mp_falldamage", "label": "Realistischer Fallschaden", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "20"}
+  ],
+  "remove": ["mp_friendlyfire"]
+}

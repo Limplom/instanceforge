@@ -1,0 +1,16 @@
+{
+  "checked": "docs",
+  "sources": ["https://docs.linuxgsm.com/game-servers/running-with-rifles", "https://github.com/GameServerManagers/LinuxGSM"],
+  "commands": [
+    {"label": "Invasion starten", "cmd": "start_script start_invasion.as media/packages/vanilla"},
+    {"label": "Deathmatch starten", "cmd": "start_script start_deathmatch_server.as media/packages/deathmatch"},
+    {"label": "Minispiele starten", "cmd": "start_script start_minimodes.as media/packages/minimodes"},
+    {"label": "Spielerprofile speichern", "cmd": "save_profiles"},
+    {"label": "Spiel anhalten", "cmd": "stop_server"}
+  ],
+  "notes": [
+    "Nach dem Start erst einen Knopf wie „Invasion starten“ drücken, sobald in der Konsole „Game loaded“ steht. Vorher läuft kein Spiel.",
+    "Servername, Port und Spielerzahl stehen im Skript, zum Beispiel media/packages/vanilla/scripts/start_invasion.as (Port 1240, 32 Spieler).",
+    "Vor dem Stoppen „Spielerprofile speichern“ drücken."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "extends": "_goldsrc",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/bd"],
+  "files": {
+    "main": {"path": "bdef/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\npausable 0\nsv_aim 0\nexec listip.cfg\nexec banned.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["pve_building", "pve_building"], ["pve_complex", "pve_complex"], ["pve_neonlines", "pve_neonlines"], ["pve_tomb", "pve_tomb"], ["pve_wintertown", "pve_wintertown"]], "custom": true},
+    {"key": "mp_falldamage", "label": "Realistischer Fallschaden", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "mp_flashlight", "label": "Taschenlampe erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "sv_maxspeed", "label": "Höchstgeschwindigkeit der Spieler", "group": "Welt", "type": "int", "in": "main", "min": 0},
+    {"key": "mp_waittime", "label": "Wartezeit bis zum Start (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0}
+  ],
+  "remove": ["sv_alltalk"]
+}

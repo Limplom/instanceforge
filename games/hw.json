@@ -1,0 +1,22 @@
+{
+  "checked": "real",
+  "sources": ["https://hurtworld.fandom.com/wiki/Hosting_A_Server", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "autoexec.cfg", "format": "space"}
+  },
+  "settings": [
+    {"key": "servername", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "maxplayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 160, "in": "main"},
+    {"key": "greetingmessage", "label": "Begrüßung", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "creativemode", "label": "Kreativmodus", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "friendlyfire", "label": "Eigenbeschuss", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "structuredecayenabled", "label": "Gebäude verfallen", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "autobackupinterval", "label": "Sicherung alle (Sekunden)", "group": "Leistung", "type": "int", "in": "main"}
+  ],
+  "query": {"port": "12881"},
+  "ports": "12881",
+  "notes": [
+    "Diese Werte stehen in autoexec.cfg und gehen vor denen im Startbefehl.",
+    "Beim Stoppen speichert der Server nicht, es gilt der letzte automatische Stand (autosave_… im Serverordner)."
+  ]
+}

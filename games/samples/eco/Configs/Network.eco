@@ -1,0 +1,12 @@
+{
+  "Name": "",
+  "DetailedDescription": "",
+  "Password": "",
+  "PublicServer": false,
+  "DefaultSlots": -1,
+  "ReservedSlots": 5,
+  "DiscordAddress": "",
+  "Playtime": "",
+  "GameServerPort": 3000,
+  "UPnPEnabled": true
+}

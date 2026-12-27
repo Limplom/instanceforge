@@ -1,0 +1,32 @@
+{
+  "checked": "real",
+  "sources": ["https://wiki.killingfloor2.com/index.php?title=Dedicated_Server_(Killing_Floor_2)", "https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/CubeCoders/AMPTemplates"],
+  "files": {
+    "main": {"path": "KFGame/Config/server/LinuxServer-KFGame.ini", "format": "ini"},
+    "web": {"path": "KFGame/Config/server/KFWeb.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "Engine.GameReplicationInfo"},
+    {"key": "GamePassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "Engine.AccessControl"},
+    {"key": "AdminPassword", "label": "Admin-Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "Engine.AccessControl"},
+    {"key": "maxplayers", "label": "Spielerzahl", "hint": "Höchstens 6 bei Überleben, 12 bei Versus. In der Serverliste stehen immer 6 oder 12", "group": "Allgemein", "type": "int", "min": 1, "max": 12, "in": "cmd", "arg": "?MaxPlayers="},
+    {"key": "map", "label": "Karte", "group": "Allgemein", "type": "select", "options": [["KF-Airship", "Airship"], ["KF-AshwoodAsylum", "Ashwood Asylum"], ["KF-BarmwichTown", "Barmwich Town"], ["KF-Biolapse", "Biolapse"], ["KF-BioticsLab", "Biotics Lab"], ["KF-BlackForest", "Black Forest"], ["KF-BurningParis", "Burning Paris"], ["KF-CarillonHamlet", "Carillon Hamlet"], ["KF-CastleVolter", "Castle Volter"], ["KF-Catacombs", "Catacombs"], ["KF-ContainmentStation", "Containment Station"], ["KF-Crash", "Crash"], ["KF-Desolation", "Desolation"], ["KF-DieSector", "Die Sector"], ["KF-Dystopia2029", "Dystopia2029"], ["KF-Elysium", "Elysium"], ["KF-EvacuationPoint", "Evacuation Point"], ["KF-Farmhouse", "Farmhouse"], ["KF-HellmarkStation", "Hellmark Station"], ["KF-HostileGrounds", "Hostile Grounds"], ["KF-InfernalRealm", "Infernal Realm"], ["KF-KrampusLair", "Krampus Lair"], ["KF-Lockdown", "Lockdown"], ["KF-MonsterBall", "Monster Ball"], ["KF-Moonbase", "Moonbase"], ["KF-Netherhold", "Netherhold"], ["KF-Nightmare", "Nightmare"], ["KF-Nuked", "Nuked"], ["KF-Outpost", "Outpost"], ["KF-PowerCore_Holdout", "Power Core"], ["KF-Prison", "Prison"], ["KF-Rig", "Rig"], ["KF-Sanitarium", "Sanitarium"], ["KF-SantasWorkshop", "Santas Workshop"], ["KF-ShoppingSpree", "Shopping Spree"], ["KF-Spillway", "Spillway"], ["KF-SteamFortress", "Steam Fortress"], ["KF-Subduction", "Subduction"], ["KF-TheDescent", "The Descent"], ["KF-TragicKingdom", "Tragic Kingdom"], ["KF-VolterManor", "Volter Manor"], ["KF-ZedLanding", "Zed Landing"]], "custom": true, "in": "cmd", "arg": "@1"},
+    {"key": "Game", "label": "Modus", "group": "Allgemein", "type": "select", "options": [["KFGameContent.KFGameInfo_Survival", "Überleben"], ["KFGameContent.KFGameInfo_Endless", "Endlos"], ["KFGameContent.KFGameInfo_WeeklySurvival", "Wöchentlich"], ["KFGameContent.KFGameInfo_Objective", "Missionen"], ["KFGameContent.KFGameInfo_VersusSurvival", "Versus"]], "custom": true, "in": "cmd", "arg": "?Game="},
+    {"key": "ClanMotto", "label": "Motto", "group": "Allgemein", "type": "text", "in": "main", "section": "KFGame.KFGameInfo"},
+    {"key": "GameDifficulty", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "options": [["0.000000", "Normal"], ["1.000000", "Schwer"], ["2.000000", "Selbstmörderisch"], ["3.000000", "Hölle auf Erden"]], "custom": true, "in": "main", "section": "Engine.GameInfo"},
+    {"key": "GameLength", "label": "Länge", "group": "Spielregeln", "type": "select", "options": [["0", "Kurz (4 Wellen)"], ["1", "Mittel (7 Wellen)"], ["2", "Lang (10 Wellen)"]], "in": "main", "section": "KFGame.KFGameInfo"},
+    {"key": "FriendlyFireScale", "label": "Schaden an eigenen Leuten", "group": "Spielregeln", "type": "float", "min": 0, "max": 1, "in": "main", "section": "KFGame.KFGameInfo"},
+    {"key": "bEnableMapObjectives", "label": "Aufgaben auf der Karte", "group": "Spielregeln", "type": "bool", "true": "true", "false": "false", "in": "main", "section": "KFGame.KFGameInfo"},
+    {"key": "bEnableDeadToVOIP", "label": "Tote sprechen mit Lebenden", "group": "Spielregeln", "type": "bool", "true": "true", "false": "false", "in": "main", "section": "KFGame.KFGameInfo"},
+    {"key": "MapVoteDuration", "label": "Abstimmung über die Karte (Sekunden)", "group": "Spielregeln", "type": "float", "min": 1, "in": "main", "section": "KFGame.KFGameInfo"},
+    {"key": "KickVotePercentage", "label": "Nötige Stimmen für Rauswurf", "hint": "0.66 sind 66 Prozent", "group": "Spielregeln", "type": "float", "min": 0, "max": 1, "in": "main", "section": "KFGame.KFGameInfo"},
+    {"key": "WebAdmin", "label": "Web-Verwaltung", "group": "Netzwerk", "type": "bool", "true": "true", "false": "false", "in": "web", "name": "bEnabled", "section": "IpDrv.WebServer"},
+    {"key": "ListenPort", "label": "Port der Web-Verwaltung", "group": "Netzwerk", "type": "int", "min": 1, "max": 65535, "in": "web", "section": "IpDrv.WebServer"}
+  ],
+  "query": {"port": "arg:-QueryPort="},
+  "ports": "27015",
+  "notes": [
+    "Hinter ?ConfigSubDir=server im Startbefehl darf nichts mehr folgen, sonst liest der Server andere Dateien. Darum steht es als -ConfigSubDir=server am Ende.",
+    "Starte und stoppe den Server einmal, bevor du etwas einstellst. Erst dabei legt er seine Config-Dateien an."
+  ]
+}

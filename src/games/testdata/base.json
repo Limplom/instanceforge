@@ -1,0 +1,13 @@
+{
+  "checked": "docs", "sources": ["https://example.org"],
+  "files": { "main": { "path": "cfg/server.ini", "format": "ini", "create": "; Anfang\n[S]\nPvP=1\nLevel=1\n" } },
+  "settings": [
+    { "key": "weg", "label": "Weg", "type": "text", "in": "main", "section": "S" },
+    { "key": "rate", "label": "Alt", "type": "text", "in": "main", "section": "S" },
+    { "key": "pvp", "label": "PvP", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "S", "name": "PvP", "default": "0" },
+    { "key": "port", "type": "int", "in": "main", "section": "S", "name": "Port", "port": true },
+    { "key": "query", "type": "int", "in": "main", "section": "S", "name": "Query", "port": "+1" }
+  ],
+  "ports": "+1", "saves": "welt", "stop": "ende jetzt 0",
+  "commands": [ { "label": "Sagen", "cmd": "say {text}" } ]
+}

@@ -1,0 +1,30 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/dods"],
+  "files": {
+    "main": {"path": "dod/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dod_anzio", "dod_anzio"], ["dod_argentan", "dod_argentan"], ["dod_avalanche", "dod_avalanche"], ["dod_colmar", "dod_colmar"], ["dod_donner", "dod_donner"], ["dod_flash", "dod_flash"], ["dod_jagd", "dod_jagd"], ["dod_kalt", "dod_kalt"], ["dod_palermo", "dod_palermo"]], "custom": true},
+    {"key": "mp_winlimit", "label": "Siege bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "dod_bonusroundtime", "label": "Pause nach der Runde (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 5, "max": 15, "default": "15"},
+    {"key": "mp_warmup_time", "label": "Aufwärmzeit (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "0"},
+    {"key": "mp_forcecamera", "label": "Zuschauen nach dem Tod", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Alle Spieler"], ["1", "Nur das eigene Team"], ["2", "Nur aus der eigenen Position"]], "default": "1"},
+    {"key": "mp_fadetoblack", "label": "Schwarzer Bildschirm nach dem Tod", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_falldamage", "label": "Realistischer Fallschaden", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_flashlight", "label": "Taschenlampe erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "mp_limitteams", "label": "Erlaubter Unterschied zwischen den Teams", "group": "Teams", "type": "int", "in": "main", "min": 0, "hint": "Spieler, 0 = beliebig", "default": "2"},
+    {"key": "mp_autokick", "label": "Untätige und Teamkiller entfernen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_allowrandomclass", "label": "Zufällige Klasse wählbar", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_limit_allies_sniper", "label": "Höchstzahl Scharfschützen (Alliierte)", "group": "Teams", "type": "int", "in": "main", "min": -1, "hint": "-1 = beliebig viele", "default": "-1"},
+    {"key": "mp_limit_axis_sniper", "label": "Höchstzahl Scharfschützen (Achse)", "group": "Teams", "type": "int", "in": "main", "min": -1, "hint": "-1 = beliebig viele", "default": "-1"},
+    {"key": "mp_limit_allies_mg", "label": "Höchstzahl MG-Schützen (Alliierte)", "group": "Teams", "type": "int", "in": "main", "min": -1, "hint": "-1 = beliebig viele", "default": "-1"},
+    {"key": "mp_limit_axis_mg", "label": "Höchstzahl MG-Schützen (Achse)", "group": "Teams", "type": "int", "in": "main", "min": -1, "hint": "-1 = beliebig viele", "default": "-1"},
+    {"key": "mp_limit_allies_rocket", "label": "Höchstzahl Raketenschützen (Alliierte)", "group": "Teams", "type": "int", "in": "main", "min": -1, "hint": "-1 = beliebig viele", "default": "-1"},
+    {"key": "mp_limit_axis_rocket", "label": "Höchstzahl Raketenschützen (Achse)", "group": "Teams", "type": "int", "in": "main", "min": -1, "hint": "-1 = beliebig viele", "default": "-1"},
+    {"key": "mp_mapcycle_empty_timeout_seconds", "label": "Leeren Server zur nächsten Karte wechseln (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = nie", "default": "0"}
+  ]
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Manche Server stürzen ab, wenn ihr Benutzer keinen Eintrag hat; /etc/passwd zeigt auf /tmp/passwd
+{ cat /etc/passwd.image; id -u | grep -qx 0 || echo "server:x:$(id -u):$(id -g)::$HOME:/bin/sh"; } > /tmp/passwd
+# Viele Spielserver laden steamclient.so aus ~/.steam/sdk32 und sdk64
+mkdir -p "$HOME/.steam" 2>/dev/null &&
+  ln -sfn /opt/steamcmd/linux32 "$HOME/.steam/sdk32" &&
+  ln -sfn /opt/steamcmd/linux64 "$HOME/.steam/sdk64"
+exec "$@"

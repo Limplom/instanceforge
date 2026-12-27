@@ -1,0 +1,15 @@
+{
+  "checked": "docs", "sources": ["https://example.org"],
+  "files": { "main": { "path": "cfg/spiel.ini", "format": "ini", "create": "; vom Panel angelegt\n[Server]\nPvP=True\n" } },
+  "settings": [
+    { "key": "name", "label": "Servername", "type": "text", "in": "cmd", "arg": "-name" },
+    { "key": "passwort", "label": "Passwort", "type": "password", "in": "main", "section": "Server", "name": "Password" },
+    { "key": "pvp", "label": "PvP", "group": "Spielregeln", "type": "bool", "in": "main", "section": "Server", "name": "PvP" },
+    { "key": "xp", "label": "XP", "group": "Spielregeln", "type": "float", "min": 0, "max": 10, "in": "main", "section": "Server", "name": "XP", "default": 1 },
+    { "key": "port", "type": "int", "in": "main", "section": "Server", "name": "Port", "port": true }
+  ],
+  "query": { "port": "arg:-query" },
+  "saves": "welt", "stop": "ende",
+  "commands": [ { "label": "Nachricht", "cmd": "say {text}" } ],
+  "lists": [ { "key": "admins", "label": "Admins", "file": "admins.txt", "id": "steamid64" } ]
+}

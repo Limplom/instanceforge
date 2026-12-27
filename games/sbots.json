@@ -1,0 +1,13 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/LinuxGSM"],
+  "settings": [
+    {"key": "server_name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-server_name"},
+    {"key": "startup_map", "label": "Karte", "group": "Allgemein", "type": "select", "options": [["StationKappa", "Station Kappa"], ["Olympus", "Olympus"], ["Outpost", "Outpost"], ["Nest", "Nest"]], "in": "cmd", "arg": "-startup_map"}
+  ],
+  "query": {"port": "arg:-QueryPort="},
+  "ports": "27015",
+  "notes": [
+    "Der Server hat keine Config-Datei, alles steht im Startbefehl. Es sind immer 8 Spieler."
+  ]
+}

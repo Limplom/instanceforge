@@ -1,0 +1,32 @@
+SiiNunit
+{
+server_config : _nameless.7a2.f7e0 {
+ lobby_name: "American Truck Simulator server"
+ description: Beschreib
+ welcome_message: Hallo
+ password: ""
+ max_players: 5
+ max_vehicles_total: 60
+ max_ai_vehicles_player: 50
+ max_ai_vehicles_player_spawn: 50
+ connection_virtual_port: 100
+ query_virtual_port: 101
+ connection_dedicated_port: 27015
+ query_dedicated_port: 27016
+ server_logon_token: ""
+ player_damage: false
+ traffic: true
+ hide_in_company: false
+ hide_colliding: true
+ force_speed_limiter: false
+ mods_optioning: false
+ timezones: 2
+ service_no_collision: false
+ in_menu_ghosting: false
+ name_tags: true
+ friends_only: false
+ show_server: true
+ moderator_list: 0
+}
+
+}

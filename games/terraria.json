@@ -1,0 +1,43 @@
+{
+  "checked": "real",
+  "sources": ["https://terraria.wiki.gg/wiki/Server", "https://github.com/GameServerManagers/Game-Server-Configs/tree/main/terraria"],
+  "files": {
+    "main": {"path": "serverconfig.txt", "format": "ini"}
+  },
+  "settings": [
+    {"key": "worldname", "label": "Name der Welt", "hint": "Gilt nur für neue Welten", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-worldname"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "cmd", "arg": "-password"},
+    {"key": "maxplayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 255, "default": 255, "in": "cmd", "arg": "-maxplayers"},
+    {"key": "motd", "label": "Begrüßung", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-motd"},
+    {"key": "autocreate", "label": "Größe der Welt", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "select", "options": [["1", "Klein"], ["2", "Mittel"], ["3", "Groß"]], "in": "cmd", "arg": "-autocreate"},
+    {"key": "seed", "label": "Seed", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "text", "in": "cmd", "arg": "-seed"},
+    {"key": "secure", "label": "Cheat-Schutz", "group": "Netzwerk", "type": "bool", "in": "cmd", "arg": "-secure"},
+    {"key": "noupnp", "label": "Kein UPnP", "hint": "Der Router öffnet den Port dann nicht von selbst", "group": "Netzwerk", "type": "bool", "in": "cmd", "arg": "-noupnp"},
+    {"key": "useconfig", "label": "Datei serverconfig.txt verwenden", "hint": "Muss an sein, damit die folgenden Werte gelten", "group": "Aus der Datei", "type": "bool", "in": "cmd", "arg": "-config serverconfig.txt"},
+    {"key": "difficulty", "label": "Schwierigkeit", "hint": "Gilt nur für neue Welten", "group": "Aus der Datei", "type": "select", "options": [["0", "Klassisch"], ["1", "Experte"], ["2", "Meister"], ["3", "Reise"]], "in": "main"},
+    {"key": "language", "label": "Sprache", "group": "Aus der Datei", "type": "select", "options": [["de-DE", "Deutsch"], ["en-US", "Englisch"], ["it-IT", "Italienisch"], ["fr-FR", "Französisch"], ["es-ES", "Spanisch"], ["ru-RU", "Russisch"], ["zh-Hans", "Chinesisch"], ["pt-BR", "Portugiesisch"], ["pl-PL", "Polnisch"]], "in": "main"},
+    {"key": "worldrollbackstokeep", "label": "Sicherungen behalten", "group": "Aus der Datei", "type": "int", "min": 0, "in": "main"},
+    {"key": "npcstream", "label": "Gegner flüssiger übertragen", "hint": "Kleiner ist flüssiger und braucht mehr Bandbreite, 0 ist aus", "group": "Aus der Datei", "type": "int", "min": 0, "in": "main"},
+    {"key": "journeypermission_godmode", "label": "Gott-Modus", "group": "Reise-Modus", "type": "select", "options": [["2", "Alle"], ["1", "Nur der Host"], ["0", "Niemand"]], "in": "main"},
+    {"key": "journeypermission_setdifficulty", "label": "Schwierigkeit ändern", "group": "Reise-Modus", "type": "select", "options": [["2", "Alle"], ["1", "Nur der Host"], ["0", "Niemand"]], "in": "main"},
+    {"key": "journeypermission_time_setspeed", "label": "Tempo der Zeit", "group": "Reise-Modus", "type": "select", "options": [["2", "Alle"], ["1", "Nur der Host"], ["0", "Niemand"]], "in": "main"},
+    {"key": "journeypermission_time_setfrozen", "label": "Zeit anhalten", "group": "Reise-Modus", "type": "select", "options": [["2", "Alle"], ["1", "Nur der Host"], ["0", "Niemand"]], "in": "main"},
+    {"key": "journeypermission_setspawnrate", "label": "Zahl der Gegner", "group": "Reise-Modus", "type": "select", "options": [["2", "Alle"], ["1", "Nur der Host"], ["0", "Niemand"]], "in": "main"},
+    {"key": "journeypermission_biomespread_setfrozen", "label": "Ausbreitung anhalten", "group": "Reise-Modus", "type": "select", "options": [["2", "Alle"], ["1", "Nur der Host"], ["0", "Niemand"]], "in": "main"}
+  ],
+  "stop": "exit",
+  "commands": [
+    {"label": "Welt speichern", "cmd": "save"},
+    {"label": "Nachricht an alle", "cmd": "say {text}"},
+    {"label": "Spieler anzeigen", "cmd": "playing"},
+    {"label": "Morgen machen", "cmd": "dawn"},
+    {"label": "Mittag machen", "cmd": "noon"},
+    {"label": "Nacht machen", "cmd": "dusk"},
+    {"label": "Wasser beruhigen", "cmd": "settle"},
+    {"label": "Spieler rauswerfen", "cmd": "kick {text}"},
+    {"label": "Spieler bannen", "cmd": "ban {text}"}
+  ],
+  "notes": [
+    "Die Welt liegt als Welt.wld im Serverordner. Für eine neue Welt den Dateinamen im Startbefehl ändern."
+  ]
+}

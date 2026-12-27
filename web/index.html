@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InstanceForge</title>
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<form id="login" hidden>
+  <h1>InstanceForge</h1>
+  <label class="field">Benutzername<input name="name" autocomplete="username" required></label>
+  <label class="field">Passwort<input name="password" type="password" autocomplete="current-password" required></label>
+  <p class="error" role="alert" hidden></p>
+  <button class="primary">Anmelden</button>
+</form>
+<div id="app" hidden>
+  <header id="bar"><button id="burger" aria-label="Menü" aria-controls="side" aria-expanded="false"></button><a href="#/">InstanceForge</a></header>
+  <nav id="side" aria-label="Hauptmenü"></nav>
+  <main id="page" tabindex="-1"></main>
+</div>
+<dialog id="ask"></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

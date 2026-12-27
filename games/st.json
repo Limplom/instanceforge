@@ -1,0 +1,27 @@
+{
+  "checked": "real",
+  "sources": ["https://stationeers-wiki.com/Dedicated_Server_Guide", "https://github.com/GameServerManagers/Game-Server-Configs/tree/main/st"],
+  "files": {
+    "main": {"path": "setting.xml", "format": "xml", "create": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<SettingData>\n</SettingData>\n"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "default": "Stationeers", "in": "main", "name": "SettingData/ServerName"},
+    {"key": "ServerPassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "name": "SettingData/ServerPassword"},
+    {"key": "ServerMaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": 10, "in": "main", "name": "SettingData/ServerMaxPlayers"},
+    {"key": "ServerVisible", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "default": "false", "in": "main", "name": "SettingData/ServerVisible"},
+    {"key": "AdminPassword", "label": "Admin-Passwort", "group": "Allgemein", "type": "password", "in": "main", "name": "SettingData/AdminPassword"},
+    {"key": "difficulty", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "options": [["Creative", "Kreativ"], ["Easy", "Leicht"], ["Normal", "Normal"], ["Stationeer", "Stationeer"]], "in": "cmd", "arg": "-difficulty"},
+    {"key": "AutoPauseServer", "label": "Anhalten, wenn niemand da ist", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "name": "SettingData/AutoPauseServer"},
+    {"key": "save", "label": "Name des Spielstands", "hint": "Ein neuer Name legt eine neue Welt an", "group": "Welt", "type": "text", "in": "cmd", "arg": "-LOAD"},
+    {"key": "AutoSave", "label": "Selbst speichern", "group": "Leistung", "type": "bool", "default": "true", "in": "main", "name": "SettingData/AutoSave"},
+    {"key": "SaveInterval", "label": "Speicherabstand (Sekunden)", "group": "Leistung", "type": "int", "min": 1, "default": 300, "in": "main", "name": "SettingData/SaveInterval"},
+    {"key": "MaxAutoSaves", "label": "Stände behalten", "group": "Leistung", "type": "int", "min": 1, "default": 5, "in": "main", "name": "SettingData/MaxAutoSaves"},
+    {"key": "GamePort", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "main", "name": "SettingData/GamePort"},
+    {"key": "UPNPEnabled", "label": "Ports im Router selbst öffnen (UPnP)", "group": "Netzwerk", "type": "bool", "default": "true", "in": "main", "name": "SettingData/UPNPEnabled"}
+  ],
+  "saves": "saves",
+  "notes": [
+    "Der Server braucht etwa 7 GB Arbeitsspeicher.",
+    "Die Art der Welt steht im Startbefehl hinter dem Spielstand: Lunar, Mars2, Europa3, MimasHerschel, Venus oder Vulcan."
+  ]
+}

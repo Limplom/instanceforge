@@ -1,0 +1,27 @@
+server_name: My Server Name
+#default - uses server_name
+serverinfo_pastebin_id: 7wV681fT
+max_players: 20
+server_tickrate: 60
+contact_email: default
+late_join_time: 0
+map_seed: -1
+intercom_cooldown: 120
+intercom_max_speech_time: 20
+auto_round_restart_time: 10
+friendly_fire: false
+friendly_fire_multiplier: 0.4
+warhead_tminus_start_duration: 90
+keep_items_after_escaping: true
+disable_decontamination: false
+sinkhole_spawn_chance: 0
+end_round_on_one_player: false
+cuffed_escapee_change_team: true
+afk_time: 90
+auto_warhead_start_minutes: 0
+online_mode: true
+ip_banning: true
+enable_whitelist: false
+forward_ports: true
+idle_mode_enabled: true
+restart_after_rounds: 0

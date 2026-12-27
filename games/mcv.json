@@ -1,0 +1,32 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/mcv"],
+  "files": {
+    "main": {"path": "vietnam/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "prepare": "(cd vietnam/cfg && for f in teamdeathmatch capturetheflag conquest deathmatch firefight lastmanstanding lastteamstanding gungame gungamedeathmatch demolition killconfirmed oddball flying OnlySniper; do [ -f $f.cfg ] || continue; sed -i -e '/^bot_quota /d' -e '$a\\' $f.cfg; grep '^bot_quota ' server.cfg >> $f.cfg; done; true)",
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["mcv_bridge", "mcv_bridge"], ["mcv_camp", "mcv_camp"], ["mcv_church", "mcv_church"], ["mcv_depot", "mcv_depot"], ["mcv_embassy", "mcv_embassy"], ["mcv_hospital", "mcv_hospital"], ["mcv_mansion", "mcv_mansion"], ["mcv_notre_dam", "mcv_notre_dam"], ["mcv_outpost", "mcv_outpost"], ["mcv_post", "mcv_post"], ["mcv_ruins", "mcv_ruins"], ["mcv_saigon", "mcv_saigon"], ["mcv_siege", "mcv_siege"], ["mcv_slums", "mcv_slums"], ["mcv_tower", "mcv_tower"], ["mcv_training", "mcv_training"], ["mcv_usns_card", "mcv_usns_card"]], "custom": true},
+    {"key": "maxplayers", "label": "Spielerplätze", "group": "Allgemein", "type": "int", "in": "cmd", "arg": "-maxplayers_override", "min": 1, "max": 64},
+    {"key": "game_type", "label": "Spielart", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+game_type", "options": [["0", "Klassisch"], ["3", "Gemeinsam gegen Bots (PvE)"], ["4", "Zombies"], ["5", "Day of Victory"]], "custom": true},
+    {"key": "game_mode", "label": "Spielmodus (Klassisch)", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+game_mode", "options": [["0", "Team-Deathmatch"], ["2", "Flagge erobern"], ["3", "Eroberung"], ["4", "Deathmatch"], ["5", "Feuergefecht"], ["6", "Letzter Überlebender"], ["7", "Wettrüsten"], ["8", "Abriss"], ["9", "Vorherrschaft"], ["10", "Wettrüsten-Deathmatch"], ["11", "Letztes Team"], ["13", "Abschuss bestätigt"], ["14", "Oddball"], ["15", "Fliegende Schützen"]], "custom": true, "hint": "Für Zombies und PvE 0 wählen"},
+    {"key": "token", "label": "Steam-Token des Servers", "group": "Netzwerk", "type": "password", "in": "cmd", "arg": "+sv_setsteamaccount", "hint": "Für Spieler aus dem Internet, von steamcommunity.com/dev/managegameservers"},
+    {"key": "mp_maxrounds", "label": "Runden je Karte", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_freezetime", "label": "Wartezeit zu Rundenbeginn (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "max": 60, "default": "2"},
+    {"key": "mp_autoteambalance", "label": "Teams automatisch ausgleichen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_limitteams", "label": "Erlaubter Unterschied zwischen den Teams", "group": "Teams", "type": "int", "in": "main", "min": 0, "hint": "Spieler, 0 = beliebig", "max": 30, "default": "0"},
+    {"key": "mp_autokick", "label": "Untätige und Teamkiller entfernen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_forcecamera", "label": "Zuschauen nach dem Tod", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Alle Spieler"], ["1", "Nur das eigene Team"], ["2", "Nur aus der eigenen Position"]], "default": "1"},
+    {"key": "sv_deadtalk", "label": "Tote dürfen mit Lebenden sprechen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_hibernate_when_empty", "label": "Leeren Server schlafen legen", "group": "Leistung", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "bot_quota", "label": "Anzahl Bots", "group": "Bots", "type": "int", "in": "main", "min": 0, "hint": "Gilt für die klassischen Modi. Das Panel trägt den Wert vor dem Start in die Datei jedes Modus ein", "default": "12"},
+    {"key": "bot_quota_mode", "label": "Bots zählen", "group": "Bots", "type": "select", "in": "main", "options": [["normal", "Feste Anzahl"], ["fill", "Auffüllen: Spieler zählen mit"], ["match", "Verhältnis je Spieler"]], "default": "normal"},
+    {"key": "bot_join_after_player", "label": "Bots erst, wenn ein Spieler da ist", "group": "Bots", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_vote_issue_kick_allowed", "label": "Abstimmung: Spieler kicken", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_vote_issue_changelevel_allowed", "label": "Abstimmung: Karte wechseln", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_hibernate_zombie_mode", "label": "Bots spielen weiter, wenn niemand da ist", "group": "Bots", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Braucht dauernd Rechenleistung. Dann zählt die Anzahl darunter", "default": "1"},
+    {"key": "sv_talk_enemy_living", "label": "Sprachchat mit dem anderen Team", "group": "Allgemein", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "sv_hibernate_zombie_bot_count", "label": "Bots, solange niemand da ist", "group": "Bots", "type": "int", "in": "main", "min": 0, "default": "12"}
+  ]
+}

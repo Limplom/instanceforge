@@ -1,0 +1,99 @@
+# InstanceForge
+
+*[English](README.en.md)*
+
+Ein offenes Web-Panel für eigene Spielserver: Minecraft und über 100 Steam-Spiele. Jeder Server läuft in einem eigenen Container.
+
+> **Früher Stand.** Das Panel funktioniert, ist aber jung und wurde noch nicht unabhängig auf Sicherheitslücken geprüft. Stell es nicht offen ins Internet und behalte eigene Backups.
+
+![Übersicht](docs/bilder/uebersicht.png)
+
+## Warum es InstanceForge gibt
+Wir sind ein paar Freunde und haben lange nach einem Ort gesucht, an dem mehrere Spielserver gleichzeitig laufen, ohne dafür zu bezahlen. Gefunden haben wir keinen, der uns gefiel, also bauen wir ihn selbst.
+
+Der Name sagt, worum es geht: Hier schmiedest du dir deine Server selbst, und jeder läuft als eigene Instanz in seinem Container. Mit Minecraft Forge und CurseForge hat das Projekt nichts zu tun, es unterstützt sie nur.
+
+## Was es kann
+- **Minecraft**: Paper, Vanilla, Fabric, Forge und NeoForge. Mods, Plugins und Modpacks von Modrinth, Modpacks auch von CurseForge (eigener API-Schlüssel) oder als Datei.
+- **Steam-Spiele**: laden, aktualisieren und starten, mit eigenen Einstellungen je Spiel statt Config-Dateien von Hand.
+- **Mods für Steam-Spiele**: Garry's Mod, Project Zomboid, ARK, Arma 3 und DayZ (Workshop), Valheim (Thunderstore), Rust (uMod).
+- **Betrieb**: Konsole, Auslastung, Dateimanager, Backups von Hand und nach Zeitplan mit Obergrenze, Whitelist und Bannlisten.
+- **Mehrere Benutzer**: Rechte je Benutzer und Server, dazu ein Protokoll, wer was gemacht hat.
+- **Oberfläche**: Deutsch, Englisch, Französisch, Spanisch, Polnisch und Türkisch, mehrere Farben, auch am Handy.
+
+![Mods für Rust](docs/bilder/mods.png)
+
+## Installieren
+Du brauchst einen Rechner oder eine VM mit Linux (Intel oder AMD, 64 Bit) und mindestens 6 GB freien Platz, dazu den Platz für deine Spiele.
+
+| Komplett getestet | |
+|---|---|
+| Debian | 12, 13 |
+| Ubuntu | 22.04, 24.04, 26.04 |
+| Fedora | 45 |
+| AlmaLinux | 9, 10 |
+| openSUSE Leap | 16, vorher `sudo zypper install grub2-compat-ia32` und neu starten: SteamCMD braucht 32-Bit-Programme |
+| Arch Linux | Stand Dezember 2026, vorher das System aktualisieren |
+
+Verwandte Systeme wie Linux Mint, Rocky Linux oder Manjaro sollten genauso gehen, sind aber nicht ausprobiert. Nötig sind systemd und glibc ab 2.31. Nicht möglich: ARM (Raspberry Pi) und Alpine.
+
+```bash
+curl -fsSL https://github.com/Limplom/instanceforge/releases/latest/download/install.sh | sudo bash
+```
+
+Das richtet Docker ein, falls es fehlt, baut die Images für die Spielserver und startet das Panel als Dienst, der nach einem Neustart von selbst wieder da ist. Am Ende stehen Adresse und Passwort im Terminal. Im Heimnetz ist das Panel für alle Geräte erreichbar, auf einem Server mit öffentlicher Adresse nur über einen SSH-Tunnel.
+
+**Von außen erreichbar machen:** im Panel unter **Einstellungen**, **Zugriff von außen** einen Namen eintragen, der auf deine öffentliche Adresse zeigt. Auf einem Server ohne Heimnetz geht das auch gleich bei der Installation: `… | sudo bash -s -- --domain panel.example.org`
+
+Dazu kommt [Caddy](https://caddyserver.com) auf den Rechner, holt ein HTTPS-Zertifikat von Let's Encrypt und erneuert es von selbst. Zu Hause brauchst du außerdem:
+- einen Namen. Ohne eigene Domain und ohne feste Adresse reicht ein DynDNS-Dienst, viele Router haben das eingebaut.
+- im Router eine Freigabe der Ports **80 und 443 (TCP)** auf diesen Rechner, für Mitspieler auch die Ports der Spielserver. Port 8080 bleibt zu.
+- eine eigene öffentliche IPv4-Adresse. Bei manchen Anschlüssen (DS-Lite, CGNAT) fehlt sie, dort hilft nur ein VPN oder ein gemieteter Server.
+
+**Aktualisieren:** denselben Befehl noch einmal ausführen. Laufende Server bleiben an. Startet die neue Version nicht, kommt die alte samt Datenbank zurück.
+
+**Entfernen:** `curl -fsSL … | sudo bash -s -- --remove`. Server, Welten und Backups bleiben in `/var/lib/instanceforge`.
+
+Einstellungen stehen in `/etc/instanceforge.env`, danach `sudo systemctl restart instanceforge`. Meldungen: `journalctl -u instanceforge`.
+
+### Selbst bauen
+Zum Mitentwickeln, auf Linux (x86-64) mit [Docker](https://docs.docker.com/engine/install/), [Rust](https://rustup.rs) ab 1.93 und einem C-Compiler (`build-essential`). Dein Benutzer muss Docker benutzen dürfen.
+
+```bash
+git clone https://github.com/Limplom/instanceforge.git
+cd instanceforge
+for v in 17 21 25; do docker build --build-arg JAVA=$v -t instanceforge/java:$v images/java; done
+docker build -t instanceforge/steam images/steam
+cargo build --release
+./target/release/instanceforge
+```
+
+Beim ersten Start steht das Passwort für `admin` im Terminal, nur dieses eine Mal. Danach: <http://127.0.0.1:8080>
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `INSTANCEFORGE_LISTEN` | Adresse und Port | `127.0.0.1:8080` |
+| `INSTANCEFORGE_DATA` | Ordner für Datenbank, Server und Backups | `data` im aktuellen Ordner |
+| `INSTANCEFORGE_ADMIN_PASSWORD` | Passwort für `admin` beim ersten Start | wird gewürfelt |
+
+## Sicherheit
+- Von außen nur mit HTTPS, siehe oben. Hinter einem eigenen Reverse-Proxy muss dieser auf demselben Rechner laufen und `X-Forwarded-For` und `X-Forwarded-Proto` selbst setzen.
+- Nach 10 falschen Passwörtern ist eine Adresse 15 Minuten gesperrt. Nimm trotzdem lange Passwörter, vor allem für Admins. Noch sicherer als offen im Internet ist ein VPN.
+- Wer Docker benutzen darf, hat praktisch Root-Rechte auf dem Rechner. Das gilt auch für den Benutzer, unter dem das Panel läuft. Am besten bekommt es eine eigene VM.
+- Für Steam-Spiele, die eine Anmeldung brauchen, nimm ein eigenes Steam-Konto nur für Server.
+- Lücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
+
+## Bekannte Grenzen
+- Podman ist geplant, aber noch nicht ausprobiert.
+- Nicht jedes Spiel ist gleich gut geprüft. Bei den meisten wurden die Einstellungen an echten Serverdateien abgeglichen, das Beitreten mit dem Spiel aber noch nicht getestet.
+- Mods für Arma 3 und DayZ gibt Steam nur Konten, die das Spiel besitzen. Mit echten Workshop-Mods ist das noch nicht getestet.
+- Palworld, Rust, HumanitZ und Hurtworld speichern beim Stoppen nicht von selbst.
+
+## Mitmachen
+Wie es aufgebaut ist und wie du ein Spiel ergänzt, steht in [CONTRIBUTING.md](CONTRIBUTING.md). Ein Großteil des Codes entstand mit Hilfe von Claude (Anthropic).
+
+## Lizenz
+InstanceForge steht unter der [GNU AGPL, Version 3](LICENSE). Du darfst es benutzen, ändern und weitergeben. Wer eine geänderte Fassung weitergibt oder anderen übers Netz anbietet, muss auch deren Quellcode unter derselben Lizenz zugänglich machen.
+
+## Rechtliches
+Fremde Bestandteile stehen in [THIRD-PARTY.md](THIRD-PARTY.md). InstanceForge gehört zu keinem der genannten Spiele, Hersteller oder Dienste. Namen, Logos und Spielbilder gehören ihren Inhabern. Für Spielserver, Mods und Steam gelten deren eigene Bedingungen, bei Minecraft auch die [EULA](https://www.minecraft.net/eula).

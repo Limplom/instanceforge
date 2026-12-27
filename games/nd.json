@@ -1,0 +1,30 @@
+{
+  "extends": "_source",
+  "checked": "docs",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/nd"],
+  "files": {
+    "main": {"path": "nucleardawn/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "notes": ["Ohne Konto lädt Steam nur das Serverprogramm (150 MB), Karten und Spieldaten fehlen. Sie gehören zum Spiel selbst: notfalls den Ordner nucleardawn vom eigenen PC in den Serverordner hochladen."],
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["clocktower", "clocktower"], ["coast", "coast"], ["downtown", "downtown"], ["gate", "gate"], ["hydro", "hydro"], ["metro", "metro"], ["metro_training", "metro_training"], ["oasis", "oasis"], ["oilfield", "oilfield"], ["silo", "silo"], ["sk_metro", "sk_metro"], ["training", "training"]], "custom": true},
+    {"key": "mp_maxrounds", "label": "Runden je Karte", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze"},
+    {"key": "mp_roundtime", "label": "Rundenzeit (Minuten)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0},
+    {"key": "mp_limitteams", "label": "Erlaubter Unterschied zwischen den Teams", "group": "Teams", "type": "int", "in": "main", "min": 0, "hint": "Spieler, 0 = beliebig"},
+    {"key": "mp_autoteambalance", "label": "Teams ausgleichen", "group": "Teams", "type": "select", "in": "main", "options": [["0", "Nie"], ["1", "Am Ende der Runde"], ["2", "Während der Runde"], ["3", "Beides"]]},
+    {"key": "mp_unbalance_limit", "label": "Ausgleich ab Unterschied von", "group": "Teams", "type": "int", "in": "main", "min": 0, "hint": "Spieler"},
+    {"key": "mp_roundend_teamswap", "label": "Seiten nach der Runde tauschen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "mp_force_autoassign", "label": "Teams automatisch zuteilen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "mp_allowspectators", "label": "Zuschauer erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
+    {"key": "nd_commander_election_time", "label": "Zeit bis zur Wahl des Kommandanten (Sekunden)", "group": "Kommandant", "type": "int", "in": "main", "min": 0},
+    {"key": "nd_commander_mutiny_vote_threshold", "label": "Stimmen für eine Meuterei (Prozent)", "group": "Kommandant", "type": "float", "in": "main", "min": 0, "max": 100},
+    {"key": "nd_commander_surrender_vote_threshold", "label": "Stimmen für die Aufgabe (Prozent)", "group": "Kommandant", "type": "float", "in": "main", "min": 0, "max": 100},
+    {"key": "nd_commander_mutiny_min_players", "label": "Spieler für eine Meuterei", "group": "Kommandant", "type": "int", "in": "main", "min": 0},
+    {"key": "nd_starting_resources", "label": "Startrohstoffe je Team", "group": "Spielregeln", "type": "int", "in": "main", "min": 0},
+    {"key": "nd_spawn_min_time", "label": "Mindestwartezeit bis zum Einstieg (Sekunden)", "group": "Spielregeln", "type": "float", "in": "main", "min": 0},
+    {"key": "nd_spawn_wave_interval", "label": "Zeit zwischen den Einstiegswellen (Sekunden)", "group": "Spielregeln", "type": "float", "in": "main", "min": 0},
+    {"key": "nd_xmas", "label": "Weihnachtsmützen", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Aus"], ["1", "Nur Kommandanten"], ["2", "Alle"]]},
+    {"key": "bot_quota", "label": "Anzahl Bots", "group": "Bots", "type": "int", "in": "main", "min": 0},
+    {"key": "bot_join_after_player", "label": "Bots erst, wenn ein Spieler da ist", "group": "Bots", "type": "bool", "in": "main", "true": "1", "false": "0"}
+  ]
+}

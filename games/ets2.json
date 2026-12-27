@@ -1,0 +1,36 @@
+{
+  "checked": "real",
+  "sources": ["https://modding.scssoft.com/wiki/Documentation/Tools/Dedicated_Server", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": ".local/share/Euro Truck Simulator 2/server_config.sii", "format": "sii", "create": "SiiNunit\n{\nserver_config : _nameless.2aab.6f20 {\n lobby_name: \"Euro Truck Simulator 2 server\"\n description: \"\"\n welcome_message: \"\"\n password: \"\"\n max_players: 8\n max_vehicles_total: 100\n max_ai_vehicles_player: 50\n max_ai_vehicles_player_spawn: 50\n connection_virtual_port: 100\n query_virtual_port: 101\n connection_dedicated_port: 27015\n query_dedicated_port: 27016\n server_logon_token: \"\"\n player_damage: true\n traffic: true\n hide_in_company: false\n hide_colliding: true\n force_speed_limiter: false\n mods_optioning: false\n timezones: 0\n service_no_collision: false\n in_menu_ghosting: false\n name_tags: true\n friends_only: false\n show_server: true\n moderator_list: 0\n}\n\n}\n"}
+  },
+  "settings": [
+    {"key": "connection_dedicated_port", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "port": true},
+    {"key": "query_dedicated_port", "label": "Weiterer Port", "group": "Netzwerk", "type": "int", "in": "main", "port": "+1"},
+    {"key": "lobby_name", "label": "Servername", "hint": "Höchstens 63 Zeichen", "group": "Allgemein", "type": "text", "default": "Euro Truck Simulator 2 server", "in": "main"},
+    {"key": "description", "label": "Beschreibung", "hint": "Höchstens 63 Zeichen", "group": "Allgemein", "type": "text", "default": "", "in": "main"},
+    {"key": "welcome_message", "label": "Begrüßung im Chat", "hint": "Höchstens 127 Zeichen", "group": "Allgemein", "type": "text", "default": "", "in": "main"},
+    {"key": "password", "label": "Passwort", "hint": "Höchstens 63 Zeichen", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "max_players", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 8, "default": 8, "in": "main"},
+    {"key": "server_logon_token", "label": "Server-Token von Steam", "hint": "Ohne Token bekommt der Server nach jedem Start eine neue Suchnummer", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "mods_optioning", "label": "Mods dürfen fehlen", "group": "Allgemein", "type": "bool", "default": "false", "in": "main"},
+    {"key": "player_damage", "label": "Schaden zwischen Spielern", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main"},
+    {"key": "force_speed_limiter", "label": "Tempobegrenzer für alle", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main"},
+    {"key": "hide_in_company", "label": "Spieler auf Firmengeländen ausblenden", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main"},
+    {"key": "hide_colliding", "label": "Ineinander stehende Fahrzeuge ausblenden", "hint": "Greift nach dem Einstieg und nach dem Umsetzen", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main"},
+    {"key": "service_no_collision", "label": "Keine Zusammenstöße an Tankstellen und Werkstätten", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main"},
+    {"key": "in_menu_ghosting", "label": "Keine Zusammenstöße, solange jemand im Menü ist", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main"},
+    {"key": "name_tags", "label": "Namen über den Fahrzeugen", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main"},
+    {"key": "traffic", "label": "Verkehr", "group": "Welt", "type": "bool", "default": "true", "in": "main"},
+    {"key": "max_vehicles_total", "label": "Verkehr insgesamt", "group": "Welt", "type": "int", "min": 0, "default": 100, "in": "main"},
+    {"key": "max_ai_vehicles_player", "label": "Verkehr je Spieler", "group": "Welt", "type": "int", "min": 0, "default": 50, "in": "main"},
+    {"key": "max_ai_vehicles_player_spawn", "label": "Neuer Verkehr je Spieler", "group": "Welt", "type": "int", "min": 0, "default": 50, "in": "main"},
+    {"key": "timezones", "label": "Zeitzonen", "group": "Welt", "type": "select", "options": [["0", "Aus"], ["1", "Stufe 1"], ["2", "Stufe 2"]], "default": "0", "in": "main"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1",
+  "notes": [
+    "Ohne server_packages.sii und server_packages.dat startet der Server nicht. Im Spiel mit g_console 1 die Konsole freischalten, dort export_server_packages eingeben und beide Dateien nach .local/share/Euro Truck Simulator 2 hochladen.",
+    "Nach jeder Änderung an Karten-DLCs oder Mods müssen beide Dateien neu exportiert werden."
+  ]
+}

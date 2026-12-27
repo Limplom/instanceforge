@@ -1,0 +1,30 @@
+{
+  "checked": "real",
+  "sources": ["https://necessewiki.com/Multiplayer-Linux"],
+  "settings": [
+    {"key": "slots", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 250, "default": 10, "in": "cmd", "arg": "-slots"},
+    {"key": "password", "label": "Passwort", "hint": "Ohne Leerzeichen", "group": "Allgemein", "type": "password", "in": "cmd", "arg": "-password"},
+    {"key": "owner", "label": "Besitzer", "hint": "Spielername, bekommt alle Rechte. Ohne Leerzeichen", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-owner"},
+    {"key": "pausewhenempty", "label": "Anhalten, wenn niemand da ist", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "in": "cmd", "arg": "-pausewhenempty"},
+    {"key": "world", "label": "Name der Welt", "hint": "Ohne Leerzeichen. Ein neuer Name legt eine neue Welt an", "group": "Welt", "type": "text", "in": "cmd", "arg": "-world"},
+    {"key": "zipsaves", "label": "Spielstand als Zip speichern", "group": "Welt", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "cmd", "arg": "-zipsaves"},
+    {"key": "logging", "label": "Protokoll schreiben", "group": "Leistung", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "cmd", "arg": "-logging"}
+  ],
+  "saves": "saves",
+  "stop": "stop",
+  "commands": [
+    {"label": "Welt speichern", "cmd": "save"},
+    {"label": "Nachricht an alle", "cmd": "say {text}"},
+    {"label": "Spieler anzeigen", "cmd": "players"},
+    {"label": "Einstellungen anzeigen", "cmd": "settings"},
+    {"label": "Schwierigkeit (casual, adventure, classic, hard, brutal)", "cmd": "difficulty {text}"},
+    {"label": "Strafe beim Tod (none, drop_mats, drop_main_inventory, drop_full_inventory, hardcore)", "cmd": "deathpenalty {text}"},
+    {"label": "Überfälle (often, occasionally, rarely, never)", "cmd": "raids {text}"},
+    {"label": "Begrüßung ändern", "cmd": "motd {text}"},
+    {"label": "Spieler rauswerfen", "cmd": "kick {text}"},
+    {"label": "Spieler bannen", "cmd": "ban {text}"}
+  ],
+  "notes": [
+    "Schwierigkeit, Strafe beim Tod und Überfälle gehören zur Welt und lassen sich bei laufendem Server über die Befehle ändern."
+  ]
+}

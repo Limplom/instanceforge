@@ -1,0 +1,39 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "baseq3/server.cfg", "format": "cfg"}
+  },
+  "settings": [
+    {"key": "sv_hostname", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "g_password", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "sv_maxClients", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 64, "default": 16, "in": "main"},
+    {"key": "sv_privateClients", "label": "Reservierte Plätze", "group": "Allgemein", "type": "int", "min": 0, "default": 0, "in": "main"},
+    {"key": "sv_privatePassword", "label": "Passwort für reservierte Plätze", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "sv_tags", "label": "Schlagwörter in der Serverliste", "hint": "Mit Komma getrennt", "group": "Allgemein", "type": "text", "default": "", "in": "main"},
+    {"key": "sv_serverType", "label": "Sichtbarkeit", "group": "Allgemein", "type": "select", "options": [["2", "Internet"], ["1", "Nur eigenes Netz"], ["0", "Offline"]], "default": "2", "in": "main"},
+    {"key": "serverstartup", "label": "Beim Start laden", "hint": "Feste Karte und Modus zum Beispiel als map campgrounds ffa", "group": "Spielregeln", "type": "select", "options": [["startRandomMap", "Zufällig aus dem Kartenvorrat"], ["map campgrounds ffa", "Campgrounds, jeder gegen jeden"], ["map bloodrun duel", "Bloodrun, Duell"]], "custom": true, "default": "startRandomMap", "in": "main"},
+    {"key": "sv_mapPoolFile", "label": "Kartenvorrat", "group": "Spielregeln", "type": "select", "options": [["mappool.txt", "Gemischt"], ["mappool_ffa.txt", "Jeder gegen jeden"], ["mappool_duel.txt", "Duell"], ["mappool_tdm.txt", "Team-Deathmatch"], ["mappool_ca.txt", "Clan Arena"], ["mappool_ctf.txt", "Capture the Flag"], ["mappool_race.txt", "Rennen"]], "custom": true, "default": "mappool.txt", "in": "main"},
+    {"key": "sv_warmupReadyPercentage", "label": "Nötiger Anteil bereiter Spieler", "group": "Spielregeln", "type": "float", "min": 0, "max": 1, "default": 0.51, "in": "main"},
+    {"key": "g_warmupDelay", "label": "Wartezeit vor dem Spiel (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": 15, "in": "main"},
+    {"key": "g_warmupReadyDelay", "label": "Start erzwingen nach (Sekunden)", "hint": "0 schaltet es ab", "group": "Spielregeln", "type": "int", "min": 0, "default": 0, "in": "main"},
+    {"key": "g_allowVote", "label": "Abstimmungen", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "g_voteLimit", "label": "Abstimmungen je Karte", "hint": "0 ist ohne Grenze", "group": "Spielregeln", "type": "int", "min": 0, "default": 0, "in": "main"},
+    {"key": "g_allowVoteMidGame", "label": "Abstimmungen auch im laufenden Spiel", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "g_allowSpecVote", "label": "Zuschauer dürfen abstimmen", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "g_alltalk", "label": "Sprachchat", "group": "Spielregeln", "type": "select", "options": [["0", "Im Spiel nur im Team"], ["1", "Alle hören alle"], ["2", "Alle, dazu die eigene Stimme (Test)"]], "default": "0", "in": "main"},
+    {"key": "g_inactivity", "label": "Untätige entfernen nach (Sekunden)", "hint": "0 schaltet es ab", "group": "Spielregeln", "type": "int", "min": 0, "default": 0, "in": "main"},
+    {"key": "sv_fps", "label": "Berechnungen je Sekunde", "hint": "Höhere Werte kosten CPU und Netz und sind kaum erprobt", "group": "Leistung", "type": "int", "min": 20, "default": 40, "in": "main"},
+    {"key": "com_hunkMegs", "label": "Speicher für Karten (MB)", "hint": "Bei vielen Spielern erhöhen", "group": "Leistung", "type": "int", "min": 1, "default": 60, "in": "main"}
+  ],
+  "query": {"port": "+0"},
+  "stop": "quit",
+  "commands": [
+    {"label": "Nachricht an alle", "cmd": "say {text}"},
+    {"label": "Karte wechseln", "cmd": "map {text}"},
+    {"label": "Status", "cmd": "status"}
+  ],
+  "notes": [
+    "Admins stehen in baseq3/access.txt, je Zeile SteamID64|admin."
+  ]
+}

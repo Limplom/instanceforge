@@ -1,0 +1,59 @@
+// Einstieg: Anmeldung, Menü, Seitenwechsel, regelmäßiges Aktualisieren
+import{tr,setLang,setLook}from'./i18n.js';
+import{$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
+import{serverPage}from'./server.js';
+import{addPage}from'./add.js';
+import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,settingsPage}from'./admin.js';
+
+addEventListener('unhandledrejection',e=>{if(e.reason instanceof ApiError)e.preventDefault()}); // Meldung steht schon da
+
+const settings={benutzer:[usersPage,'Benutzer'],zugriff:[httpsPage,'Zugriff von außen'],steam:[steamPage,'Steam-Konto'],curseforge:[cursePage,'CurseForge'],protokoll:[auditPage,'Protokoll']};
+const adminPages={neu:[addPage,'Neuer Server'],einstellungen:[tab=>settingsPage(settings,tab),'Einstellungen']};
+const pages={konto:[accountPage,'Mein Konto']};
+const parts=()=>location.hash.replace(/^#\/?/,'').split('/').map(x=>{try{return decodeURIComponent(x)}catch{return x}});
+let page={},shown='';const games={};
+
+function menu(){const [a,b]=parts(),side=$('side'),link=(path,on,...kids)=>h('a',{href:'#'+path,'aria-current':on?'page':null},...kids);
+const items=[link('/',false,'InstanceForge'),link('/',a=='','Übersicht'),
+session.servers.length>0&&h('p',{},'Server'),...session.servers.map(s=>link(serverPath(s.name),a=='server'&&b==s.name,h('span',{class:'dot '+stateClass(s.state)}),h('span',{class:'name'},raw(s.name)))),
+isAdmin()&&link('/neu',a=='neu',icon('plus'),'Neuer Server'),h('span',{class:'rest'}),
+h('p',{},raw(session.me.name)),isAdmin()&&link('/einstellungen',a=='einstellungen','Einstellungen'),link('/konto',a=='konto','Mein Konto'),h('button',{onclick:async()=>{await api('/api/logout',{});location.replace('/')}},'Abmelden')].filter(Boolean);
+items[0].className='brand';
+const key=JSON.stringify([a,b,session.servers.map(s=>[s.name,stateClass(s.state)])]);if(side.dataset.key!=key){const old=side.scrollTop,f=side.contains(document.activeElement)?[...side.children].indexOf(document.activeElement):-1;side.dataset.key=key;side.replaceChildren(...items);side.scrollTop=old;if(f>=0)side.children[f]?.focus()}}
+function drawer(on){$('side').classList.toggle('open',on);$('burger').setAttribute('aria-expanded',on)}
+
+function overview(){const list=h('div',{class:'servers'}),none=h('div',{class:'empty'},isAdmin()?['Noch keine Server. ',h('a',{href:'#/neu'},'Ersten Server erstellen')]:'Für dich ist noch kein Server freigegeben. Das macht ein Admin beim jeweiligen Server unter „Einstellungen“.'),cpu=meter('CPU'),ram=meter('RAM'),disk=meter('Festplatte'),rows=new Map(),box=h('section',{class:'meters',style:'margin-bottom:28px','aria-label':'Auslastung des Rechners'},cpu.e,ram.e,disk.e);
+function row(s){const l=lamp(),u=usage(),c=controls(s.name,refresh),v=h('small'),p=h('small'),e=h('article',{class:'server'},h('a',{href:'#'+serverPath(s.name),tabIndex:-1,'aria-hidden':'true'},cover(gameOf(s))),h('div',{},h('a',{class:'title',href:'#'+serverPath(s.name)},raw(s.name)),v),h('div',{class:'state'},l.e,p),u.e,c.e);
+return{e,set(s){l.set(s.state);u.set(s);c.set(s.state,s.rights);v.textContent=versionText(s.ver);p.textContent=playersText(s.players)||(s.port?`Port ${s.port}`:'');p.title=s.players?.names?.join(', ')||'';e.classList.toggle('off',s.state=='stopped')}}}
+function paint(){const l=session.servers,names=new Set(l.map(s=>s.name));for(const[n,r]of rows)if(!names.has(n)){r.e.remove();rows.delete(n)}
+l.forEach((s,i)=>{let r=rows.get(s.name);if(!r)rows.set(s.name,r=row(s));r.set(s);if(list.children[i]!=r.e)list.insertBefore(r.e,list.children[i]||null)});list.hidden=!l.length;none.hidden=!!l.length}
+async function stats(){const s=await api('/api/stats',null,{quiet:true}),of=x=>`${gb(x[0])} von ${gb(x[1])} GB`;cpu.set(s.cpu,`${s.cpu.toFixed(0)} % von ${s.cores} Kernen`);ram.set(100*s.ram[0]/s.ram[1],of(s.ram));disk.set(100*s.disk[0]/s.disk[1],of(s.disk))}
+paint();if(isAdmin())stats().catch(()=>{});
+return{e:h('div',{},h('div',{class:'head'},h('h1',{},'Server'),isAdmin()&&h('a',{class:'button',href:'#/neu'},icon('plus'),'Neuer Server')),isAdmin()&&box,list,none),paint,tick:isAdmin()?stats:null}}
+
+async function refresh(){session.servers=await api('/api/servers',null,{quiet:true});menu();page.paint?.()}
+
+async function route(){const [a,b,c]=parts(),key=location.hash;drawer(false);
+if(a=='server'&&(!session.servers.some(s=>s.name==b)||shown.split('/')[1]!='server'))await refresh();
+if(key!=location.hash)return;
+const s=a=='server'?session.servers.find(s=>s.name==b):null,p=pages[a]||isAdmin()&&adminPages[a];
+if(settings[a]&&isAdmin())return go('/einstellungen/'+a); // Adressen von früher
+if(a&&!s&&!p)return go('/');
+const game=s?.type=='steam'?games[s.name]??=await api(`/api/servers/${encodeURIComponent(s.name)}/game`,null,{quiet:true}).catch(()=>({})):{};if(key!=location.hash)return;
+shown=key.replace('#','')||'/';page=s?serverPage(s,c,game):p?p[0](b):overview();page.rights=s?.rights.join();page.server=s?.name;
+document.title=(s?s.name:tr(p?(a=='einstellungen'&&settings[b]||p)[1]:'Übersicht'))+' – InstanceForge';$('page').replaceChildren(page.e);menu();$('page').querySelector('.tabs [aria-current]')?.scrollIntoView({inline:'center'});scrollTo(0,0);if(s)page.tick().catch(()=>{});}
+
+let polling=false;
+async function poll(){if(polling||!session.me||document.hidden)return;polling=true;
+try{const p=page;await Promise.all([refresh(),p.tick?.().catch(()=>{})]);
+if(p==page&&p.server){const s=session.servers.find(s=>s.name==p.server);if(!s)go('/');else if(s.rights.join()!=p.rights){delete games[s.name];await route()}}}catch{}finally{polling=false}}
+
+async function start(){const me=await api('/api/me',null,{quiet:true});setLook(me.mode,me.color);if(setLang(me.lang))return;session.me=me;await refresh();$('login').hidden=true;$('app').hidden=false;await route()}
+
+for(const e of $('login').querySelectorAll('h1,label,button'))e.firstChild.data=tr(e.firstChild.data);$('burger').ariaLabel=tr('Menü');$('side').ariaLabel=tr('Hauptmenü');
+$('burger').append(icon('menu'));$('burger').onclick=()=>drawer(!$('side').classList.contains('open'));
+$('login').onsubmit=async e=>{e.preventDefault();const f=e.target,err=f.querySelector('.error'),b=f.querySelector('button');b.disabled=true;err.hidden=true;
+try{await api('/api/login',{name:f.elements.name.value,password:f.elements.password.value},{quiet:true});f.reset();await start()}catch(x){err.textContent=x.status?tr(x.message)+'.':tr('Das Panel ist nicht erreichbar.');err.hidden=false}finally{b.disabled=false}};
+addEventListener('hashchange',()=>session.me&&route());addEventListener('visibilitychange',poll);
+setInterval(poll,2500);
+start().catch(()=>{$('login').hidden=false;$('login').elements.name.focus()});

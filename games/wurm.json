@@ -1,0 +1,22 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/wurm"],
+  "settings": [
+    {"key": "servername", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "servername="},
+    {"key": "serverpassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "cmd", "arg": "serverpassword="},
+    {"key": "maxplayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "in": "cmd", "arg": "maxplayers="},
+    {"key": "adminpwd", "label": "Admin-Passwort", "hint": "Schaltet im Spiel die Admin-Befehle frei", "group": "Allgemein", "type": "password", "in": "cmd", "arg": "adminpwd="},
+    {"key": "epicsettings", "label": "Regeln der Epic-Server", "group": "Spielregeln", "type": "bool", "true": "true", "false": "false", "in": "cmd", "arg": "epicsettings="},
+    {"key": "homekingdom", "label": "Königreich", "group": "Spielregeln", "type": "select", "options": [["0", "Keins"], ["1", "Jenn-Kellon"], ["2", "Mol-Rehan"], ["3", "Horde of the Summoned"], ["4", "Freedom"]], "in": "cmd", "arg": "homekingdom="},
+    {"key": "homeserver", "label": "Nur ein Königreich", "group": "Spielregeln", "type": "bool", "true": "true", "false": "false", "in": "cmd", "arg": "homeserver="},
+    {"key": "start", "label": "Welt", "hint": "Name des Ordners mit der Welt", "group": "Welt", "type": "select", "options": [["Creative", "Creative"], ["Adventure", "Adventure"]], "custom": true, "in": "cmd", "arg": "start="},
+    {"key": "loginserver", "label": "Eigenständiger Server", "hint": "Nur aus, wenn er an einem anderen Server hängt", "group": "Netzwerk", "type": "bool", "true": "true", "false": "false", "in": "cmd", "arg": "loginserver="}
+  ],
+  "query": {"port": "27016"},
+  "ports": "27016",
+  "saves": "Creative",
+  "notes": [
+    "Erfahrung, Ernte und weitere Regler stehen in der Datenbank und werden im Spiel eingestellt."
+  ],
+  "prepare": "[ -d Creative ] || cp -r dist/Creative Creative"
+}

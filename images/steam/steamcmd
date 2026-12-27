@@ -1,0 +1,9 @@
+#!/bin/sh
+# SteamCMD will in seinen eigenen Ordner schreiben, das Image ist aber schreibgeschützt. Deshalb läuft es in einem
+# Ordner aus Verweisen unter /tmp. Bewusst nicht in /server: dort könnte ein Spielserver das Programm austauschen
+# und beim nächsten Update Zugangsdaten abgreifen.
+set -e
+dir=$(mktemp -d /tmp/steamcmd.XXXXXX)
+trap 'rm -rf "$dir"' EXIT
+cp -rs /opt/steamcmd/. "$dir"
+"$dir/steamcmd.sh" "$@"

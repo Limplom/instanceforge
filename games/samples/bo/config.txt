@@ -1,0 +1,49 @@
+# Ballistic Overkill Dedicated Server Configuration File
+
+# Server name as listed in server browser
+ServerName=Server
+
+# UDP Server port
+ServerPort=27015
+
+# Server Query Port
+QueryPort=27016
+
+# Max players
+# Valid values are from 2 to 16
+MaxPlayers=12
+
+# Max Spectators
+MaxSpectators=4
+
+MaxPing=0
+
+# 10: Reinstate
+GameMap=3
+
+# 5: Free for all
+GameMode=4
+
+# value in minutes
+MatchTime=10
+
+Autobalance=1
+
+# Rounds
+Rounds=7
+
+# RoundTime
+RoundTime=90
+
+# value in seconds
+WarmUpTime=26
+
+# Password
+Password=
+
+DedicatedBroadcast=1
+
+BannerURL=
+ClickURL=
+
+OwnerId=

@@ -1,0 +1,19 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "Tower/Binaries/Linux/server.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "ServerTitle", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "/Script/TowerNetworking.DedicatedServerOptions"},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 2, "max": 64, "default": "32", "in": "main", "section": "/Script/TowerNetworking.DedicatedServerOptions"},
+    {"key": "SteamLoginToken", "label": "Steam-Token", "group": "Allgemein", "type": "password", "in": "main", "section": "/Script/TowerNetworking.DedicatedServerOptions"},
+    {"key": "TowerLoginToken", "label": "Tower-Unite-Token", "group": "Allgemein", "type": "password", "in": "main", "section": "/Script/TowerNetworking.DedicatedServerOptions"}
+  ],
+  "query": {"port": "arg:-QueryPort="},
+  "ports": "27015",
+  "saves": "Tower/Saved",
+  "notes": [
+    "Startet auch ohne Tokens, meldet sich dann aber nicht in der Serverliste an. Für die Liste braucht er zwei: eins von https://steamcommunity.com/dev/managegameservers und eins von https://moderation.towerunite.com/manage_game_servers.php."
+  ]
+}

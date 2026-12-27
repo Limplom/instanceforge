@@ -1,0 +1,34 @@
+{
+  "checked": "real",
+  "sources": ["https://operation-harsh-doorstop.fandom.com/wiki/Server_Install_Instructions", "https://github.com/GameServerManagers/LinuxGSM", "https://github.com/CubeCoders/AMPTemplates"],
+  "files": {
+    "main": {"path": "HarshDoorstop/Saved/Config/LinuxServer/Game.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-SteamServerName="},
+    {"key": "Password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "/Script/DonkehFramework.DFGameSession"},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": "16", "in": "cmd", "arg": "?MaxPlayers="},
+    {"key": "map", "label": "Karte", "group": "Allgemein", "type": "select", "options": [["AAS-TestMap", "Testkarte"], ["Argonne", "Argonne"], ["SaintQuentin", "Saint Quentin"], ["Carentan", "Carentan"], ["Montecassino", "Monte Cassino"], ["OmahaBeach", "Omaha Beach"], ["LamDong", "Lam Dong"], ["Risala", "Risala"]], "custom": true, "in": "cmd", "arg": "@1"},
+    {"key": "BluforFaction", "label": "Fraktion BLUFOR", "group": "Spielregeln", "type": "select", "options": [["BP_HDFactionInfo_UnitedStates", "USA (Kalter Krieg)"], ["BP_HDFactionInfo_Russians", "Sowjetunion (Kalter Krieg)"], ["BP_HDFactionInfo_PMC", "PMC"], ["BP_HDFactionInfo_Insurgents", "Aufständische"], ["BP_OMFactionInfo_UnitedStates", "USA (Erster Weltkrieg)"], ["BP_OMFactionInfo_Germany", "Deutschland (Erster Weltkrieg)"], ["BP_OOFactionInfo_USA", "US-Armee (Zweiter Weltkrieg)"], ["BP_OOFactionInfo_USRangers", "US-Rangers (Zweiter Weltkrieg)"], ["BP_OOFactionInfo_Germany", "Fallschirmjäger (Zweiter Weltkrieg)"], ["BP_OOFactionInfo_Wehrmact", "Wehrmacht (Zweiter Weltkrieg)"], ["BP_RSFactionInfo_USArmy", "USA (Vietnam)"], ["BP_RSFactionInfo_NVA", "NVA (Vietnam)"]], "custom": true, "in": "cmd", "arg": "?BluforFaction="},
+    {"key": "OpforFaction", "label": "Fraktion OPFOR", "group": "Spielregeln", "type": "select", "options": [["BP_HDFactionInfo_UnitedStates", "USA (Kalter Krieg)"], ["BP_HDFactionInfo_Russians", "Sowjetunion (Kalter Krieg)"], ["BP_HDFactionInfo_PMC", "PMC"], ["BP_HDFactionInfo_Insurgents", "Aufständische"], ["BP_OMFactionInfo_UnitedStates", "USA (Erster Weltkrieg)"], ["BP_OMFactionInfo_Germany", "Deutschland (Erster Weltkrieg)"], ["BP_OOFactionInfo_USA", "US-Armee (Zweiter Weltkrieg)"], ["BP_OOFactionInfo_USRangers", "US-Rangers (Zweiter Weltkrieg)"], ["BP_OOFactionInfo_Germany", "Fallschirmjäger (Zweiter Weltkrieg)"], ["BP_OOFactionInfo_Wehrmact", "Wehrmacht (Zweiter Weltkrieg)"], ["BP_RSFactionInfo_USArmy", "USA (Vietnam)"], ["BP_RSFactionInfo_NVA", "NVA (Vietnam)"]], "custom": true, "in": "cmd", "arg": "?OpforFaction="},
+    {"key": "BluforNumTickets", "label": "Tickets BLUFOR", "group": "Spielregeln", "type": "int", "min": 0, "in": "cmd", "arg": "?BluforNumTickets="},
+    {"key": "OpforNumTickets", "label": "Tickets OPFOR", "group": "Spielregeln", "type": "int", "min": 0, "in": "cmd", "arg": "?OpforNumTickets="},
+    {"key": "MinPlayers", "label": "Spieler bis zum Start", "group": "Spielregeln", "type": "int", "min": 0, "default": "0", "in": "cmd", "arg": "?MinPlayers="},
+    {"key": "AutoAssignHuman", "label": "Alle Menschen in ein Team", "group": "Spielregeln", "type": "select", "options": [["255", "Aus"], ["0", "OPFOR"], ["1", "BLUFOR"]], "in": "cmd", "arg": "?AutoAssignHuman="},
+    {"key": "bBalanceTeams", "label": "Teams ausgleichen", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "/Script/DonkehFramework.DFBaseGameMode"},
+    {"key": "RoundTimeLimit", "label": "Zeitlimit je Runde (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "/Script/DonkehFramework.DFBaseGameMode"},
+    {"key": "RoundScoreLimit", "label": "Punktelimit je Runde", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "/Script/DonkehFramework.DFBaseGameMode"},
+    {"key": "TimeBetweenMatches", "label": "Pause zwischen Runden (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": "10", "in": "main", "section": "/Script/DonkehFramework.DFBaseGameMode"},
+    {"key": "WarmupTime", "label": "Aufwärmzeit (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": "0", "in": "main", "section": "/Script/DonkehFramework.DFBaseGameMode"},
+    {"key": "BluforNumBots", "label": "Bots BLUFOR", "group": "Bots", "type": "int", "min": 0, "default": "0", "in": "cmd", "arg": "?BluforNumBots="},
+    {"key": "OpforNumBots", "label": "Bots OPFOR", "group": "Bots", "type": "int", "min": 0, "default": "0", "in": "cmd", "arg": "?OpforNumBots="},
+    {"key": "bBotAutofill", "label": "Mit Bots auffüllen", "group": "Bots", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "/Script/DonkehFramework.DFBaseGameMode"}
+  ],
+  "query": {"port": "arg:-QueryPort="},
+  "ports": "27005",
+  "lists": [
+    {"key": "admins", "label": "Admins", "file": "HarshDoorstop/Saved/Config/LinuxServer/Admins.cfg", "id": "steamid64"},
+    {"key": "bans", "label": "Gebannte", "file": "HarshDoorstop/Saved/Config/LinuxServer/Bans.cfg", "id": "steamid64"},
+    {"key": "whitelist", "label": "Whitelist", "file": "HarshDoorstop/Saved/Config/LinuxServer/Whitelist.cfg", "id": "steamid64"}
+  ]
+}

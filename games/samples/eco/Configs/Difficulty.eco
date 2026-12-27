@@ -1,0 +1,19 @@
+{
+  "GameSettings": {
+    "HasMeteor": true,
+    "AdvancedGameSettings": {
+      "MeteorImpactInDays": 30.0,
+      "SkillCostMultiplier": 1.0,
+      "CraftResourceMultiplier": 1.0,
+      "CraftTimeMultiplier": 1.0,
+      "StackSizeMultiplier": 1.0,
+      "WeightMultiplier": 1.0,
+      "FuelEfficiencyMultiplier": 1.0,
+      "GrowthRateMultiplier": 1.0,
+      "ShelfLifeMultiplier": 1.0,
+      "ConnectionRangeMultiplier": 1.0
+    },
+    "AnimalBehavior": "AttackNormally",
+    "ExhaustionEnabled": true
+  }
+}

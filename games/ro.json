@@ -1,0 +1,35 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "system/RedOrchestra.ini", "format": "ini", "create_from": "system/default.ini"}
+  },
+  "settings": [
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "Engine.GameReplicationInfo"},
+    {"key": "MessageOfTheDay", "label": "Begrüßung", "group": "Allgemein", "type": "text", "in": "main", "section": "Engine.GameReplicationInfo"},
+    {"key": "GamePassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "Engine.AccessControl"},
+    {"key": "AdminPassword", "label": "Admin-Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "Engine.AccessControl"},
+    {"key": "AdminName", "label": "Name des Admins", "group": "Allgemein", "type": "text", "in": "main", "section": "Engine.GameReplicationInfo"},
+    {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "in": "main", "section": "Engine.GameInfo"},
+    {"key": "MaxSpectators", "label": "Zuschauer", "group": "Allgemein", "type": "int", "min": 0, "in": "main", "section": "Engine.GameInfo"},
+    {"key": "map", "label": "Karte", "group": "Allgemein", "type": "select", "options": [["RO-Arad.rom", "Arad"], ["RO-BaksanValley.rom", "Baksan Valley"], ["RO-Barashka.rom", "Barashka"], ["RO-Basovka.rom", "Basovka"], ["RO-Berezina.rom", "Berezina"], ["RO-BlackDayJuly.rom", "Black Day July"], ["RO-Bondarevo.rom", "Bondarevo"], ["RO-Danzig.rom", "Danzig"], ["RO-FallenHeroes.rom", "Fallen Heroes"], ["RO-HedgeHog.rom", "Hedge Hog"], ["RO-Kaukasus.rom", "Kaukasus"], ["RO-KonigsPlatz.rom", "Konigs Platz"], ["RO-KrasnyiOktyabr.rom", "Krasnyi Oktyabr"], ["RO-KrivoiRog.rom", "Krivoi Rog"], ["RO-Kryukovo.rom", "Kryukovo"], ["RO-KurlandKessel.rom", "Kurland Kessel"], ["RO-Leningrad.rom", "Leningrad"], ["RO-Mannikkala.rom", "Mannikkala"], ["RO-Odessa.rom", "Odessa"], ["RO-Ogledow.rom", "Ogledow"], ["RO-Rakowice.rom", "Rakowice"], ["RO-SmolenskStalemate.rom", "Smolensk Stalemate"], ["RO-StalingradKessel.rom", "Stalingrad Kessel"]], "custom": true, "in": "cmd", "arg": "@2"},
+    {"key": "VACSecured", "label": "VAC-Schutz", "group": "Allgemein", "type": "bool", "in": "cmd", "arg": "?VACSecured="},
+    {"key": "RoundLimit", "label": "Runden", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "ROEngine.ROTeamGame"},
+    {"key": "WinLimit", "label": "Siege bis zum Ende", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "ROEngine.ROTeamGame"},
+    {"key": "TimeLimit", "label": "Zeitlimit (Minuten)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "ROEngine.ROTeamGame"},
+    {"key": "PreStartTime", "label": "Vorbereitung (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "ROEngine.ROTeamGame"},
+    {"key": "FriendlyFireScale", "label": "Schaden an eigenen Leuten", "group": "Spielregeln", "type": "float", "min": 0, "max": 1, "default": "1.000000", "in": "main", "section": "ROEngine.ROTeamGame"},
+    {"key": "FFKillLimit", "label": "Teamkills bis zur Strafe", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "ROEngine.ROTeamGame"},
+    {"key": "bAllowNonTeamChat", "label": "Chat mit Gegnern", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "ROEngine.ROTeamGame"},
+    {"key": "bBalanceTeams", "label": "Teams ausgleichen", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "UnrealGame.TeamGame"},
+    {"key": "bMapVote", "label": "Abstimmung über die Karte", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "xVoting.xVotingHandler"},
+    {"key": "bKickVote", "label": "Abstimmung über Rauswurf", "group": "Spielregeln", "type": "bool", "true": "True", "false": "False", "in": "main", "section": "xVoting.xVotingHandler"},
+    {"key": "KickPercent", "label": "Nötige Stimmen (Prozent)", "group": "Spielregeln", "type": "int", "min": 1, "max": 100, "in": "main", "section": "xVoting.xVotingHandler"},
+    {"key": "Port", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "section": "URL", "port": true},
+    {"key": "WebAdmin", "label": "Web-Verwaltung", "group": "Netzwerk", "type": "bool", "true": "True", "false": "False", "in": "main", "name": "bEnabled", "section": "UWeb.WebServer"},
+    {"key": "ListenPort", "label": "Port der Web-Verwaltung", "group": "Netzwerk", "type": "int", "min": 1, "max": 65535, "in": "main", "section": "UWeb.WebServer"}
+  ],
+  "prepare": "sed -i '/^OldQueryPortNumber=/d' system/RedOrchestra.ini 2>/dev/null",
+  "query": {"port": "+1", "kind": "unreal2"},
+  "ports": "+1"
+}

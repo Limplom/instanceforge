@@ -1,0 +1,22 @@
+{
+  "checked": "real",
+  "sources": ["https://core-keeper.fandom.com/wiki/Dedicated_Server"],
+  "settings": [
+    {"key": "worldname", "label": "Servername", "hint": "Zugleich der Name der Welt", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-worldname"},
+    {"key": "password", "label": "Passwort", "hint": "Höchstens 28 Zeichen. Ohne Eingabe wählt der Server eins, es steht in der Konsole", "group": "Allgemein", "type": "password", "in": "cmd", "arg": "-password"},
+    {"key": "maxplayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": 8, "in": "cmd", "arg": "-maxplayers"},
+    {"key": "gameid", "label": "Spiel-ID", "hint": "15 bis 28 Buchstaben und Ziffern, ohne Y, y, x, 0 und O. Damit tritt man über Steam bei", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-gameid"},
+    {"key": "allowonlyplatform", "label": "Nur Spieler von", "group": "Allgemein", "type": "select", "options": [["Steam", "Steam"], ["Epic", "Epic"], ["Microsoft", "Microsoft"], ["GOG", "GOG"]], "in": "cmd", "arg": "-allowonlyplatform"},
+    {"key": "worldmode", "label": "Modus", "hint": "Kreativ lässt sich nachträglich nicht umstellen", "group": "Spielregeln", "type": "select", "options": [["Normal", "Normal"], ["Hard", "Schwer"], ["Casual", "Gemütlich"], ["Creative", "Kreativ"]], "default": "Normal", "in": "cmd", "arg": "-worldmode"},
+    {"key": "guestmode", "label": "Gäste dürfen nichts verändern", "hint": "Nur Admins können dann bauen", "group": "Spielregeln", "type": "bool", "true": "true", "false": "false", "default": "false", "in": "cmd", "arg": "-guestmode"},
+    {"key": "season", "label": "Jahreszeit", "hint": "Ohne Auswahl nach dem Datum", "group": "Spielregeln", "type": "select", "options": [["None", "Keine"], ["Easter", "Ostern"], ["Halloween", "Halloween"], ["Christmas", "Weihnachten"], ["Valentine", "Valentinstag"], ["Anniversary", "Jubiläum"], ["CherryBlossom", "Kirschblüte"], ["LunarNewYear", "Mondneujahr"]], "in": "cmd", "arg": "-season"},
+    {"key": "world", "label": "Speicherplatz", "hint": "Jede Nummer ist eine eigene Welt", "group": "Welt", "type": "int", "min": 0, "max": 29, "default": 0, "in": "cmd", "arg": "-world"},
+    {"key": "worldseed", "label": "Seed", "hint": "Gilt nur für neue Welten", "group": "Welt", "type": "text", "in": "cmd", "arg": "-worldseed"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1",
+  "saves": "daten",
+  "notes": [
+    "Admins und Gebannte stehen in daten/Admins.json und daten/PlayerBans.json."
+  ]
+}

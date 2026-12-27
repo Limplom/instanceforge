@@ -1,0 +1,18 @@
+{
+  "checked": "real",
+  "sources": ["https://runescapedragonwilds.help.jagex.com", "https://github.com/GameServerManagers/LinuxGSM", "https://github.com/CubeCoders/AMPTemplates"],
+  "files": {
+    "main": {"path": "RSDragonwilds/Saved/Config/LinuxServer/DedicatedServer.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "OwnerId", "label": "Besitzer", "hint": "Deine Spieler-ID aus dem Spiel", "group": "Allgemein", "type": "text", "in": "main", "section": "/Script/Dominion.DedicatedServerSettings"},
+    {"key": "ServerName", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "/Script/Dominion.DedicatedServerSettings"},
+    {"key": "DefaultWorldName", "label": "Name der Welt", "group": "Allgemein", "type": "text", "in": "main", "section": "/Script/Dominion.DedicatedServerSettings"},
+    {"key": "WorldPassword", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "/Script/Dominion.DedicatedServerSettings"},
+    {"key": "bAllowSendingCrashDumps", "label": "Absturzberichte senden", "group": "Allgemein", "type": "bool", "in": "main", "section": "/Script/Dominion.DedicatedServerSettings"}
+  ],
+  "saves": "RSDragonwilds/Saved",
+  "notes": [
+    "Trage zuerst deine Spieler-ID bei „Besitzer“ ein. Sie steht im Spiel in den Einstellungen."
+  ]
+}

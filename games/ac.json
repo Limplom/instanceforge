@@ -1,0 +1,53 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/JustaPenguin/assetto-server-manager/blob/master/config_ini.go", "https://github.com/compujuckel/AssettoServer"],
+  "windows_package": true,
+  "files": {
+    "main": {"path": "cfg/server_cfg.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "UDP_PORT", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "section": "SERVER", "port": true},
+    {"key": "TCP_PORT", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "section": "SERVER", "port": true},
+    {"key": "HTTP_PORT", "label": "Weiterer Port", "group": "Netzwerk", "type": "int", "in": "main", "section": "SERVER", "port": "+1"},
+    {"key": "NAME", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "SERVER"},
+    {"key": "PASSWORD", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main", "section": "SERVER"},
+    {"key": "ADMIN_PASSWORD", "label": "Admin-Passwort", "hint": "Unbedingt setzen: Ist es leer, kann jeder Admin werden", "group": "Allgemein", "type": "password", "in": "main", "section": "SERVER"},
+    {"key": "MAX_CLIENTS", "label": "Spielerzahl", "hint": "Höchstens so viele, wie die Strecke Boxen hat", "group": "Allgemein", "type": "int", "min": 1, "in": "main", "section": "SERVER"},
+    {"key": "REGISTER_TO_LOBBY", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "SERVER"},
+    {"key": "TRACK", "label": "Strecke", "hint": "Name des Ordners der Strecke", "group": "Allgemein", "type": "select", "options": [["magione", "Magione"], ["imola", "Imola"], ["monza", "Monza"], ["mugello", "Mugello"], ["spa", "Spa-Francorchamps"], ["drift", "Drift"], ["trento-bondone", "Trento–Bondone"], ["ks_silverstone", "Silverstone"], ["ks_silverstone1967", "Silverstone 1967"], ["ks_nurburgring", "Nürburgring"], ["ks_nordschleife", "Nordschleife"], ["ks_monza66", "Monza 1966"], ["ks_barcelona", "Barcelona"], ["ks_brands_hatch", "Brands Hatch"], ["ks_black_cat_county", "Black Cat County"], ["ks_highlands", "Highlands"], ["ks_laguna_seca", "Laguna Seca"], ["ks_red_bull_ring", "Red Bull Ring"], ["ks_vallelunga", "Vallelunga"], ["ks_zandvoort", "Zandvoort"], ["ks_drag", "Drag"]], "custom": true, "in": "main", "section": "SERVER"},
+    {"key": "CONFIG_TRACK", "label": "Streckenvariante", "hint": "Name des Unterordners, zum Beispiel gp. Leer, wenn es nur eine gibt", "group": "Allgemein", "type": "text", "in": "main", "section": "SERVER"},
+    {"key": "CARS", "label": "Erlaubte Autos", "hint": "Ordnernamen mit Semikolon getrennt. Jedes Auto muss auch in cfg/entry_list.ini stehen", "group": "Allgemein", "type": "text", "in": "main", "section": "SERVER"},
+    {"key": "PICKUP_MODE_ENABLED", "label": "Freie Autowahl beim Beitritt", "group": "Allgemein", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "SERVER"},
+    {"key": "LOCKED_ENTRY_LIST", "label": "Nur eingetragene Fahrer", "hint": "Es zählt cfg/entry_list.ini", "group": "Allgemein", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main", "section": "SERVER"},
+    {"key": "LOOP_MODE", "label": "Nach dem Rennen von vorn beginnen", "group": "Ablauf", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "SERVER"},
+    {"key": "PRACTICE.TIME", "label": "Training (Minuten)", "group": "Ablauf", "type": "int", "min": 0, "in": "main", "section": "PRACTICE", "name": "TIME"},
+    {"key": "QUALIFY.TIME", "label": "Qualifikation (Minuten)", "group": "Ablauf", "type": "int", "min": 0, "in": "main", "section": "QUALIFY", "name": "TIME"},
+    {"key": "RACE.LAPS", "label": "Rennen (Runden)", "group": "Ablauf", "type": "int", "min": 0, "in": "main", "section": "RACE", "name": "LAPS"},
+    {"key": "RACE.WAIT_TIME", "label": "Wartezeit vor dem Rennen (Sekunden)", "group": "Ablauf", "type": "int", "min": 0, "in": "main", "section": "RACE", "name": "WAIT_TIME"},
+    {"key": "RACE.IS_OPEN", "label": "Beitritt zum Rennen", "group": "Ablauf", "type": "select", "options": [["0", "Gesperrt"], ["1", "Immer"], ["2", "Bis 20 Sekunden vor dem Start"]], "in": "main", "section": "RACE", "name": "IS_OPEN"},
+    {"key": "RACE_OVER_TIME", "label": "Zeit bis zum Ziel nach dem Sieger (Sekunden)", "group": "Ablauf", "type": "int", "min": 0, "in": "main", "section": "SERVER"},
+    {"key": "ABS_ALLOWED", "label": "ABS", "group": "Fahrhilfen", "type": "select", "options": [["0", "Verboten"], ["1", "Nur wenn das Auto es hat"], ["2", "Immer erlaubt"]], "in": "main", "section": "SERVER"},
+    {"key": "TC_ALLOWED", "label": "Traktionskontrolle", "group": "Fahrhilfen", "type": "select", "options": [["0", "Verboten"], ["1", "Nur wenn das Auto es hat"], ["2", "Immer erlaubt"]], "in": "main", "section": "SERVER"},
+    {"key": "STABILITY_ALLOWED", "label": "Stabilitätshilfe", "group": "Fahrhilfen", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "SERVER"},
+    {"key": "AUTOCLUTCH_ALLOWED", "label": "Automatische Kupplung", "group": "Fahrhilfen", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "SERVER"},
+    {"key": "TYRE_BLANKETS_ALLOWED", "label": "Vorgewärmte Reifen", "group": "Fahrhilfen", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "SERVER"},
+    {"key": "FORCE_VIRTUAL_MIRROR", "label": "Virtueller Rückspiegel für alle", "group": "Fahrhilfen", "type": "bool", "true": "1", "false": "0", "in": "main", "section": "SERVER"},
+    {"key": "DAMAGE_MULTIPLIER", "label": "Schaden (Prozent)", "group": "Spielregeln", "type": "int", "min": 0, "max": 100, "in": "main", "section": "SERVER"},
+    {"key": "FUEL_RATE", "label": "Verbrauch (Prozent)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "SERVER"},
+    {"key": "TYRE_WEAR_RATE", "label": "Reifenverschleiß (Prozent)", "group": "Spielregeln", "type": "int", "min": 0, "in": "main", "section": "SERVER"},
+    {"key": "ALLOWED_TYRES_OUT", "label": "Erlaubte Reifen neben der Strecke", "hint": "-1 schaltet die Prüfung ab", "group": "Spielregeln", "type": "int", "min": -1, "max": 4, "in": "main", "section": "SERVER"},
+    {"key": "START_RULE", "label": "Strafe bei Frühstart", "group": "Spielregeln", "type": "select", "options": [["0", "Auto bis zum Start gesperrt"], ["1", "Zurück an die Box"], ["2", "Durchfahrtsstrafe"]], "in": "main", "section": "SERVER"},
+    {"key": "KICK_QUORUM", "label": "Zustimmung für Rauswurf (Prozent)", "group": "Spielregeln", "type": "int", "min": 0, "max": 100, "in": "main", "section": "SERVER"},
+    {"key": "SUN_ANGLE", "label": "Sonnenstand", "hint": "-80 ist 8 Uhr, 0 ist 13 Uhr, 80 ist 18 Uhr", "group": "Welt", "type": "int", "min": -80, "max": 80, "in": "main", "section": "SERVER"},
+    {"key": "WEATHER_0.GRAPHICS", "label": "Wetter", "group": "Welt", "type": "select", "options": [["3_clear", "Klar"], ["4_mid_clear", "Fast klar"], ["5_light_clouds", "Leicht bewölkt"], ["6_mid_clouds", "Bewölkt"], ["7_heavy_clouds", "Stark bewölkt"], ["2_light_fog", "Leichter Nebel"], ["1_heavy_fog", "Dichter Nebel"]], "custom": true, "in": "main", "section": "WEATHER_0", "name": "GRAPHICS"},
+    {"key": "WEATHER_0.BASE_TEMPERATURE_AMBIENT", "label": "Lufttemperatur (°C)", "group": "Welt", "type": "int", "min": 0, "max": 36, "in": "main", "section": "WEATHER_0", "name": "BASE_TEMPERATURE_AMBIENT"},
+    {"key": "DYNAMIC_TRACK.SESSION_START", "label": "Haftung der Strecke beim Start (Prozent)", "group": "Welt", "type": "int", "min": 0, "max": 100, "in": "main", "section": "DYNAMIC_TRACK", "name": "SESSION_START"},
+    {"key": "CLIENT_SEND_INTERVAL_HZ", "label": "Abgleich je Sekunde", "group": "Leistung", "type": "int", "min": 1, "in": "main", "section": "SERVER"}
+  ],
+  "query": {"port": "+1", "kind": "assetto"},
+  "ports": "+1",
+  "notes": [
+    "In cfg/entry_list.ini braucht jeder Startplatz ein Auto aus der Liste der erlaubten Autos.",
+    "Eigene Strecken und Autos müssen im Ordner content des Servers liegen."
+  ]
+}

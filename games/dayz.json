@@ -1,0 +1,50 @@
+{
+  "checked": "real",
+  "sources": ["https://community.bistudio.com/wiki/DayZ:Server_Configuration", "https://stardz-team.github.io/DayZ-Modding-Wiki/en/09-server-admin/03-server-cfg", "https://github.com/GameServerManagers/Game-Server-Configs/blob/main/dayz/server.cfg", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "serverDZ.cfg", "format": "bohemia", "create": "// Vom Panel angelegt\nhostname = \"DayZ Server\";\npassword = \"\";\npasswordAdmin = \"\";\nenableWhitelist = 0;\nmaxPlayers = 60;\nverifySignatures = 2;\nforceSameBuild = 1;\ndisableVoN = 0;\nvonCodecQuality = 20;\ndisable3rdPerson = 0;\ndisableCrosshair = 0;\ndisablePersonalLight = 1;\nlightingConfig = 0;\nserverTime = \"SystemTime\";\nserverTimeAcceleration = 1;\nserverNightTimeAcceleration = 1;\nserverTimePersistent = 0;\nguaranteedUpdates = 1;\nloginQueueConcurrentPlayers = 5;\nloginQueueMaxPlayers = 500;\ninstanceId = 1;\nstorageAutoFix = 1;\n\nclass Missions\n{\n    class DayZ\n    {\n        template = \"dayzOffline.chernarusplus\";\n    };\n};\n"}
+  },
+  "settings": [
+    {"key": "steamQueryPort", "label": "Abfrageport", "group": "Netzwerk", "type": "int", "port": "+3", "in": "main"},
+    {"key": "hostname", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "description", "label": "Beschreibung in der Serverliste", "group": "Allgemein", "type": "text", "default": "", "in": "main"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "passwordAdmin", "label": "Admin-Passwort", "hint": "Im Spiel mit #login anmelden", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "maxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": 60, "in": "main"},
+    {"key": "map", "label": "Karte", "hint": "Name eines Ordners in mpmissions", "group": "Allgemein", "type": "select", "options": [["dayzOffline.chernarusplus", "Chernarus"], ["dayzOffline.enoch", "Livonia"], ["dayzOffline.sakhal", "Sakhal"], ["dayzOffline.nasdara", "Nasdara"]], "custom": true, "in": "main", "name": "Missions.DayZ.template"},
+    {"key": "enableWhitelist", "label": "Whitelist", "hint": "Nur Spieler aus whitelist.txt dürfen beitreten", "group": "Allgemein", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "disable3rdPerson", "label": "Nur Ich-Ansicht", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "disableCrosshair", "label": "Fadenkreuz abschalten", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "disableVoN", "label": "Sprachchat abschalten", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "respawnTime", "label": "Wartezeit bis zum Wiedereinstieg (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "default": 5, "in": "main"},
+    {"key": "disableBaseDamage", "label": "Zäune und Wachtürme unzerstörbar", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "disableContainerDamage", "label": "Zelte und Fässer unzerstörbar", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "serverTime", "label": "Uhrzeit beim Start", "hint": "SystemTime für die echte Uhrzeit, sonst Jahr/Monat/Tag/Stunde/Minute, zum Beispiel 2026/6/15/8/30", "group": "Welt", "type": "text", "default": "SystemTime", "in": "main"},
+    {"key": "serverTimePersistent", "label": "Uhrzeit über Neustarts behalten", "group": "Welt", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "serverTimeAcceleration", "label": "Tempo der Zeit", "hint": "24 heißt: ein Tag dauert eine Stunde", "group": "Welt", "type": "float", "min": 0.1, "max": 64, "default": 1, "in": "main"},
+    {"key": "serverNightTimeAcceleration", "label": "Zusätzliches Tempo der Nacht", "hint": "Wird mit dem Tempo der Zeit malgenommen", "group": "Welt", "type": "float", "min": 0.1, "max": 64, "default": 1, "in": "main"},
+    {"key": "lightingConfig", "label": "Helligkeit der Nacht", "group": "Welt", "type": "select", "options": [["0", "Hell"], ["1", "Dunkel"], ["2", "Für Sakhal"]], "default": "0", "in": "main"},
+    {"key": "disablePersonalLight", "label": "Schwaches Licht um Spieler bei Nacht abschalten", "group": "Welt", "type": "bool", "true": "1", "false": "0", "in": "main"},
+    {"key": "storageAutoFix", "label": "Beschädigte Spielstände ersetzen", "hint": "Ersetzt sie durch leere", "group": "Welt", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "instanceId", "label": "Nummer des Spielstands", "hint": "Jede Nummer hat einen eigenen Spielstand (storage_1)", "group": "Welt", "type": "int", "min": 1, "default": 1, "in": "main"},
+    {"key": "loginQueueConcurrentPlayers", "label": "Gleichzeitig einloggende Spieler", "group": "Leistung", "type": "int", "min": 1, "default": 5, "in": "main"},
+    {"key": "loginQueueMaxPlayers", "label": "Länge der Warteschlange", "group": "Leistung", "type": "int", "min": 1, "default": 500, "in": "main"},
+    {"key": "vonCodecQuality", "label": "Qualität des Sprachchats", "group": "Netzwerk", "type": "int", "min": 0, "max": 30, "default": 20, "in": "main"},
+    {"key": "mod", "label": "Mods", "hint": "Ordner mit Semikolon getrennt, zum Beispiel @CF;@Trader", "group": "Allgemein", "type": "text", "max": 8000, "in": "cmd", "arg": "-mod="},
+    {"key": "servermod", "label": "Mods nur auf dem Server", "hint": "Müssen die Spieler nicht haben", "group": "Allgemein", "type": "text", "max": 8000, "in": "cmd", "arg": "-servermod="},
+    {"key": "profiles", "label": "Ordner für Protokolle und Mod-Einstellungen", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "-profiles="},
+    {"key": "limitFPS", "label": "Berechnungen je Sekunde höchstens", "group": "Leistung", "type": "int", "min": 1, "in": "cmd", "arg": "-limitFPS="},
+    {"key": "adminlog", "label": "Admin-Protokoll", "group": "Protokolle", "type": "bool", "in": "cmd", "arg": "-adminlog"},
+    {"key": "dologs", "label": "Ausführliches Protokoll", "group": "Protokolle", "type": "bool", "in": "cmd", "arg": "-dologs"},
+    {"key": "freezeCheck", "label": "Server beenden, wenn er hängt", "group": "Leistung", "type": "bool", "in": "cmd", "arg": "-freezeCheck"}
+  ],
+  "query": {"port": "+3"},
+  "ports": "+2, +3, +4",
+  "prepare": "M=$(sed -n 's/^[^/]*template *= *\"\\([^\"]*\\)\".*/\\1/p' serverDZ.cfg 2>/dev/null | head -n 1); M=${M:-dayzOffline.chernarusplus}; case \"$M\" in dayzOffline.*) if [ ! -f \"mpmissions/$M/init.c\" ]; then echo \"[Panel] Lade die Karte $M von Bohemia, das kann beim ersten Start einige Minuten dauern ...\"; R=BohemiaInteractive/DayZ-Central-Economy; export R; mkdir -p .missionen mpmissions; curl -fsSL --retry 3 \"https://api.github.com/repos/$R/git/trees/master?recursive=1\" | grep -o \"\\\"path\\\": \\\"$M/[^\\\"]*\\.[a-zA-Z]*\\\"\" | cut -d '\"' -f 4 > .missionen/liste; if [ -s .missionen/liste ] && xargs -P 8 -I F sh -c '[ -f \".missionen/$1\" ] || { mkdir -p \".missionen/${1%/*}\" && curl -fsS --compressed --retry 5 --speed-time 60 --speed-limit 100 -o \".missionen/$1.teil\" \"https://raw.githubusercontent.com/$R/master/$1\" && mv \".missionen/$1.teil\" \".missionen/$1\"; }' _ F < .missionen/liste && [ -f \".missionen/$M/init.c\" ]; then mkdir -p \"mpmissions/$M\" && cp -r \".missionen/$M/.\" \"mpmissions/$M/\" && rm -rf .missionen; echo '[Panel] Karte ist da'; else echo '[Panel] Die Karte konnte nicht ganz geladen werden. Ohne sie kann niemand beitreten. Beim nächsten Start geht es weiter'; fi; fi;; esac",
+  "saves": "mpmissions",
+  "notes": [
+    "Die Einstellungen gelten nur, solange -config=serverDZ.cfg im Startbefehl steht.",
+    "Livonia und Sakhal: Die Spieler brauchen den passenden Zusatzinhalt."
+  ],
+  "mods": {"source": "workshop", "app": 221100, "layout": "dayz"}
+}

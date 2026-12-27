@@ -1,0 +1,34 @@
+{
+  "checked": "docs",
+  "sources": ["https://github.com/teeworlds/teeworlds/blob/master/src/engine/shared/config_variables.h", "https://github.com/teeworlds/teeworlds/blob/master/src/game/variables.h", "https://github.com/GameServerManagers/Game-Server-Configs"],
+  "files": {
+    "main": {"path": "tw/autoexec.cfg", "format": "cfg", "create": "// Einstellungen des Panels\n"}
+  },
+  "settings": [
+    {"key": "sv_port", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "port": true},
+    {"key": "sv_name", "label": "Servername", "group": "Allgemein", "type": "text", "default": "unnamed server", "in": "main"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "sv_max_clients", "label": "Verbindungen höchstens", "hint": "Spieler und Zuschauer zusammen", "group": "Allgemein", "type": "int", "min": 1, "max": 64, "default": 8, "in": "main"},
+    {"key": "sv_player_slots", "label": "Spielerplätze", "group": "Allgemein", "type": "int", "min": 0, "max": 16, "default": 8, "in": "main"},
+    {"key": "sv_motd", "label": "Begrüßungstext", "group": "Allgemein", "type": "text", "default": "", "in": "main"},
+    {"key": "sv_rcon_password", "label": "Admin-Passwort", "hint": "Für die Verwaltung im Spiel (F2)", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "sv_register", "label": "In der Serverliste zeigen", "group": "Allgemein", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "sv_gametype", "label": "Spielmodus", "group": "Spielregeln", "type": "select", "options": [["dm", "Deathmatch"], ["tdm", "Team-Deathmatch"], ["ctf", "Capture the Flag"], ["lms", "Last Man Standing"], ["lts", "Last Team Standing"]], "custom": true, "default": "dm", "in": "main"},
+    {"key": "sv_map", "label": "Karte", "group": "Spielregeln", "type": "select", "options": [["dm1", "dm1"], ["dm2", "dm2"], ["dm3", "dm3"], ["dm6", "dm6"], ["dm7", "dm7"], ["dm8", "dm8"], ["dm9", "dm9"], ["ctf1", "ctf1"], ["ctf2", "ctf2"], ["ctf3", "ctf3"], ["ctf4", "ctf4"], ["ctf5", "ctf5"], ["ctf6", "ctf6"], ["ctf7", "ctf7"], ["ctf8", "ctf8"], ["lms1", "lms1"]], "custom": true, "default": "dm1", "in": "main"},
+    {"key": "sv_maprotation", "label": "Kartenfolge", "hint": "Mit Leerzeichen getrennt", "group": "Spielregeln", "type": "text", "default": "", "in": "main"},
+    {"key": "sv_matches_per_map", "label": "Spiele je Karte", "group": "Spielregeln", "type": "int", "min": 1, "max": 100, "default": 1, "in": "main"},
+    {"key": "sv_scorelimit", "label": "Punktelimit", "hint": "0 schaltet es ab", "group": "Spielregeln", "type": "int", "min": 0, "max": 1000, "default": 20, "in": "main"},
+    {"key": "sv_timelimit", "label": "Zeitlimit (Minuten)", "hint": "0 schaltet es ab", "group": "Spielregeln", "type": "int", "min": 0, "max": 1000, "default": 0, "in": "main"},
+    {"key": "sv_warmup", "label": "Aufwärmzeit (Sekunden)", "hint": "-1 wartet, bis alle bereit sind", "group": "Spielregeln", "type": "int", "min": -1, "max": 1000, "default": 0, "in": "main"},
+    {"key": "sv_teamdamage", "label": "Beschuss von Mitspielern", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "0", "in": "main"},
+    {"key": "sv_powerups", "label": "Extras wie das Ninja-Schwert", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "sv_respawn_delay_tdm", "label": "Wiedereinstieg im Team-Deathmatch (Sekunden)", "group": "Spielregeln", "type": "int", "min": 0, "max": 10, "default": 3, "in": "main"},
+    {"key": "sv_teambalance_time", "label": "Teams ausgleichen nach (Minuten)", "group": "Spielregeln", "type": "int", "min": 0, "max": 1000, "default": 1, "in": "main"},
+    {"key": "sv_tournament_mode", "label": "Turniermodus", "group": "Spielregeln", "type": "select", "options": [["0", "Aus"], ["1", "Neue Spieler sind Zuschauer"], ["2", "Zusätzlich sehen Spieler den Zuschauerchat nicht"]], "default": "0", "in": "main"},
+    {"key": "sv_vote_kick", "label": "Rauswurf per Abstimmung", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "sv_vote_kick_bantime", "label": "Sperre nach Rauswurf (Minuten)", "group": "Spielregeln", "type": "int", "min": 0, "max": 1440, "default": 5, "in": "main"},
+    {"key": "sv_inactivekick_time", "label": "Untätige behandeln nach (Minuten)", "group": "Spielregeln", "type": "int", "min": 0, "max": 1000, "default": 3, "in": "main"},
+    {"key": "sv_spamprotection", "label": "Schutz vor Chat-Spam", "group": "Netzwerk", "type": "bool", "true": "1", "false": "0", "default": "1", "in": "main"},
+    {"key": "sv_max_clients_per_ip", "label": "Verbindungen je Anschluss", "group": "Netzwerk", "type": "int", "min": 1, "max": 64, "default": 4, "in": "main"}
+  ]
+}

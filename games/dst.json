@@ -1,0 +1,44 @@
+{
+  "checked": "real",
+  "sources": ["https://dontstarve.wiki.gg/wiki/Guides/Don%E2%80%99t_Starve_Together_Dedicated_Servers", "https://github.com/GameServerManagers/Game-Server-Configs/tree/main/dst"],
+  "files": {
+    "main": {"path": ".klei/DoNotStarveTogether/Cluster_1/cluster.ini", "format": "ini", "create": "[GAMEPLAY]\ngame_mode = survival\nmax_players = 16\n\n[NETWORK]\ncluster_name = InstanceForge\n"},
+    "master": {"path": ".klei/DoNotStarveTogether/Cluster_1/Master/server.ini", "format": "ini", "create": "[NETWORK]\nserver_port = 10999\n\n[SHARD]\nis_master = true\n\n[STEAM]\nmaster_server_port = 27016\nauthentication_port = 8766\n"}
+  },
+  "settings": [
+    {"key": "cluster_name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "NETWORK"},
+    {"key": "cluster_password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "NETWORK"},
+    {"key": "cluster_description", "label": "Beschreibung", "group": "Allgemein", "type": "text", "in": "main", "section": "NETWORK"},
+    {"key": "max_players", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "max": 64, "default": 16, "in": "main", "section": "GAMEPLAY"},
+    {"key": "game_mode", "label": "Spielmodus", "group": "Spielregeln", "type": "select", "options": [["survival", "Überleben"], ["endless", "Endlos"], ["wilderness", "Wildnis"]], "default": "survival", "in": "main", "section": "GAMEPLAY"},
+    {"key": "pvp", "label": "Kampf unter Spielern", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "section": "GAMEPLAY"},
+    {"key": "pause_when_empty", "label": "Anhalten, wenn niemand da ist", "group": "Spielregeln", "type": "bool", "default": "false", "in": "main", "section": "GAMEPLAY"},
+    {"key": "vote_enabled", "label": "Abstimmungen", "group": "Spielregeln", "type": "bool", "default": "true", "in": "main", "section": "GAMEPLAY"},
+    {"key": "max_snapshots", "label": "Stände zum Zurückspulen", "group": "Welt", "type": "int", "min": 1, "default": 6, "in": "main", "section": "MISC"},
+    {"key": "tick_rate", "label": "Aktualisierungen je Sekunde", "group": "Leistung", "type": "int", "min": 15, "max": 60, "default": 15, "in": "main", "section": "NETWORK"},
+    {"key": "whitelist_slots", "label": "Plätze für die Whitelist", "group": "Netzwerk", "type": "int", "min": 0, "default": 0, "in": "main", "section": "NETWORK"},
+    {"key": "offline_cluster", "label": "Ohne Klei-Anmeldung", "hint": "Braucht keinen Token, steht aber nicht in der Serverliste", "group": "Netzwerk", "type": "bool", "default": "false", "in": "main", "section": "NETWORK"},
+    {"key": "lan_only_cluster", "label": "Nur im Heimnetz", "group": "Netzwerk", "type": "bool", "default": "false", "in": "main", "section": "NETWORK"},
+    {"key": "steam_group_id", "label": "Steam-Gruppe (ID)", "group": "Netzwerk", "type": "text", "default": "0", "in": "main", "section": "STEAM"},
+    {"key": "steam_group_only", "label": "Nur Mitglieder der Steam-Gruppe", "group": "Netzwerk", "type": "bool", "default": "false", "in": "main", "section": "STEAM"},
+    {"key": "server_port", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "master", "section": "NETWORK"}
+  ],
+  "query": {"port": "27016"},
+  "ports": "27016",
+  "saves": ".klei",
+  "stop": "c_shutdown(true)",
+  "commands": [
+    {"label": "Welt speichern", "cmd": "c_save()"},
+    {"label": "Nachricht an alle", "cmd": "c_announce(\"{text}\")"},
+    {"label": "Einen Tag zurück", "cmd": "c_rollback(1)"}
+  ],
+  "lists": [
+    {"key": "admins", "label": "Admins (Klei-ID, KU_…)", "file": ".klei/DoNotStarveTogether/Cluster_1/adminlist.txt", "id": "name"},
+    {"key": "banned", "label": "Gebannte (Klei-ID, KU_…)", "file": ".klei/DoNotStarveTogether/Cluster_1/blocklist.txt", "id": "name"},
+    {"key": "whitelist", "label": "Whitelist (Klei-ID, KU_…)", "file": ".klei/DoNotStarveTogether/Cluster_1/whitelist.txt", "id": "name"}
+  ],
+  "notes": [
+    "Der Server braucht einen Token von accounts.klei.com. Er gehört in .klei/DoNotStarveTogether/Cluster_1/cluster_token.txt.",
+    "Höhlen brauchen einen zweiten Server und sind hier nicht dabei."
+  ]
+}

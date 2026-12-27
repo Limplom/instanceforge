@@ -1,0 +1,28 @@
+{
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "config.json", "format": "json", "create": "{}\n"}
+  },
+  "settings": [
+    {"key": "port", "label": "Port", "group": "Netzwerk", "type": "int", "in": "main", "port": true},
+    {"key": "queryPort", "label": "Weiterer Port", "group": "Netzwerk", "type": "int", "in": "main", "port": "+1"},
+    {"key": "steamPort", "label": "Weiterer Port", "group": "Netzwerk", "type": "int", "in": "main", "port": "+2"},
+    {"key": "httpPort", "label": "Weiterer Port", "group": "Netzwerk", "type": "int", "in": "main", "port": "+3"},
+    {"key": "name", "label": "Servername", "group": "Allgemein", "type": "text", "default": "Default Just Cause 3 Multiplayer Servers", "in": "main"},
+    {"key": "description", "label": "Beschreibung", "group": "Allgemein", "type": "text", "default": "You can change this in your config file", "in": "main"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "maxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": 32, "in": "main"},
+    {"key": "announce", "label": "In der Serverliste zeigen", "hint": "Nur dann kann das Panel auch die Spielerzahl anzeigen", "group": "Allgemein", "type": "bool", "default": "false", "in": "main"},
+    {"key": "logo", "label": "Logo (Adresse)", "group": "Allgemein", "type": "text", "default": "", "in": "main"},
+    {"key": "maxTickRate", "label": "Berechnungen je Sekunde", "group": "Leistung", "type": "int", "min": 1, "default": 60, "in": "main"},
+    {"key": "minNetworkVersion", "label": "Älteste erlaubte Spielversion", "group": "Netzwerk", "type": "int", "min": 0, "default": 19, "in": "main"},
+    {"key": "logLevel", "label": "Ausführlichkeit des Protokolls", "group": "Leistung", "type": "int", "min": 0, "default": 2, "in": "main"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1, +2, +3",
+  "commands": [
+    {"label": "Alle Pakete neu laden", "cmd": "reload_all"},
+    {"label": "Paket neu laden", "cmd": "reload {text}"}
+  ]
+}

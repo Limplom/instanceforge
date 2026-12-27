@@ -1,0 +1,37 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Übersetzungen
+        run: python3 tests/sprache/texte.py
+      - name: Installer
+        run: shellcheck install.sh https.sh paket.sh
+      - name: Images
+        run: |
+          for v in 17 21 25; do docker build -q --build-arg JAVA=$v -t instanceforge/java:$v images/java; done
+          docker build -q -t instanceforge/steam images/steam
+      - run: cargo build --locked
+      - run: cargo test --locked
+      - name: HTTP-Tests
+        run: python3 tests/run.py

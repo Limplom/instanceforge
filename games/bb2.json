@@ -1,0 +1,38 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/bb2"],
+  "files": {
+    "main": {"path": "brainbread2/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"},
+    "core": {"path": "brainbread2/cfg/server_core.cfg", "format": "cfg"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["bba_ambit", "bba_ambit"], ["bba_backyard", "bba_backyard"], ["bba_barracks", "bba_barracks"], ["bba_brainoween25", "bba_brainoween25"], ["bba_brainoween26", "bba_brainoween26"], ["bba_cargo", "bba_cargo"], ["bba_carnage", "bba_carnage"], ["bba_colosseum", "bba_colosseum"], ["bba_coltec", "bba_coltec"], ["bba_devilscrypt", "bba_devilscrypt"], ["bba_island", "bba_island"], ["bba_mecklenburg", "bba_mecklenburg"], ["bba_rishika", "bba_rishika"], ["bba_rooftop", "bba_rooftop"], ["bba_salvage", "bba_salvage"], ["bba_surgery", "bba_surgery"], ["bba_swamptrouble", "bba_swamptrouble"], ["bbc_coltec", "bbc_coltec"], ["bbc_compound", "bbc_compound"], ["bbc_daycity", "bbc_daycity"], ["bbc_farm", "bbc_farm"], ["bbc_fever", "bbc_fever"], ["bbc_hospital", "bbc_hospital"], ["bbc_laststand", "bbc_laststand"], ["bbc_mecklenburg", "bbc_mecklenburg"], ["bbc_nightclub", "bbc_nightclub"], ["bbc_swamptrouble", "bbc_swamptrouble"], ["bbc_termoil", "bbc_termoil"], ["bbd_backyard", "bbd_backyard"], ["bbd_brainoween25", "bbd_brainoween25"], ["bbd_cargo", "bbd_cargo"], ["bbd_district", "bbd_district"], ["bbd_rishika", "bbd_rishika"], ["bbd_rooftop", "bbd_rooftop"], ["bbd_surgery", "bbd_surgery"], ["bbd_termoil", "bbd_termoil"], ["bbe_barracks", "bbe_barracks"], ["bbe_fever", "bbe_fever"], ["bbe_rooftop", "bbe_rooftop"], ["bbe_surgery", "bbe_surgery"], ["bbs_forgotten_mansion", "bbs_forgotten_mansion"]], "custom": true},
+    {"key": "bb2_allow_profile_system", "label": "Fortschritt der Spieler", "group": "Spielregeln", "type": "select", "in": "main", "options": [["0", "Aus"], ["1", "Global"], ["2", "Nur auf diesem Server"]], "default": "1"},
+    {"key": "mp_friendlyfire", "label": "Beschuss des eigenen Teams", "group": "Spielregeln", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_timelimit_objective", "label": "Zeitlimit Missionen und Story (Minuten)", "group": "Spielregeln", "type": "int", "in": "core", "min": 10, "default": "90"},
+    {"key": "mp_timelimit_arena", "label": "Zeitlimit Arena (Minuten)", "group": "Spielregeln", "type": "int", "in": "core", "min": 10, "default": "40"},
+    {"key": "mp_timelimit_elimination", "label": "Zeitlimit Elimination (Minuten)", "group": "Spielregeln", "type": "int", "in": "core", "min": 10, "default": "30"},
+    {"key": "mp_timelimit_deathmatch", "label": "Zeitlimit Deathmatch (Minuten)", "group": "Spielregeln", "type": "int", "in": "core", "min": 10, "default": "20"},
+    {"key": "bb2_allow_latejoin", "label": "Später beitreten erlaubt", "group": "Spielregeln", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "1"},
+    {"key": "bb2_zombie_kills_required", "label": "Abschüsse als Zombie bis zur Rückkehr als Mensch", "group": "Spielregeln", "type": "int", "in": "core", "min": 0, "max": 10, "hint": "0 = nie", "default": "3"},
+    {"key": "bb2_allow_mercy", "label": "Tode als Zombie bis zur Rückkehr als Mensch", "group": "Spielregeln", "type": "int", "in": "core", "min": 0, "max": 10, "hint": "0 = nie", "default": "3"},
+    {"key": "bb2_story_respawn_time", "label": "Wiedereinstieg in der Story (Sekunden)", "group": "Spielregeln", "type": "int", "in": "core", "min": 4, "max": 30, "default": "10"},
+    {"key": "bb2_arena_hard_mode", "label": "Schwere Arena", "group": "Spielregeln", "type": "bool", "in": "core", "true": "1", "false": "0", "hint": "Kein Wiedereinstieg, dafür mehr Erfahrung", "default": "0"},
+    {"key": "bb2_elimination_fraglimit", "label": "Punkte bis zum Sieg in Elimination", "group": "Spielregeln", "type": "int", "in": "core", "min": 50, "default": "200"},
+    {"key": "bb2_deathmatch_fraglimit", "label": "Abschüsse bis zum Sieg im Deathmatch", "group": "Spielregeln", "type": "int", "in": "core", "min": 20, "max": 1000, "default": "60"},
+    {"key": "bb2_enable_scaling", "label": "Gegner werden mit mehr Spielern stärker", "group": "Spielregeln", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "1"},
+    {"key": "bb2_npc_scaling", "label": "Wie stark sie zunehmen", "group": "Spielregeln", "type": "int", "in": "core", "min": 1, "max": 100, "default": "1"},
+    {"key": "bb2_hard_scaling", "label": "Herausforderung: Gegner richten sich nach dem Level", "group": "Spielregeln", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "0"},
+    {"key": "bb2_enable_afk_kicker", "label": "Untätige Spieler entfernen", "group": "Teams", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "1"},
+    {"key": "bb2_afk_kick_time", "label": "Untätig nach (Sekunden)", "group": "Teams", "type": "int", "in": "core", "min": 10, "max": 400, "default": "90"},
+    {"key": "bb2_enable_high_ping_kicker", "label": "Spieler mit hohem Ping entfernen", "group": "Netzwerk", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "1"},
+    {"key": "bb2_high_ping_limit", "label": "Höchster Ping", "group": "Netzwerk", "type": "int", "in": "core", "min": 100, "max": 600, "default": "400"},
+    {"key": "bb2_vote_disable_map", "label": "Kartenabstimmung abschalten", "group": "Abstimmungen", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "0"},
+    {"key": "bb2_vote_disable_kick", "label": "Kick-Abstimmung abschalten", "group": "Abstimmungen", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "0"},
+    {"key": "bb2_vote_disable_ban", "label": "Bann-Abstimmung abschalten", "group": "Abstimmungen", "type": "bool", "in": "core", "true": "1", "false": "0", "default": "1"},
+    {"key": "maxplayers", "label": "Spielerplätze", "group": "Allgemein", "type": "int", "in": "cmd", "arg": "-maxplayers", "min": 1, "max": 12}
+  ],
+  "remove": ["mp_timelimit"],
+  "notes": ["Admins stehen in brainbread2/data/settings/admins.txt (eigener Aufbau, unter „Dateien“ bearbeiten)."]
+}

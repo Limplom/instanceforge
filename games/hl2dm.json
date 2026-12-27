@@ -1,0 +1,29 @@
+{
+  "extends": "_source",
+  "checked": "real",
+  "sources": ["https://github.com/GameServerManagers/Game-Server-Configs/tree/main/hl2dm"],
+  "files": {
+    "main": {"path": "hl2mp/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
+  },
+  "settings": [
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dm_lockdown", "dm_lockdown"], ["dm_overwatch", "dm_overwatch"], ["dm_powerhouse", "dm_powerhouse"], ["dm_resistance", "dm_resistance"], ["dm_runoff", "dm_runoff"], ["dm_steamlab", "dm_steamlab"], ["dm_underpass", "dm_underpass"], ["halls3", "halls3"]], "custom": true},
+    {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_teamplay", "label": "Team gegen Team", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_forcerespawn", "label": "Sofort neu einsteigen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aus: Der Spieler drückt selbst eine Taste", "default": "0"},
+    {"key": "mp_weaponstay", "label": "Waffen bleiben liegen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aufgehobene Waffen bleiben auch für andere da", "default": "0"},
+    {"key": "mp_falldamage", "label": "Realistischer Fallschaden", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_flashlight", "label": "Taschenlampe erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
+    {"key": "mp_footsteps", "label": "Schritte hörbar", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_allowspectators", "label": "Zuschauer erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_maxrounds", "label": "Runden je Karte", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
+    {"key": "mp_autoteambalance", "label": "Teams automatisch ausgleichen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "mp_teams_unbalance_limit", "label": "Erlaubter Unterschied zwischen den Teams", "group": "Teams", "type": "int", "in": "main", "min": 0, "hint": "Spieler, 0 = beliebig", "default": "1"},
+    {"key": "mp_mapcycle_empty_timeout_seconds", "label": "Leeren Server zur nächsten Karte wechseln (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = nie", "default": "0"},
+    {"key": "mp_chattime", "label": "Zeit nach Spielende bis zum Kartenwechsel (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "default": "10"},
+    {"key": "hl2mp_bot_quota", "label": "Anzahl Bots", "group": "Bots", "type": "int", "in": "main", "min": 0, "default": "0"},
+    {"key": "hl2mp_bot_difficulty", "label": "Stärke der Bots", "group": "Bots", "type": "select", "in": "main", "options": [["0", "Leicht"], ["1", "Normal"], ["2", "Schwer"], ["3", "Experte"]], "default": "2"},
+    {"key": "hl2mp_bot_quota_mode", "label": "Bots zählen", "group": "Bots", "type": "select", "in": "main", "options": [["normal", "Feste Anzahl"], ["fill", "Auffüllen: Spieler zählen mit"], ["match", "Verhältnis je Spieler"]], "default": "normal"},
+    {"key": "hl2mp_bot_join_after_player", "label": "Bots erst, wenn ein Spieler da ist", "group": "Bots", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
+    {"key": "hl2mp_bot_auto_vacate", "label": "Bots machen Platz für Spieler", "group": "Bots", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"}
+  ]
+}

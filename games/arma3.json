@@ -1,0 +1,43 @@
+{
+  "checked": "real",
+  "sources": ["https://community.bistudio.com/wiki/server.cfg", "https://community.bistudio.com/wiki/Arma_3:_Startup_Parameters", "https://github.com/GameServerManagers/Game-Server-Configs/blob/main/arma3/server.cfg", "https://low.ms/knowledgebase/arma-3-server-configuration", "https://github.com/GameServerManagers/LinuxGSM"],
+  "files": {
+    "main": {"path": "server.cfg", "format": "bohemia", "create": "// Vom Panel angelegt\nhostname = \"Arma 3 Server\";\npassword = \"\";\npasswordAdmin = \"\";\nmaxPlayers = 32;\n\n// Begrüßung im Chat, eine Zeile je Eintrag\nmotd[] = {};\nmotdInterval = 30;\n\nvoteMissionPlayers = 1;\nvoteThreshold = 0.33;\ndisableVoN = 0;\nvonCodecQuality = 10;\npersistent = 1;\ntimeStampFormat = \"short\";\n\nkickDuplicate = 1;\nverifySignatures = 2;\nallowedFilePatching = 0;\nBattlEye = 1;\n"}
+  },
+  "settings": [
+    {"key": "hostname", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "default": "", "in": "main"},
+    {"key": "passwordAdmin", "label": "Admin-Passwort", "hint": "Im Spiel mit #login anmelden", "group": "Allgemein", "type": "password", "in": "main"},
+    {"key": "serverCommandPassword", "label": "Passwort für Serverbefehle aus Missionen", "hint": "Nur nötig, wenn eine Mission oder ein Mod es verlangt", "group": "Allgemein", "type": "password", "in": "main"},
+    {"key": "maxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "in": "main"},
+    {"key": "mission", "label": "Mission", "hint": "Eigene: Dateiname aus mpmissions ohne .pbo, zum Beispiel MeineMission.Altis. Ohne Mission wählt sie ein Admin im Spiel aus", "group": "Allgemein", "type": "select", "options": [["MP_CombatPatrol_01.Altis", "Kampfpatrouille auf Altis"], ["MP_CombatPatrol_02.Stratis", "Kampfpatrouille auf Stratis"], ["MP_CombatPatrol_03.Tanoa", "Kampfpatrouille auf Tanoa"], ["MP_CombatPatrol_04.Malden", "Kampfpatrouille auf Malden"], ["MP_CombatPatrol_Enoch.Enoch", "Kampfpatrouille auf Livonia"], ["MP_Warlords_official_01.Altis", "Warlords auf Altis"], ["MP_Warlords_official_02.Stratis", "Warlords auf Stratis"], ["EscapeFromMalden.Malden", "Flucht von Malden"], ["MP_COOP_m01.Stratis", "Koop-Mission 1 auf Stratis"], ["MP_ZGM_m11.Altis", "Zeus-Spielleiter auf Altis"], ["MP_ZGM_m12.Stratis", "Zeus-Spielleiter auf Stratis"]], "custom": true, "in": "main", "name": "Missions.Mission1.template"},
+    {"key": "difficulty", "label": "Schwierigkeit", "hint": "Gilt für die Mission oben", "group": "Spielregeln", "type": "select", "options": [["Recruit", "Rekrut"], ["Regular", "Normal"], ["Veteran", "Veteran"], ["Custom", "Eigene (aus dem Serverprofil)"]], "in": "main", "name": "Missions.Mission1.difficulty"},
+    {"key": "persistent", "label": "Mission ohne Spieler weiterlaufen lassen", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "in": "main"},
+    {"key": "voteMissionPlayers", "label": "Spieler bis zur Missionswahl", "group": "Spielregeln", "type": "int", "min": 0, "in": "main"},
+    {"key": "voteThreshold", "label": "Nötiger Anteil bei Abstimmungen", "hint": "0.33 ist ein Drittel, über 1 schaltet Abstimmungen ab", "group": "Spielregeln", "type": "float", "min": 0, "in": "main"},
+    {"key": "disableVoN", "label": "Sprachchat abschalten", "group": "Spielregeln", "type": "bool", "true": "1", "false": "0", "in": "main"},
+    {"key": "vonCodecQuality", "label": "Qualität des Sprachchats", "group": "Netzwerk", "type": "int", "min": 0, "max": 30, "in": "main"},
+    {"key": "motdInterval", "label": "Abstand der Begrüßungszeilen (Sekunden)", "group": "Allgemein", "type": "int", "min": 0, "in": "main"},
+    {"key": "BattlEye", "label": "BattlEye gegen Cheater", "group": "Sicherheit", "type": "bool", "true": "1", "false": "0", "in": "main"},
+    {"key": "verifySignatures", "label": "Signaturen der Mods prüfen", "group": "Sicherheit", "type": "select", "options": [["0", "Aus"], ["1", "Alte und neue Signaturen"], ["2", "Nur neue Signaturen (empfohlen)"]], "in": "main"},
+    {"key": "allowedFilePatching", "label": "Veränderte Spieldateien erlauben", "group": "Sicherheit", "type": "select", "options": [["0", "Niemandem"], ["1", "Nur Headless Clients"], ["2", "Allen"]], "default": "0", "in": "main"},
+    {"key": "kickDuplicate", "label": "Doppelte Spieler-IDs hinauswerfen", "group": "Sicherheit", "type": "bool", "true": "1", "false": "0", "in": "main"},
+    {"key": "maxPing", "label": "Höchster Ping", "group": "Netzwerk", "type": "int", "min": 1, "in": "main"},
+    {"key": "disconnectTimeout", "label": "Wartezeit bei abgebrochener Verbindung (Sekunden)", "group": "Netzwerk", "type": "int", "min": 5, "max": 90, "default": 90, "in": "main"},
+    {"key": "timeStampFormat", "label": "Zeitstempel im Protokoll", "group": "Protokolle", "type": "select", "options": [["none", "Aus"], ["short", "Uhrzeit"], ["full", "Datum und Uhrzeit"]], "in": "main"},
+    {"key": "cfg", "label": "Netzwerk-Datei", "hint": "Meist basic.cfg", "group": "Netzwerk", "type": "text", "in": "cmd", "arg": "-cfg="},
+    {"key": "mod", "label": "Mods", "hint": "Ordner mit Semikolon getrennt, zum Beispiel @CBA_A3;@ace", "group": "Allgemein", "type": "text", "max": 10000, "in": "cmd", "arg": "-mod="},
+    {"key": "serverMod", "label": "Mods nur auf dem Server", "hint": "Müssen die Spieler nicht haben", "group": "Allgemein", "type": "text", "max": 10000, "in": "cmd", "arg": "-serverMod="},
+    {"key": "limitFPS", "label": "Berechnungen je Sekunde höchstens", "group": "Leistung", "type": "int", "min": 5, "max": 1000, "default": 50, "in": "cmd", "arg": "-limitFPS="},
+    {"key": "autoinit", "label": "Mission ohne Spieler starten", "hint": "Nur mit persistent = 1 in der Config-Datei sinnvoll", "group": "Spielregeln", "type": "bool", "in": "cmd", "arg": "-autoinit"},
+    {"key": "loadmissiontomemory", "label": "Mission im Speicher halten", "group": "Leistung", "type": "bool", "in": "cmd", "arg": "-loadmissiontomemory"}
+  ],
+  "query": {"port": "+1"},
+  "ports": "+1, +2, +3, +4",
+  "notes": [
+    "Die Einstellungen gelten nur, wenn -config=server.cfg im Startbefehl steht.",
+    "Missionen (.pbo) gehören nach mpmissions.",
+    "Die Begrüßung (motd) und die Liste der Admins stehen in server.cfg und lassen sich unter „Dateien“ bearbeiten."
+  ],
+  "mods": {"source": "workshop", "app": 107410, "layout": "arma3"}
+}

@@ -1,0 +1,53 @@
+{
+  "checked": "real",
+  "sources": ["https://avorion.fandom.com/wiki/Setting_up_a_server", "https://avorion.fandom.com/wiki/Server"],
+  "files": {
+    "main": {"path": "galaxies/Welt/server.ini", "format": "ini"}
+  },
+  "settings": [
+    {"key": "name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "section": "Administration"},
+    {"key": "description", "label": "Beschreibung", "group": "Allgemein", "type": "text", "in": "main", "section": "Administration"},
+    {"key": "password", "label": "Passwort", "group": "Allgemein", "type": "password", "in": "main", "section": "Administration"},
+    {"key": "maxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "in": "main", "section": "Administration"},
+    {"key": "isListed", "label": "In der Serverliste zeigen", "hint": "Nur dann sieht auch das Panel die Spielerzahl", "group": "Allgemein", "type": "bool", "in": "main", "section": "Networking"},
+    {"key": "accessListMode", "label": "Zugang", "group": "Allgemein", "type": "select", "options": [["Blacklist", "Alle außer Gebannten"], ["Whitelist", "Nur Whitelist"]], "in": "main", "section": "Administration"},
+    {"key": "motd", "label": "Begrüßung", "group": "Allgemein", "type": "text", "in": "main", "section": "Game"},
+    {"key": "Difficulty", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "options": [["-3", "Anfänger"], ["-2", "Leicht"], ["-1", "Normal"], ["0", "Veteran"], ["1", "Experte"], ["2", "Hardcore"], ["3", "Wahnsinn"]], "in": "main", "section": "Game"},
+    {"key": "HardcoreEnabled", "label": "Hardcore", "group": "Spielregeln", "type": "bool", "in": "main", "section": "Game"},
+    {"key": "InfiniteResources", "label": "Unendlich Rohstoffe", "group": "Spielregeln", "type": "bool", "in": "main", "section": "Game"},
+    {"key": "PlayerToPlayerDamage", "label": "Kampf unter Spielern", "group": "Spielregeln", "type": "bool", "in": "main", "section": "Game"},
+    {"key": "CollisionDamage", "label": "Schaden bei Zusammenstößen (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "main", "section": "Game"},
+    {"key": "DamageMultiplier", "label": "Schaden der Gegner (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "main", "section": "Game"},
+    {"key": "LogoutInvincibility", "label": "Schiffe abgemeldeter Spieler unverwundbar", "group": "Spielregeln", "type": "bool", "in": "main", "section": "Game"},
+    {"key": "EventsFactor", "label": "Ereignisse (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "main", "section": "Game"},
+    {"key": "RelationLossFactor", "label": "Verlust von Ansehen (Faktor)", "group": "Spielregeln", "type": "float", "min": 0, "in": "main", "section": "Game"},
+    {"key": "PlayTutorial", "label": "Einführung", "group": "Spielregeln", "type": "bool", "in": "main", "section": "Game"},
+    {"key": "MaximumPlayerShips", "label": "Schiffe je Spieler", "hint": "-1 ist unbegrenzt", "group": "Spielregeln", "type": "int", "min": -1, "in": "main", "section": "Game"},
+    {"key": "Seed", "label": "Seed der Galaxie", "hint": "Nicht mehr ändern, wenn schon gespielt wurde", "group": "Welt", "type": "text", "in": "main", "section": "Game"},
+    {"key": "ResourceAsteroidFactor", "label": "Rohstoff-Asteroiden (Faktor)", "group": "Welt", "type": "float", "min": 0, "in": "main", "section": "Game"},
+    {"key": "StartingResources", "label": "Startrohstoffe", "group": "Welt", "type": "int", "in": "main", "section": "Game"},
+    {"key": "sameStartSector", "label": "Alle starten im selben Sektor", "group": "Welt", "type": "bool", "in": "main", "section": "Game"},
+    {"key": "saveInterval", "label": "Speicherabstand (Sekunden)", "group": "Leistung", "type": "int", "min": 1, "in": "main", "section": "System"},
+    {"key": "backups", "label": "Sicherungen anlegen", "group": "Leistung", "type": "bool", "in": "main", "section": "System"},
+    {"key": "vacSecure", "label": "VAC-Schutz", "group": "Netzwerk", "type": "bool", "in": "main", "section": "Networking"},
+    {"key": "port", "label": "Port", "group": "Netzwerk", "type": "int", "port": true, "in": "main", "section": "Networking"}
+  ],
+  "query": {"port": "27020"},
+  "ports": "27003, 27020, 27021",
+  "saves": "galaxies",
+  "stop": "/stop",
+  "commands": [
+    {"label": "Welt speichern", "cmd": "/save"},
+    {"label": "Nachricht an alle", "cmd": "/say {text}"},
+    {"label": "Spieler anzeigen", "cmd": "/players"},
+    {"label": "Status", "cmd": "/status"},
+    {"label": "Spieler rauswerfen", "cmd": "/kick {text}"}
+  ],
+  "lists": [
+    {"key": "whitelist", "label": "Whitelist", "file": "galaxies/Welt/whitelist.txt", "id": "steamid64"},
+    {"key": "blacklist", "label": "Gebannte", "file": "galaxies/Welt/blacklist.txt", "id": "steamid64"}
+  ],
+  "notes": [
+    "Die Einstellungen gibt es erst nach dem ersten Start."
+  ]
+}

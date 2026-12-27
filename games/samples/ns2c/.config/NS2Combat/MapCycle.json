@@ -1,0 +1,15 @@
+{
+  "maps": [
+    "co_pulse",
+    "co_sava",
+    "co_kestrel",
+    "co_core",
+    "co_p33",
+    "cp_pulse",
+    "cp_sava",
+    "cp_kestrel",
+    "cp_core"
+  ],
+  "time": 30,
+  "mode": "random"
+}
