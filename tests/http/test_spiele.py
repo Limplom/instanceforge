@@ -44,6 +44,16 @@ class Spiele(PanelTest):
         s.start(); s.warte_log("Name: Neu")
         self.assertIn("PvP=False", s.lies("cfg/spiel.ini")); self.assertFalse(s.config()["pvp"]["pending"])
 
+    def test_waehrend_der_installation_gespeichert(self):
+        s = self.server("steam", game="testspiel", appid="777", cmd="perl spiel.pl -name 'Mein Server' -query 27999", warten=False)
+        s.warte_log("Connecting anonymously")
+        self.assertEqual(self.gut(s.post("/config", {"pvp": "false", "name": "Früh"})).json, {"restart": False})
+        self.assertEqual((s.info()["state"], s.config()["pvp"]["pending"]), ("installing", True))
+        self.gut(s.post("/kill")); s.warte("stopped", sek=10)
+        with open(QUELLE) as f: s.schreib("spiel.pl", f.read())
+        self.gut(s.post("/port", {"port": str(s.eintrag()["port"]), "autoupdate": False}))
+        s.start(); s.warte_log("Name: Früh"); self.assertIn("PvP=False", s.lies("cfg/spiel.ini"))
+
     def test_spielerzahl_ohne_freigegebenen_port(self):
         s = self.spiel(); self.assertIsNone(s.info()["players"])
         s.start()

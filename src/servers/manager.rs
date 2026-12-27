@@ -36,6 +36,8 @@ pub struct Live {
     inner: Mutex<Inner>,
     /// Schützt die Serverdateien vor gleichzeitigen Änderungen durch Panel und Start.
     pub files: tokio::sync::Mutex<()>,
+    /// Schützt die vorgemerkten Einstellungen. Wer beide Sperren braucht, nimmt zuerst `files`.
+    pub notes: tokio::sync::Mutex<()>,
 }
 struct Inner {
     state: State,
@@ -74,6 +76,8 @@ impl Live {
     pub fn version(&self) -> Option<String> { self.lock().version.clone() }
     pub fn usage(&self) -> Option<Usage> { self.lock().usage }
     pub fn players(&self) -> Option<Players> { self.lock().players.clone() }
+    /// Das Panel lädt oder ersetzt gerade selbst Serverdateien und hält dafür `files`, oft minutenlang.
+    pub fn loading(&self) -> bool { matches!(self.state(), State::Installing | State::Updating | State::Restoring) }
     pub fn problem(&self) -> Option<String> { self.lock().problem.clone() }
     pub fn text(&self) -> String { self.lock().log.iter().map(String::as_str).collect::<Vec<_>>().join("\n") }
     pub fn log(&self, line: impl Into<String>) {
@@ -144,6 +148,7 @@ impl Manager {
         all.entry(name.to_owned()).or_insert_with(|| Arc::new(Live {
             inner: Mutex::new(Inner { state: State::Stopped, up: false, cancel: None, log: VecDeque::new(), version: None, usage: None, players: None, heap_full: false, problem: None, run: 0, backup: false, save_off: false, saved: false, last_backup: None, by: String::new() }),
             files: Default::default(),
+            notes: Default::default(),
         })).clone()
     }
     pub fn forget(&self, name: &str) { self.live.lock().unwrap_or_else(|e| e.into_inner()).remove(name); }
@@ -249,6 +254,7 @@ async fn launch(state: &AppState, name: &str, live: &Arc<Live>) -> Result<()> {
             steam::install::start_command(&spec)?;
             addons::before_start(state, &spec, live, spec.steam.autoupdate != Some(false)).await;
             if let Some(game) = games::of(&spec) {
+                let _notes = live.notes.lock().await;
                 let (store, before) = (store(state, name), spec.cmd.clone());
                 let (changed, trouble) = tokio::task::spawn_blocking(move || { let t = games::before_start(&d, &store, &mut spec, game); (spec, t) }).await.map_err(Error::internal)?;
                 spec = changed;
@@ -264,7 +270,7 @@ async fn launch(state: &AppState, name: &str, live: &Arc<Live>) -> Result<()> {
             Some(cmd) => vec!["bash".into(), "-c".into(), format!("exec {}", cmd.replace("{PORT}", &spec.port.to_string()))],
             None => install::start_command(&d, &spec)?,
         };
-        properties::before_start(&d, &store(state, name), spec.port)?;
+        { let _notes = live.notes.lock().await; properties::before_start(&d, &store(state, name), spec.port)?; }
         state.runtime.start(&container(state, &spec, java_image(install::java_version(&spec)), command)).await?;
         Ok(false)
     }.await;

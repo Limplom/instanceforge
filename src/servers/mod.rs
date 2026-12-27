@@ -363,8 +363,17 @@ async fn save_config(state: &AppState, a: &Access, j: &Input) -> Answer {
     a.require(if whitelist && a.rights()?.has(Right::Players) { Right::Players } else { Right::Config })?;
     if spec(state, &a.server)?.kind == Kind::Steam { return games::api::save(state, &a.server, j).await; }
     let live = state.servers.get(&a.server);
-    let _files = live.files.lock().await;
     let (d, store) = (dir(state, &a.server)?, store(state, &a.server));
+    {
+        // Nicht auf das Ende der Installation warten: vormerken, der nächste Start trägt es ein
+        let _notes = live.notes.lock().await;
+        if live.loading() {
+            properties::defer(&d, &store, &properties::check(&d, &spec(state, &a.server)?, j)?)?;
+            return Ok(Json(json!({ "restart": false })));
+        }
+    }
+    let _files = live.files.lock().await;
+    let _notes = live.notes.lock().await;
     let new = properties::check(&d, &spec(state, &a.server)?, j)?;
     if live.state() == Phase::Stopped {
         properties::save(&d, &store, &new)?;

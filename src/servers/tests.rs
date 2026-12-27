@@ -181,6 +181,26 @@ async fn names_missing_ram_as_reason() {
 }
 
 #[tokio::test]
+async fn config_during_installation() {
+    let t = Test::new().await;
+    let live = t.p.state.servers.get("mc");
+    let field = async || t.p.get("/api/servers/mc/config", &t.chef).await.1.as_array().unwrap().iter().find(|f| f["key"] == "max-players").unwrap().clone();
+    {
+        // So hält eine Installation den Server belegt
+        let _reserved = live.reserve(crate::model::State::Installing).unwrap();
+        let _files = live.files.lock().await;
+        let save = |v: &str| { let v = v.to_owned(); let t = &t; async move { tokio::time::timeout(Duration::from_secs(5), t.p.post("/api/servers/mc/config", &t.chef, json!({"max-players": v}))).await.expect("wartet auf die Installation") } };
+        assert_eq!(save("7").await, (StatusCode::OK, json!({"restart": false})));
+        assert_eq!(save("viele").await.0, StatusCode::BAD_REQUEST);
+        assert_eq!((field().await["value"].clone(), field().await["pending"].clone()), (json!("7"), json!(true)));
+    }
+    t.act("start", json!({})).await;
+    t.wait("running").await;
+    assert!(super::dir(&t.p.state, "mc").unwrap().read("server.properties", 9999).is_ok_and(|d| String::from_utf8_lossy(&d).contains("max-players=7")));
+    assert_eq!(field().await["pending"], json!(false));
+}
+
+#[tokio::test]
 async fn ports_names_and_leftovers() {
     let t = Test::new().await;
     assert_eq!(t.create("mc", 25566).await.0, StatusCode::CONFLICT);

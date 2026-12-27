@@ -238,9 +238,16 @@ pub fn save(dir: &ServerDir, spec: &mut ServerSpec, game: &Game, store: &Path, n
 pub fn saved(store: &Path) -> Result<()> { set_pending(store, &Props::new()) }
 
 /// Server läuft oder arbeitet: für den nächsten Start vormerken. Rückgabe: Ist dafür ein Neustart nötig?
-pub fn defer(dir: &ServerDir, store: &Path, spec: &ServerSpec, game: &Game, new: &Props) -> Result<bool> {
+/// `loading`: Die Spieldateien kommen gerade erst. Was in eine noch fehlende Datei gehört, prüft dann erst der Start.
+pub fn defer(dir: &ServerDir, store: &Path, spec: &ServerSpec, game: &Game, new: &Props, loading: bool) -> Result<bool> {
+    let there = |k: &String| match game.setting(k).filter(|s| s.arg().is_none()).and_then(|s| game.files.get(&s.place)) {
+        Some(file) => Ok::<_, Error>(file.content(dir)?.1.is_some()),
+        None => Ok(true),
+    };
+    let mut known = new.clone();
+    if loading { for k in new.keys() { if !there(k)? { known.remove(k); } } }
     // Was nicht geht, soll jetzt gemeldet werden, nicht erst beim Start
-    plan(dir, spec, game, new)?;
+    plan(dir, spec, game, &known)?;
     let (now, mut wait) = (read(dir, spec, game)?, pending(store)?);
     wait.extend(new.clone());
     wait.retain(|k, v| now.get(k.as_str()).is_some_and(|now| match now { Some(now) => now != v, None => !game.setting(k).is_some_and(|s| s.unset(v)) }));

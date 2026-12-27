@@ -21,11 +21,8 @@ pub fn routes() -> Router<AppState> {
 async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> { tokio::task::spawn_blocking(work).await.map_err(Error::internal)? }
 
 /// Solange das Panel selbst am Ordner arbeitet, nicht warten lassen, sondern gleich Bescheid geben.
-fn need_idle(state: &AppState, name: &str) -> Result<Phase> {
-    match state.servers.get(name).state() {
-        Phase::Installing | Phase::Updating | Phase::Restoring => Err(Error::conflict("Bitte warten, der Server arbeitet gerade")),
-        phase => Ok(phase),
-    }
+fn need_idle(state: &AppState, name: &str) -> Result<()> {
+    if state.servers.get(name).loading() { Err(Error::conflict("Bitte warten, der Server arbeitet gerade")) } else { Ok(()) }
 }
 
 /// Was das Spiel dieses Servers kann. Ändert sich nur mit dem Programm, die Oberfläche fragt einmal je Server.
@@ -73,7 +70,23 @@ pub async fn describe(state: &AppState, name: &str, input: &Map<String, Value>) 
 
 /// Einstellungen speichern. Das Recht hat der Aufrufer geprüft.
 pub async fn save(state: &AppState, name: &str, input: &Map<String, Value>) -> Answer {
-    let stopped = need_idle(state, name)? == Phase::Stopped;
+    let live = state.servers.get(name);
+    {
+        // Nicht auf das Ende der Installation warten: vormerken, der nächste Start trägt es ein
+        let _notes = live.notes.lock().await;
+        if live.loading() {
+            let (s, n, input) = (state.clone(), name.to_owned(), input.clone());
+            blocking(move || {
+                let (d, store, spec) = (dir(&s, &n)?, store(&s, &n), spec(&s, &n)?);
+                let game = of(&spec);
+                let new = settings::check(&d, &store, &spec, game, &input)?;
+                if let Some(game) = game { settings::defer(&d, &store, &spec, game, &new, true)?; }
+                Ok(())
+            }).await?;
+            return Ok(Json(json!({ "restart": false })));
+        }
+    }
+    let stopped = live.state() == Phase::Stopped;
     Ok(Json(json!({ "restart": write(state, name, input, stopped).await? })))
 }
 
@@ -81,13 +94,14 @@ pub async fn save(state: &AppState, name: &str, input: &Map<String, Value>) -> A
 pub async fn write(state: &AppState, name: &str, input: &Map<String, Value>, stopped: bool) -> Result<bool> {
     let live = state.servers.get(name);
     let _files = live.files.lock().await;
+    let _notes = live.notes.lock().await;
     let (s, n, input) = (state.clone(), name.to_owned(), input.clone());
     blocking(move || {
         let (d, store, mut spec) = (dir(&s, &n)?, store(&s, &n), spec(&s, &n)?);
         let game = of(&spec);
         let new = settings::check(&d, &store, &spec, game, &input)?;
         let Some(game) = game.filter(|_| !new.is_empty()) else { return Ok(false) };
-        if !stopped { return settings::defer(&d, &store, &spec, game, &new); }
+        if !stopped { return settings::defer(&d, &store, &spec, game, &new, false); }
         settings::save(&d, &mut spec, game, &store, &new)?;
         save_spec(&s, &spec)?;
         settings::saved(&store)?;

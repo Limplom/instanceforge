@@ -156,7 +156,7 @@ This section applies to Minecraft and `manual`. Steam: 400 `Nur für Minecraft-S
 
 **GET `/config`** → `[{key, label, type, options, value, hint, pending}]`. `type`: `bool`, `text`, `select` (`options` = list) or `int` (`options` = `[min, max]`). `value` is always text, `null` for `white-list` if undecided. `pending`: remembered, takes effect after the restart. `pvp`, `allow-nether`, `spawn-monsters` and `enable-command-block` only exist before 1.21.9 and for `manual`. Once Minecraft has written the file (`level-name` present), only entries it contains appear.
 
-**POST `/config`** `{key: value, …}` → `{restart: bool}`. All or nothing: an unknown entry or invalid value gives 400. Texts up to 300 characters without control characters. While stopped it is written immediately and other lines of the file stay. Otherwise the panel remembers the values until the next start (`restart: true`); `white-list` switches immediately while running. Escaping as in Java properties, characters outside ASCII as `\uXXXX`.
+**POST `/config`** `{key: value, …}` → `{restart: bool}`. All or nothing: an unknown entry or invalid value gives 400. Texts up to 300 characters without control characters. While stopped it is written immediately and other lines of the file stay. Otherwise the panel remembers the values until the next start (`restart: true`, while installing or restoring `false`); `white-list` switches immediately while running. Escaping as in Java properties, characters outside ASCII as `\uXXXX`.
 
 **GET `/players`** → `{enabled, whitelist: [{name, reason}], banned: [{name, reason}]}`; `enabled` is `null` as long as the whitelist was never decided. Damaged lists count as empty.
 
@@ -187,7 +187,8 @@ Settings into which the panel enters the port are missing. 400 if a config file 
 - For `int`, `float` and `select`, empty means “not set”: the entry disappears from the file. If that is not possible, `default` is written, without `default` 400. For `text` and `password`, empty is a value; only in the start command does the argument disappear for them too.
 - Characters that cannot be written safely in a format give 400 with a reason. In the start command these are `"`, `;` (except for arguments such as `-mod=`), `\` at the end and words starting with `-`, `+` or `/`, depending on the form also `=`, `?` and `#`.
 - Running server: remembered (`pending`, `restart: true`) and entered right before the next start. If that fails, the server starts anyway, the console names the reason and the change stays remembered.
-- 409 while the server is installing, updating or restoring a backup. 400 if the setting is created from a shipped file and the game has not been downloaded yet.
+- While the server is installing, updating or restoring a backup: remembered (`pending`) and entered at the next start, `restart: false`. Values for files that have not been downloaded yet are only checked for type and range; if one cannot be entered, the console says so at the start.
+- 400 if the server is stopped, the setting is created from a shipped file and the game has not been downloaded yet.
 - The activity log only says that a password was changed.
 
 **GET `/lists`** → `{key: {label, id, entries: [text]}}`. `id`: `steamid64`, `steamid` or `name`.

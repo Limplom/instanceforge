@@ -339,6 +339,41 @@ async fn running_server_gets_changes_at_the_next_start() {
 }
 
 #[tokio::test]
+async fn saved_while_loading_and_entered_at_the_start() {
+    let t = Test::new().await;
+    let live = t.p.state.servers.get("s");
+    for phase in [crate::model::State::Installing, crate::model::State::Updating] {
+        let _reserved = live.reserve(phase).unwrap();
+        let _files = live.files.lock().await;
+        let save = async |j: Value| tokio::time::timeout(Duration::from_secs(5), t.post("config", j)).await.expect("wartet auf die Installation");
+        assert_eq!(save(json!({"slots": "7", "pvp": "false", "mode": "hart"})).await, (200, json!({"restart": false})));
+        for bad in [json!({"slots": "99"}), json!({"name": "a\"b"}), json!({"pvp": "false", "fehlt": "1"})] { assert_eq!(save(bad).await.0, 400); }
+        for (k, v) in [("slots", "7"), ("pvp", "false"), ("mode", "hart")] { let f = t.field(k).await; assert_eq!((&f["value"], &f["pending"]), (&json!(v), &YES), "{k}"); }
+        assert_eq!(t.post("lists", json!({"list": "namen", "value": "x"})).await.0, 409);
+    }
+    assert!(!t.path("cfg/server.ini").exists() && t.cmd().contains("?Max=5"), "nichts angefasst");
+    // Diese Datei bringt erst die Installation mit
+    std::fs::write(t.path("modus.json"), "{\"mode\": \"normal\"}").unwrap();
+    t.post("start", json!({})).await;
+    t.wait("running").await;
+    assert!(t.file("cfg/server.ini").contains("PvP=0") && t.file("modus.json").contains("hart") && t.cmd().contains("?Max='7'"));
+    for k in ["slots", "pvp", "mode"] { assert_eq!(t.field(k).await["pending"], json!(false), "{k}"); }
+}
+
+#[test]
+fn shipped_file_still_missing() {
+    let (dir, store) = (crate::files::TestDir::new(), crate::files::TestDir::new());
+    let d = crate::files::ServerDir::open(&dir.0).unwrap();
+    let game: Game = serde_json::from_value(json!({"files": {"x": {"path": "a.ini", "format": "ini", "create_from": "vorlage.ini"}}, "settings": [{"key": "a", "label": "A", "type": "int", "in": "x"}]})).unwrap();
+    let new = [("a".to_string(), "2".to_string())].into();
+    assert!(settings::defer(&d, &store.0, &spec(), &game, &new, false).is_err());
+    settings::defer(&d, &store.0, &spec(), &game, &new, true).unwrap();
+    std::fs::write(dir.0.join("vorlage.ini"), "a=1\nb=1\n").unwrap();
+    assert!(settings::before_start(&d, &store.0, &mut spec(), &game).is_empty());
+    assert_eq!(std::fs::read_to_string(dir.0.join("a.ini")).unwrap(), "a=2\nb=1\n");
+}
+
+#[tokio::test]
 async fn game_lists_and_rights() {
     let t = Test::new().await;
     let want = json!({"checked": "docs", "notes": ["Hinweis"], "commands": [{"label": "Sagen", "cmd": "say {text}"}], "lists": [{"key": "admins", "label": "Admins", "id": "steamid64"}, {"key": "namen", "label": "Namen", "id": "name"}], "saves": "welt", "stop": true, "mods": null, "has_config": true});
