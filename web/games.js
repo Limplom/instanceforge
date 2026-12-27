@@ -1,18 +1,18 @@
-// Spielekatalog: Bild, Ports und Startbefehle
+// Spielekatalog: Bild, Ports und Startbefehle. ram: GB, die ein kleiner Server braucht, nur bei belegten Angaben
 export const LOADER={fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
 export const MC=['paper','vanilla',...Object.keys(LOADER)];
 export const games={paper:{n:'Minecraft Paper',t:'paper',port:25565},fabric:{n:'Minecraft Fabric',t:'fabric',port:25565},forge:{n:'Minecraft Forge',t:'forge',port:25565},neoforge:{n:'Minecraft NeoForge',t:'neoforge',port:25565},vanilla:{n:'Minecraft Vanilla',t:'vanilla',port:25565},manual:{n:'Eigene Minecraft-Dateien',t:'manual',port:25565},
-valheim:{n:'Valheim',t:'steam',img:892970,appid:896660,port:2456,cmd:'env LD_LIBRARY_PATH=./linux64 SteamAppId=892970 ./valheim_server.x86_64 -name MeinServer -port {PORT} -world Welt -password BitteAendern -nographics -batchmode -savedir "$PWD/welt"'},
-satisfactory:{n:'Satisfactory',t:'steam',img:526870,appid:1690800,port:7777,cmd:'./FactoryServer.sh -Port={PORT} -log -unattended'},
-palworld:{n:'Palworld',t:'steam',img:1623730,appid:2394010,port:8211,cmd:'./PalServer.sh -port={PORT}'},
+valheim:{n:'Valheim',ram:4,t:'steam',img:892970,appid:896660,port:2456,cmd:'env LD_LIBRARY_PATH=./linux64 SteamAppId=892970 ./valheim_server.x86_64 -name MeinServer -port {PORT} -world Welt -password BitteAendern -nographics -batchmode -savedir "$PWD/welt"'},
+satisfactory:{n:'Satisfactory',ram:8,t:'steam',img:526870,appid:1690800,port:7777,cmd:'./FactoryServer.sh -Port={PORT} -log -unattended'},
+palworld:{n:'Palworld',ram:16,t:'steam',img:1623730,appid:2394010,port:8211,cmd:'./PalServer.sh -port={PORT}'},
 steam:{n:'Anderes Steam-Spiel',t:'steam'}};
 // Startbefehle und App-IDs abgeleitet aus LinuxGSM (https://linuxgsm.com), MIT-Lizenz, Copyright (c) 2012-2026 Daniel Gibbs
 // Enthält alle dortigen Steam-Server, deren Dateien komplett über SteamCMD kommen und die unter Linux laufen.
 const katalog={
-"sdtd":{"n":"7 Days to Die","t":"steam","appid":294420,"img":251570,"cmd":"./7DaysToDieServer.x86_64 -quit -batchmode -nographics -dedicated -configfile=serverconfig.xml","port":26900},
+"sdtd":{"n":"7 Days to Die","ram":8,"t":"steam","appid":294420,"img":251570,"cmd":"./7DaysToDieServer.x86_64 -quit -batchmode -nographics -dedicated -configfile=serverconfig.xml","port":26900},
 "ahl2":{"n":"Action: Source","t":"steam","appid":985050,"port":27015,"img":977050,"cmd":"./srcds_run -game ahl2 -strictportbind -ip 0.0.0.0 -port {PORT} +clientport 27005 +tv_port 27020 +map act_airport -maxplayers 20 -norestart"},
 "ats":{"n":"American Truck Simulator","t":"steam","appid":2239530,"img":270880,"cmd":"env -C bin/linux_x64 ./amtrucks_server -nosingle","port":27015},
-"ark":{"n":"ARK: Survival Evolved","t":"steam","appid":376030,"port":7777,"img":346110,"cmd":"env -C ShooterGame/Binaries/Linux ./ShooterGameServer TheIsland?AltSaveDirectoryName=TheIsland -MultiHome=0.0.0.0 -Port={PORT} -QueryPort=27015 -Crossplay"},
+"ark":{"n":"ARK: Survival Evolved","ram":8,"t":"steam","appid":376030,"port":7777,"img":346110,"cmd":"env -C ShooterGame/Binaries/Linux ./ShooterGameServer TheIsland?AltSaveDirectoryName=TheIsland -MultiHome=0.0.0.0 -Port={PORT} -QueryPort=27015 -Crossplay"},
 "arma3":{"n":"ARMA 3","t":"steam","appid":233780,"port":2302,"login":1,"img":107410,"cmd":"./arma3server_x64 -ip=0.0.0.0 -port={PORT} -autoinit -loadmissiontomemory -config=server.cfg"},
 "armar":{"n":"Arma Reforger","t":"steam","appid":1874900,"img":1874880,"cmd":"./ArmaReforgerServer -config \"$PWD/config.json\" -profile $PWD/profiles/server -maxFPS 60","port":2001},
 "ac":{"n":"Assetto Corsa","t":"steam","appid":302550,"login":1,"img":244210,"cmd":"./acServer","port":9600},
@@ -38,7 +38,7 @@ const katalog={
 "dods":{"n":"Day of Defeat: Source","t":"steam","appid":232290,"port":27015,"img":300,"cmd":"./srcds_run -game dod -strictportbind -ip 0.0.0.0 -port {PORT} +clientport 27005 +tv_port 27020 +map dod_Anzio -maxplayers 16 -norestart"},
 "dodr":{"n":"Day of Dragons","t":"steam","appid":1088320,"port":7777,"img":1088090,"cmd":"env -C Dragons/Binaries/Linux ./DragonsServer-Linux-Shipping -MultiHome=0.0.0.0 -Port={PORT} -QueryPort=27015 -SteamServerName='MeinServer' -log"},
 "doi":{"n":"Day of Infamy","t":"steam","appid":462310,"port":27015,"img":447820,"cmd":"./srcds_run -game doi -strictportbind -ip 0.0.0.0 -port {PORT} +clientport 27005 +tv_port 27020 -tickrate 64 +map bastogne stronghold -maxplayers 32 -workshop -norestart"},
-"dayz":{"n":"DayZ","t":"steam","appid":223350,"port":2302,"login":1,"img":221100,"cmd":"./DayZServer -ip=0.0.0.0 -port={PORT} -config=serverDZ.cfg -limitFPS=60 -dologs -adminlog -freezeCheck"},
+"dayz":{"n":"DayZ","ram":8,"t":"steam","appid":223350,"port":2302,"login":1,"img":221100,"cmd":"./DayZServer -ip=0.0.0.0 -port={PORT} -config=serverDZ.cfg -limitFPS=60 -dologs -adminlog -freezeCheck"},
 "dmc":{"n":"Deathmatch Classic","t":"steam","appid":90,"port":27015,"mod":"dmc","img":40,"cmd":"./hlds_run -game dmc -strictportbind +ip 0.0.0.0 -port {PORT} +clientport 27005 +map dcdm5 -maxplayers 16 -norestart"},
 "dst":{"n":"Don't Starve Together","t":"steam","appid":343050,"img":322330,"cmd":"env -C bin ./dontstarve_dedicated_server_nullrenderer -persistent_storage_root $PWD/.klei -conf_dir DoNotStarveTogether -cluster Cluster_1 -shard Master","port":10999},
 "dab":{"n":"Double Action: Boogaloo","t":"steam","appid":317800,"port":27015,"img":317360,"cmd":"./dabds.sh -strictportbind -ip 0.0.0.0 -port {PORT} +clientport 27005 +tv_port 27020 +map da_rooftops -maxplayers 10 -norestart"},
@@ -77,14 +77,14 @@ const katalog={
 "pvkii":{"n":"Pirates Vikings & Knights II","t":"steam","appid":17575,"port":27015,"img":17570,"cmd":"./srcds_run -game pvkii -strictportbind -ip 0.0.0.0 -port {PORT} +clientport 27005 +tv_port 27020 +map bt_island -maxplayers 24 -norestart"},
 "pc":{"n":"Project Cars","t":"steam","appid":332670,"img":234630,"cmd":"./DedicatedServerCmd","port":27015},
 "pc2":{"n":"Project Cars 2","t":"steam","appid":413770,"login":1,"img":378860,"cmd":"./DedicatedServerCmd.elf"},
-"pz":{"n":"Project Zomboid","t":"steam","appid":380870,"port":16261,"img":108600,"cmd":"./start-server.sh -servername server -adminpassword BitteAendern -port {PORT}"},
+"pz":{"n":"Project Zomboid","ram":8,"t":"steam","appid":380870,"port":16261,"img":108600,"cmd":"./start-server.sh -servername server -adminpassword BitteAendern -port {PORT}"},
 "ql":{"n":"Quake Live","t":"steam","appid":349090,"img":282440,"cmd":"./run_server_x86.sh +set net_port {PORT}","port":27960},
 "ro":{"n":"Red Orchestra: Ostfront 41-45","t":"steam","appid":223250,"login":1,"img":1200,"cmd":"env -C system ./ucc-bin server RO-Arad.rom?game=ROGame.ROTeamGame?VACSecured=true -nohomedir log=/dev/stdout","port":7757},
 "ricochet":{"n":"Ricochet","t":"steam","appid":90,"port":27015,"mod":"ricochet","img":60,"cmd":"./hlds_run -game ricochet -strictportbind +ip 0.0.0.0 -port {PORT} +clientport 27005 +map rc_arena -maxplayers 16 -norestart"},
 "rw":{"n":"Rising World","t":"steam","appid":339010,"beta":"unity","img":324080,"cmd":"./RisingWorldServer.x64","port":4255},
 "rsdw":{"n":"RuneScape: Dragonwilds","t":"steam","appid":4019830,"port":7777,"img":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1374490/3e27915a647dbf05e17f2ff98d33c9a0765da539/header.jpg","cmd":"env -C RSDragonwilds/Binaries/Linux ./RSDragonwildsServer-Linux-Shipping -Port={PORT} -log"},
 "rwr":{"n":"Running With Rifles","t":"steam","appid":270150,"login":1,"img":270150,"cmd":"./launch_server","port":1240},
-"rust":{"n":"Rust","t":"steam","appid":258550,"port":28015,"img":252490,"cmd":"./RustDedicated -batchmode +app.listenip 0.0.0.0 +app.port 28082 +server.ip 0.0.0.0 +server.port {PORT} +server.queryport 28017 +server.tickrate 30 +server.hostname \"MeinServer\" +server.identity \"server\" +server.gamemode vanilla +server.level \"Procedural Map\" +server.maxplayers 50 +server.worldsize 3000 +server.saveinterval 300 +rcon.web 1 +rcon.ip 0.0.0.0 +rcon.port 28016 +rcon.password \"BitteAendern\" -logfile /dev/stdout"},
+"rust":{"n":"Rust","ram":12,"t":"steam","appid":258550,"port":28015,"img":252490,"cmd":"./RustDedicated -batchmode +app.listenip 0.0.0.0 +app.port 28082 +server.ip 0.0.0.0 +server.port {PORT} +server.queryport 28017 +server.tickrate 30 +server.hostname \"MeinServer\" +server.identity \"server\" +server.gamemode vanilla +server.level \"Procedural Map\" +server.maxplayers 50 +server.worldsize 3000 +server.saveinterval 300 +rcon.web 1 +rcon.ip 0.0.0.0 +rcon.port 28016 +rcon.password \"BitteAendern\" -logfile /dev/stdout"},
 "scpsl":{"n":"SCP: Secret Laboratory","t":"steam","appid":996560,"port":7777,"img":700330,"cmd":"./LocalAdmin {PORT} --acceptEULA"},
 "sol":{"n":"Soldat","t":"steam","appid":638500,"img":638490,"cmd":"./soldatserver -b 0.0.0.0 -m mapslist.txt","port":23073},
 "sm":{"n":"Soulmask","t":"steam","appid":3017300,"port":8777,"img":2646460,"cmd":"env -C WS/Binaries/Linux ./WSServer-Linux-Shipping WS Level01_Main -Port={PORT} -EchoPort=18888 -QueryPort=27015 -SteamServerName='MeinServer' -MaxPlayers=50 -initbackup -backupinterval=15 -UTF8Output -forcepassthrough -log"},

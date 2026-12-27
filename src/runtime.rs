@@ -45,6 +45,8 @@ pub trait Runtime: Send + Sync {
     async fn is_running(&self, server: &str) -> Result<bool>;
     /// Auf das Ende warten. Rückgabe: Exit-Code.
     async fn wait(&self, server: &str) -> Result<i64>;
+    /// Hat der Kernel im beendeten Container etwas abgebrochen, weil der RAM nicht reichte?
+    async fn out_of_memory(&self, server: &str) -> Result<bool>;
     /// Strg-C: sauberes Ende für Server ohne Konsolenbefehl dafür (Steam).
     async fn interrupt(&self, server: &str) -> Result<()>;
     async fn kill(&self, server: &str) -> Result<()>;

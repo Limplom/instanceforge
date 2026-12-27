@@ -60,7 +60,7 @@ impl Role {
     fn label(self) -> &'static str { if self == Role::Server { "server" } else { "job" } }
 }
 
-struct Found { id: String, running: bool, exit_code: i64 }
+struct Found { id: String, running: bool, exit_code: i64, out_of_memory: bool }
 
 impl Docker {
     /// Verbindet über `DOCKER_HOST`, sonst über den Docker-Socket, sonst über den Podman-Socket des Benutzers.
@@ -168,6 +168,7 @@ impl Docker {
             id,
             running: state.running.unwrap_or(false),
             exit_code: state.exit_code.unwrap_or(-1),
+            out_of_memory: state.oom_killed.unwrap_or(false),
         }))
     }
 
@@ -491,6 +492,8 @@ impl Runtime for Docker {
         let found = self.existing(server).await?;
         if found.running { self.exit_code(&found.id).await } else { Ok(found.exit_code) }
     }
+
+    async fn out_of_memory(&self, server: &str) -> Result<bool> { Ok(self.existing(server).await?.out_of_memory) }
 
     async fn interrupt(&self, server: &str) -> Result<()> { self.signal(server, "INT").await }
 

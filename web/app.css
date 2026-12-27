@@ -148,6 +148,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(
 .panel>input[type=search]{width:100%;margin-bottom:22px}
 .combo{display:flex;gap:6px}
 .combo input{flex:1;font-weight:400;font-size:15px}
+.alert{border-left:3px solid var(--bad);padding:2px 0 2px 14px;margin:0 0 18px;max-width:80ch}
 .hint{border-left:3px solid var(--wait);padding:2px 0 2px 14px;margin-bottom:18px;display:grid;gap:6px;max-width:80ch}
 .quick{margin-top:14px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}

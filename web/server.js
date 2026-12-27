@@ -1,6 +1,6 @@
 // Seite eines Servers
 import{tr,lang}from'./i18n.js';
-import{h,raw,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER}from'./ui.js';
+import{h,raw,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,ramHint,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER}from'./ui.js';
 import{MC,games}from'./games.js';
 import{results,ownPack}from'./mods.js';
 import{addons}from'./addons.js';
@@ -19,16 +19,16 @@ function tabsOf(s,g){const r=x=>s.rights.includes(x),mc=s.type!='steam';
 return[['konsole','Konsole',r('console')],['config','Config',(mc||g.has_config)&&r('config')],['spieler','Spieler',(mc||g.lists?.length>0)&&r('players')],['mods',LOADER[s.type]||g.mods?'Mods':'Plugins',r('mods')&&(s.type=='paper'||!!LOADER[s.type]||!!g.mods)],['backups','Backups',r('backup')],['dateien','Dateien',r('files')],['einstellungen','Einstellungen',isAdmin()]].filter(t=>t[2])}
 
 export function serverPage(s,wanted,game={}){const name=s.name,url=a=>`/api/servers/${encodeURIComponent(name)}/${a}`,tabs=tabsOf(s,game),tab=(tabs.find(t=>t[0]==wanted)||tabs[0]||[])[0];
-const light=lamp(),use=usage(),ver=h('span'),who=h('span'),hero=h('div',{class:'hero'}),body=h('div');
+const light=lamp(),use=usage(),ver=h('span'),who=h('span'),hero=h('div',{class:'hero'}),alert=h('p',{class:'alert',role:'status'}),body=h('div');
 let view={};const tick=async()=>{const j=await api(url('log'),null,{quiet:true});paint(j);view.tick?.(j);return j};
 const ctl=controls(name,tick),kill=h('button',{class:'quiet danger',onclick:async()=>{if(loading?await ask('Laden abbrechen?','Was schon da ist, bleibt. Später geht es unter „Einstellungen“ weiter.','Laden abbrechen'):await ask('Server sofort beenden?','Nicht gespeicherte Spielstände gehen verloren. Normalerweise reicht „Stoppen“.','Sofort beenden',true)){await api(url('kill'),{});tick()}}});let loading;
 ctl.e.append(kill);
-function paint(j){loading=j.state=='installing';say(kill,loading?'Laden abbrechen':'Sofort beenden');light.set(j.state);use.set(j);ver.textContent=versionText(j.ver);who.textContent=playersText(j.players)+(j.players?.map?', '+tr(`Karte ${j.players.map}`):'');who.hidden=!j.players;who.title=j.players?.names?.join(', ')||'';hero.classList.toggle('off',j.state=='stopped');ctl.set(j.state,j.rights||s.rights);kill.hidden=!(j.rights||s.rights).includes('kill')||j.state=='stopped'}
+function paint(j){loading=j.state=='installing';say(kill,loading?'Laden abbrechen':'Sofort beenden');light.set(j.state);use.set(j);ver.textContent=versionText(j.ver);who.textContent=playersText(j.players)+(j.players?.map?', '+tr(`Karte ${j.players.map}`):'');who.hidden=!j.players;who.title=j.players?.names?.join(', ')||'';hero.classList.toggle('off',j.state=='stopped');say(alert,j.problem||'');alert.hidden=!j.problem||j.state!='stopped';ctl.set(j.state,j.rights||s.rights);kill.hidden=!(j.rights||s.rights).includes('kill')||j.state=='stopped'}
 hero.append(cover(gameOf(s)),h('div',{},h('div',{class:'top'},h('div',{},h('h1',{},raw(name)),h('div',{class:'meta'},light.e,who,ver,s.port?h('span',{},`Port ${s.port}`):null)),ctl.e),use.e));
 const views={konsole,config,spieler,mods,backups,dateien,einstellungen};
 if(tab)view=views[tab]({s,url,body,tick,game})||{};else body.append(h('p',{class:'empty'},'Mehr hat ein Admin für dich auf diesem Server nicht freigegeben.'));
 paint(s);
-return{e:h('div',{},hero,tabs.length>1&&h('nav',{class:'tabs','aria-label':'Bereiche'},tabs.map(t=>h('a',{href:'#'+serverPath(name,t[0]),'aria-current':t[0]==tab?'page':null},t[1]))),body),tick}}
+return{e:h('div',{},hero,alert,tabs.length>1&&h('nav',{class:'tabs','aria-label':'Bereiche'},tabs.map(t=>h('a',{href:'#'+serverPath(name,t[0]),'aria-current':t[0]==tab?'page':null},t[1]))),body),tick}}
 
 function konsole({s,url,body,tick,game}){const log=h('pre',{class:'console',tabIndex:0,'aria-label':'Konsole'}),line=h('input',{placeholder:'Befehl eingeben','aria-label':'Konsolenbefehl',autocomplete:'off',spellcheck:false});let first=true;
 if(game.notes?.length)body.append(h('div',{class:'hint'},game.notes.map(t=>h('p',{},t))));
@@ -123,7 +123,7 @@ body.append(box);browse('')}
 function einstellungen({s,url,body,tick}){const mc=MC.includes(s.type),steam=s.type=='steam';
 const port=h('input',{value:s.port||'',inputMode:'numeric'}),ports=h('input',{value:s.ports||'',placeholder:'z. B. +1, 27016'}),ram=h('input',{value:(steam?s.mem:s.ram)||'',inputMode:'decimal'}),cores=h('input',{value:s.cores||'',inputMode:'decimal'}),auto=check('Beim Start automatisch updaten',{checked:s.autoupdate!==false},'Ausgeschaltet startet der Server sofort mit der vorhandenen Version.'),start=check('Nach einem Neustart des Rechners automatisch starten',{checked:s.autostart!==false},'Nur, wenn er vorher lief. Einen gestoppten Server lässt das Panel aus.');
 body.append(zugriff(url),panel('Leistung und Netzwerk',form({class:'stack'},async()=>{await api(url('port'),{port:port.value,ports:ports.value,ram:ram.value,cores:cores.value,autoupdate:auto.input.checked,autostart:start.input.checked});toast('Gespeichert. Gilt ab dem nächsten Start.')},
-h('div',{class:'fields'},field('Port',port),field('Weitere Ports',ports,'Für Serverliste oder Voice-Chat. +1 ist der Port nach dem Hauptport.'),field('RAM in GB',ram),field('CPU-Kerne',cores)),steam&&auto,start,h('button',{class:'primary'},'Einstellungen speichern'))));
+h('div',{class:'fields'},field('Port',port),field('Weitere Ports',ports,'Für Serverliste oder Voice-Chat. +1 ist der Port nach dem Hauptport.'),field('RAM in GB',ram,ramHint(gameOf(s),steam)),field('CPU-Kerne',cores)),steam&&auto,start,h('button',{class:'primary'},'Einstellungen speichern'))));
 const ver=h('select',{'aria-label':'Minecraft-Version'},option('Lädt …','')),soft=h('div',{class:'stack'});
 if(mc){soft.append(form({class:'inline'},async()=>{if(!await ask(`Zu Version ${ver.value} wechseln?`,'Welten lassen sich nicht auf ältere Versionen zurücksetzen. Mach vorher ein Backup.','Version wechseln'))return;await api(url('version'),{version:ver.value});s.version=ver.value;tick()},ver,h('button',{},'Version wechseln')));
 api('/api/versions/'+s.type).then(l=>{ver.replaceChildren(...l.map(v=>new Option(v)));ver.value=l.includes(s.version)?s.version:l[0]})}

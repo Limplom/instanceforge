@@ -82,7 +82,7 @@ fn status(state: &AppState, spec: &ServerSpec, admin: bool) -> Value {
     }).unwrap_or_default();
     let phase = live.state();
     json!({
-        "players": live.players(),
+        "players": live.players(), "problem": live.problem(),
         "state": phase, "ver": ver, "backup": live.backing_up(), "cpucores": cores,
         "cpu": usage.map(|u| (u.cpu_percent / f64::from(cores)).clamp(0.0, 100.0)),
         "used": usage.map(|u| u.memory_bytes),

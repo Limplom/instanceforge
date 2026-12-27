@@ -115,6 +115,7 @@ Jeder `POST` angemeldeter Benutzer und jeder Backup-Download wird mit Ergebnis e
 | `port`, `ram`, `cores`, `mem` | alte Fassung: Text oder `null`. Die Tests nehmen auch Zahlen. `ram` in GB (Heap bei Minecraft), `mem` dasselbe als Obergrenze bei Steam |
 | `cpu`, `used`, `limit`, `cpucores` | Prozent der erlaubten Kerne, Bytes ohne Dateicache, Grenze in Bytes (Minecraft: `ram` + 1 GB); `null`, wenn nicht messbar oder gestoppt |
 | `players` | **Rust:** `null` (unbekannt oder gestoppt) oder `{online, max, map, name, names: [..]}`, etwa alle 10 s beim Server selbst erfragt (A2S, bei Minecraft Server List Ping). Alle Texte stammen vom Server und sind nicht vertrauenswürdig. `names` kann leer oder kürzer als `online` sein |
+| `problem` | **Rust:** warum der letzte Lauf ungewollt endete, zurzeit nur fehlender RAM; sonst `null`. Gilt bis zum nächsten Start |
 | `java`, `installed`, `loader`, `pack` | `pack`: `{title, version, slug, missing?: [{name, url}]}` |
 | `autostart` | nach einem Neustart des Rechners wieder starten, wenn der Server vorher lief; fehlt = an |
 | `appid`, `mod`, `beta`, `autoupdate` | nur Steam; `autoupdate` fehlt = an |
@@ -128,7 +129,7 @@ Jeder `POST` angemeldeter Benutzer und jeder Backup-Download wird mit Ergebnis e
 - `pack`: Modrinth-Projekt oder `upload:<16 Hexziffern>` aus `POST /api/modpacks`; bestimmt Typ, Version und Loader. Unbekannt: 400, abgelaufen oder nichts Passendes: 404. Es bleibt kein halber Server zurück.
 - **Rust:** fehlendes oder unsinniges `ram` gibt schon hier 400. Fehlt bei Steam das Feld `ports`, gelten die Ports aus der Spielbeschreibung; ein leerer Text heißt weiter: keine.
 
-**GET `/api/servers/{n}/log`** → `{log, state, backup, ver, cpu, used, limit, cpucores}`. `log`: die letzten 400 Zeilen; `backup`: Es läuft gerade ein Backup oder eine Wiederherstellung. **Rust:** dazu `rights` und `players` wie in der Serverliste; ohne `console` ist `log` leer.
+**GET `/api/servers/{n}/log`** → `{log, state, backup, ver, cpu, used, limit, cpucores}`. `log`: die letzten 400 Zeilen; `backup`: Es läuft gerade ein Backup oder eine Wiederherstellung. **Rust:** dazu `rights`, `players` und `problem` wie in der Serverliste; ohne `console` ist `log` leer.
 
 **POST `/api/servers/{n}/…`**
 

@@ -275,6 +275,12 @@ async fn limits_hold() {
         assert_eq!(p.sh("klein", &hog(20)).await.0, 0);
         let (code, out) = p.sh("gross", &hog(200)).await;
         assert!(code != 0 && !out.contains("fertig"), "RAM-Grenze greift nicht: {code} {out}");
+        // Der Grund ist nachher noch zu erfahren, bei einem gewöhnlichen Absturz aber nicht
+        for (name, script, want) in [("voll", hog(200), true), ("kaputt", "exit 3".into(), false)] {
+            p.docker.start(&p.spec(name, &script)).await.unwrap();
+            assert_ne!(p.docker.wait(name).await.unwrap(), 0);
+            assert_eq!(p.docker.out_of_memory(name).await.unwrap(), want, "{name}");
+        }
         // tmpfs zählt mit und ist selbst begrenzt
         assert_ne!(p.sh("tmp", "head -c 300M /dev/zero > /tmp/x && echo fertig").await.0, 0);
 

@@ -9,7 +9,10 @@ use tokio::sync::{broadcast, mpsc};
 
 /// Verhält sich wie ein Minecraft-Server, der `BOOT` zum Starten braucht und auf `stop` endet.
 #[derive(Default)]
-pub struct Fake(Mutex<HashMap<String, Box1>>, pub Mutex<Vec<std::net::SocketAddr>>);
+pub struct Fake(Mutex<HashMap<String, Box1>>, pub Mutex<Vec<std::net::SocketAddr>>, Mutex<Ending>);
+/// Exit-Code und ob der Kernel wegen vollem RAM abgebrochen hat.
+#[derive(Clone, Copy, Default)]
+struct Ending { code: i64, oom: bool }
 struct Box1 { out: Option<broadcast::Sender<String>>, input: Vec<String>, starts: usize }
 const BOOT: Duration = Duration::from_millis(150);
 
@@ -57,7 +60,8 @@ impl Runtime for Fake {
         })
     }
     async fn is_running(&self, server: &str) -> Result<bool> { Ok(self.0.lock().unwrap().get(server).is_some_and(|b| b.out.is_some())) }
-    async fn wait(&self, _: &str) -> Result<i64> { Ok(0) }
+    async fn wait(&self, _: &str) -> Result<i64> { Ok(self.2.lock().unwrap().code) }
+    async fn out_of_memory(&self, _: &str) -> Result<bool> { Ok(self.2.lock().unwrap().oom) }
     async fn interrupt(&self, server: &str) -> Result<()> { self.end(server); Ok(()) }
     async fn kill(&self, server: &str) -> Result<()> { self.end(server); Ok(()) }
     async fn remove(&self, server: &str) -> Result<()> { self.0.lock().unwrap().remove(server); Ok(()) }
@@ -147,6 +151,33 @@ async fn crash_kill_and_failed_start() {
     super::dir(&t.p.state, "mc").unwrap().remove("server.jar").unwrap();
     assert_eq!(t.act("start", json!({})).await, StatusCode::BAD_REQUEST);
     assert_eq!(t.state().await, "stopped");
+}
+
+#[tokio::test]
+async fn names_missing_ram_as_reason() {
+    let t = Test::new().await;
+    let problem = async || t.p.get("/api/servers/mc/log", &t.chef).await.1["problem"].clone();
+    let run = async |ending: Ending, line: Option<&str>, stop: bool| {
+        *t.fake.2.lock().unwrap() = ending;
+        t.act("start", json!({})).await;
+        t.wait("running").await;
+        assert_eq!(problem().await, Value::Null, "ein neuer Start räumt die Meldung weg");
+        if let Some(line) = line {
+            let _ = t.fake.0.lock().unwrap()["mc"].out.as_ref().unwrap().send(line.into());
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        if stop { t.act("stop", json!({})).await; } else { t.fake.end("mc"); }
+        t.wait("stopped").await;
+        problem().await
+    };
+    let text = "Dem Server ist der RAM ausgegangen, erlaubt sind 2 GB. Mehr kann ein Admin in den Einstellungen des Servers eintragen.";
+    let heap = Some("java.lang.OutOfMemoryError: Java heap space");
+    assert_eq!(run(Ending { code: 137, oom: true }, None, false).await, text);
+    assert!(t.p.get("/api/servers/mc/log", &t.chef).await.1["log"].as_str().unwrap().ends_with(&format!("[Panel] {text}")));
+    assert_eq!(run(Ending { code: 1, oom: false }, heap, false).await, text);
+    assert_eq!(run(Ending { code: 1, oom: false }, None, false).await, Value::Null, "anderer Absturz");
+    assert_eq!(run(Ending { code: 0, oom: true }, heap, false).await, Value::Null, "im Spiel beendet");
+    assert_eq!(run(Ending { code: 137, oom: true }, heap, true).await, Value::Null, "gewollt gestoppt");
 }
 
 #[tokio::test]

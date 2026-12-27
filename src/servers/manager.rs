@@ -48,6 +48,10 @@ struct Inner {
     usage: Option<Usage>,
     /// Antwort der letzten Abfrage, `None`: unbekannt.
     players: Option<Players>,
+    /// Java hat gemeldet, dass sein Speicher voll ist.
+    heap_full: bool,
+    /// Warum der letzte Lauf ungewollt endete, soweit bekannt. Gilt bis zum nächsten Start.
+    problem: Option<String>,
     /// Zählt die Starts, damit eine alte Wartezeit keinen neuen Lauf trifft.
     run: u64,
     /// Ein Backup oder eine Wiederherstellung läuft. Eigener Schalter, weil der Server dabei weiterlaufen darf.
@@ -70,6 +74,7 @@ impl Live {
     pub fn version(&self) -> Option<String> { self.lock().version.clone() }
     pub fn usage(&self) -> Option<Usage> { self.lock().usage }
     pub fn players(&self) -> Option<Players> { self.lock().players.clone() }
+    pub fn problem(&self) -> Option<String> { self.lock().problem.clone() }
     pub fn text(&self) -> String { self.lock().log.iter().map(String::as_str).collect::<Vec<_>>().join("\n") }
     pub fn log(&self, line: impl Into<String>) {
         let mut i = self.lock();
@@ -137,7 +142,7 @@ impl Manager {
     pub fn get(&self, name: &str) -> Arc<Live> {
         let mut all = self.live.lock().unwrap_or_else(|e| e.into_inner());
         all.entry(name.to_owned()).or_insert_with(|| Arc::new(Live {
-            inner: Mutex::new(Inner { state: State::Stopped, up: false, cancel: None, log: VecDeque::new(), version: None, usage: None, players: None, run: 0, backup: false, save_off: false, saved: false, last_backup: None, by: String::new() }),
+            inner: Mutex::new(Inner { state: State::Stopped, up: false, cancel: None, log: VecDeque::new(), version: None, usage: None, players: None, heap_full: false, problem: None, run: 0, backup: false, save_off: false, saved: false, last_backup: None, by: String::new() }),
             files: Default::default(),
         })).clone()
     }
@@ -274,6 +279,7 @@ async fn launch(state: &AppState, name: &str, live: &Arc<Live>) -> Result<()> {
     let stop_now = {
         let mut i = live.lock();
         (i.up, i.version, i.usage, i.players) = (true, None, None, None);
+        (i.heap_full, i.problem) = (false, None);
         i.run += 1;
         let stop = i.state != State::Starting; // inzwischen auf Stoppen oder Neu starten geklickt
         if !stop { set_wanted(state, name, true); }
@@ -322,6 +328,8 @@ fn interrupt_later(state: &AppState, name: &str) {
 
 /// Konsole mitlesen, bis der Container endet, und dann den Zustand weiterschalten.
 async fn follow(state: AppState, name: String, live: Arc<Live>, mut tail: usize) {
+    // Eine Änderung während des Laufs gilt erst ab dem nächsten Start
+    let ram = spec(&state, &name).ok().and_then(|s| s.ram);
     let meter = tokio::spawn(measure(state.clone(), name.clone(), live.clone()));
     let count = tokio::spawn(count_players(state.clone(), name.clone(), live.clone()));
     let code = loop {
@@ -343,8 +351,13 @@ async fn follow(state: AppState, name: String, live: Arc<Live>, mut tail: usize)
     // Manche Spiele stürzen nach dem Speichern beim Aufräumen ab. War das Stoppen gewollt, sähe der Code nur nach einem Fehler aus
     let wanted = matches!(live.lock().state, State::Stopping | State::Restarting);
     live.log(match code { Some(c) if c != 0 && wanted => "[Panel] Beendet".into(), Some(c) => format!("[Panel] Beendet (Code {c})"), None => "[Panel] Beendet (Code unbekannt)".to_owned() });
+    // Geplant beendet oder mit Code 0: Ein abgebrochener Nebenprozess war dann nicht der Grund
+    let killed = !wanted && code != Some(0) && state.runtime.out_of_memory(&name).await.unwrap_or(false);
+    let problem = (killed || !wanted && code != Some(0) && live.lock().heap_full).then(|| ram_text(ram));
+    if let Some(text) = &problem { live.log(format!("[Panel] {text}")); }
     let again = {
         let mut i = live.lock();
+        i.problem = problem;
         (i.up, i.usage, i.players, i.version, i.save_off) = (false, None, None, None, false);
         let again = i.state == State::Restarting;
         i.state = if again { State::Starting } else if i.backup { State::Backup } else { State::Stopped };
@@ -366,10 +379,18 @@ fn relaunch(state: AppState, name: String, live: Arc<Live>) -> futures_util::fut
     Box::pin(async move { begin(&state, &name, &live).await })
 }
 
+fn ram_text(ram: Option<u32>) -> String {
+    match ram {
+        Some(gb) => format!("Dem Server ist der RAM ausgegangen, erlaubt sind {gb} GB. Mehr kann ein Admin in den Einstellungen des Servers eintragen."),
+        None => "Dem Server ist der RAM ausgegangen, mehr hatte der Rechner nicht frei.".into(),
+    }
+}
+
 /// Meldungen des Servers auswerten.
 fn seen(live: &Live, line: &str) {
     let mut i = live.lock();
     if i.version.is_none() { i.version = version_text::live_version(line).or_else(|| steam::install::live_version(line)).map(Into::into); }
+    if line.contains("java.lang.OutOfMemoryError") { i.heap_full = true; }
     if stored(line) { i.saved = true; }
     if i.state == State::Starting && started(line) { i.state = State::Running; }
 }

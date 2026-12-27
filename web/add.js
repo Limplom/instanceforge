@@ -1,6 +1,6 @@
 // Neuen Server anlegen: Spiel oder Modpack wählen, dann einrichten
 import{tr}from'./i18n.js';
-import{h,say,option,api,work,field,check,form,panel,cover,go,serverPath,upload,toast}from'./ui.js';
+import{h,say,option,api,work,field,check,form,panel,cover,go,ramHint,serverPath,upload,toast}from'./ui.js';
 import{games,alias,MC}from'./games.js';
 import{results,ownPack}from'./mods.js';
 
@@ -26,6 +26,6 @@ const send=()=>work(b,'Wird erstellt …',async()=>{const v={game:k,type:g.t,mod
 await api('/api/servers',v);if(own&&f.file.files[0]){try{await api(`/api/servers/${encodeURIComponent(v.name)}/import`,upload(f.file.files[0]));toast('Dateien importiert.')}catch{}}go(serverPath(v.name))});
 const adv=[field('Weitere Ports',f.ports,'Leer: die Ports, die das Spiel braucht. Eigene z. B. als 27016, +1 ist der Port nach dem Hauptport.'),field('Server-App-ID',f.appid),Object.assign(field('Startbefehl',f.cmd,'{PORT} wird durch den Port ersetzt.'),{className:'field wide'})];
 root.replaceChildren(h('div',{class:'head'},h('h1',{},pack?pack.title:g.n),h('button',{onclick:()=>choose(root,!!pack)},pack?'Anderes Modpack':'Anderes Spiel')),
-h('div',{class:'new'},form({class:'panel stack'},send,h('div',{class:'fields'},field('Servername',f.name,'Ohne Leerzeichen'),!steam&&!own&&!pack&&field('Minecraft-Version',f.version),field('Port',f.port),field('RAM in GB',f.ram,steam?'Leer: keine Grenze':null),field('CPU-Kerne',f.cores,'Leer: alle'),own&&field('Java',f.java),own&&field('Startbefehl',f.cmd),own&&field('Serverdateien (JAR oder ZIP)',f.file)),
+h('div',{class:'new'},form({class:'panel stack'},send,h('div',{class:'fields'},field('Servername',f.name,'Ohne Leerzeichen'),!steam&&!own&&!pack&&field('Minecraft-Version',f.version),field('Port',f.port),field('RAM in GB',f.ram,ramHint(k,steam)),field('CPU-Kerne',f.cores,'Leer: alle'),own&&field('Java',f.java),own&&field('Startbefehl',f.cmd),own&&field('Serverdateien (JAR oder ZIP)',f.file)),
 steam&&(other||g.cmd?.includes('BitteAendern')?h('div',{class:'fields'},adv):h('details',{class:'wide'},h('summary',{},'Startbefehl und weitere Ports'),h('div',{class:'fields',style:'margin-top:14px'},adv))),steam?account:eula,b),
 h('aside',{class:'stack'},cover(k),hints.map(t=>h('p',{class:'muted'},t)))));f.name.focus()}
