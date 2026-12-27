@@ -5,6 +5,7 @@
 //! verwirft, hält vorher `InUse`; davon gibt es je Profil höchstens eines.
 pub mod install;
 mod login;
+mod qr;
 #[cfg(test)]
 pub mod tests;
 
@@ -45,7 +46,7 @@ pub fn routes() -> Router<AppState> {
 /// Stand der Anmeldung, wie ihn die Oberfläche kennt.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Step { Busy, Code, Confirm, Ok, Error }
+enum Step { Busy, Code, Confirm, Qr, Ok, Error }
 
 enum Command { Code(String), Cancel }
 
@@ -56,6 +57,8 @@ struct Profile {
     /// Woher der Code kommt: `app` oder `mail`.
     source: Option<&'static str>,
     again: bool,
+    /// QR-Code zum Scannen, je Zeile eine Folge aus 0 und 1.
+    qr: Vec<String>,
     error: String,
     log: VecDeque<String>,
     commands: Option<mpsc::Sender<Command>>,
@@ -103,10 +106,15 @@ fn steam_user(state: &AppState, who: &str) -> Option<String> {
     Some(serde_json::from_slice::<Value>(&data).ok()?["user"].as_str()?.to_owned())
 }
 
-fn save_user(state: &AppState, who: &str, user: &str) -> std::io::Result<()> {
+/// Mit QR-Code angemeldet? Dann lädt DepotDownloader statt SteamCMD.
+fn by_qr(state: &AppState, who: &str) -> bool {
+    std::fs::read(profile_dir(state, who).join("steam.json")).ok().and_then(|d| serde_json::from_slice::<Value>(&d).ok()).is_some_and(|j| j["qr"] == true)
+}
+
+fn save_user(state: &AppState, who: &str, user: &str, qr: bool) -> std::io::Result<()> {
     use std::io::Write;
     let path = profile_dir(state, who).join("steam.json");
-    std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?.write_all(json!({ "user": user }).to_string().as_bytes())
+    std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?.write_all(json!({ "user": user, "qr": qr }).to_string().as_bytes())
 }
 
 /// Gespeicherte Anmeldung löschen.
@@ -142,11 +150,11 @@ fn account_job(account: &InUse, command: Vec<String>) -> ContainerSpec {
 fn job_name(who: &str) -> String { format!("steam.{who}") }
 
 async fn status(State(state): State<AppState>, Admin(user): Admin) -> Answer {
-    let name = steam_user(&state, &user.name);
+    let (name, by_qr) = (steam_user(&state, &user.name), by_qr(&state, &user.name));
     let mut all = state.servers.steam.lock();
     let p = all.entry(user.name).or_default();
     let log = p.log.iter().map(String::as_str).collect::<Vec<_>>().join("\n");
-    Ok(Json(json!({ "user": name, "log": log, "step": p.step, "source": p.source, "again": p.again, "error": p.error })))
+    Ok(Json(json!({ "user": name, "by_qr": by_qr, "qr": p.qr, "log": log, "step": p.step, "source": p.source, "again": p.again, "error": p.error })))
 }
 
 async fn login(State(state): State<AppState>, user: User, request: Request) -> Answer {
@@ -162,12 +170,16 @@ async fn start_login(state: &AppState, user: &User, request: Request) -> Answer 
     let j: Map<String, Value> = serde_json::from_slice(&body).map_err(|_| invalid())?;
     let text = |k: &str| j.get(k).and_then(Value::as_str).unwrap_or_default();
     let (name, password) = (text("user").trim(), text("password"));
-    if !(2..=64).contains(&name.len()) || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
-        return Err(Error::bad("Bitte den Accountnamen eingeben, mit dem du dich bei Steam anmeldest (nicht die E-Mail-Adresse oder den Anzeigenamen)"));
-    }
-    if password.is_empty() { return Err(Error::bad("Bitte das Passwort eingeben")); }
-    if password.chars().count() > 256 || password.chars().any(char::is_control) {
-        return Err(Error::bad("Das Passwort enthält Zeilenumbrüche oder andere Steuerzeichen"));
+    let qr = j.get("qr") == Some(&true.into());
+    // Mit QR-Code kennt nur die Steam-App Name und Passwort
+    if !qr {
+        if !(2..=64).contains(&name.len()) || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+            return Err(Error::bad("Bitte den Accountnamen eingeben, mit dem du dich bei Steam anmeldest (nicht die E-Mail-Adresse oder den Anzeigenamen)"));
+        }
+        if password.is_empty() { return Err(Error::bad("Bitte das Passwort eingeben")); }
+        if password.chars().count() > 256 || password.chars().any(char::is_control) {
+            return Err(Error::bad("Das Passwort enthält Zeilenumbrüche oder andere Steuerzeichen"));
+        }
     }
     let free = || if steam_user(state, &user.name).is_some() { Err(Error::conflict("Du bist schon mit einem Steam-Konto angemeldet. Bitte erst abmelden")) } else { Ok(()) };
     free()?;
@@ -178,7 +190,7 @@ async fn start_login(state: &AppState, user: &User, request: Request) -> Answer 
     User::from_request_parts(&mut parts, state).await?.require_admin()?;
     let (commands, receiver) = mpsc::channel(8);
     account.change(|p| *p = Profile { in_use: true, step: Some(Step::Busy), commands: Some(commands), ..Default::default() });
-    tokio::spawn(login::run(account, name.to_owned(), password.to_owned(), receiver));
+    tokio::spawn(login::run(account, (!qr).then(|| (name.to_owned(), password.to_owned())), receiver));
     Ok(Json(json!({})))
 }
 
@@ -223,6 +235,8 @@ async fn end_login(state: &AppState, user: &User) -> Answer {
     let account = claim(state, &user.name)
         .ok_or_else(|| Error::conflict("Gerade wird ein Server mit diesem Konto geladen oder angemeldet. Bitte warten, bis das fertig ist"))?;
     if let Some(name) = steam_user(state, &user.name) {
+        // DepotDownloader kann sich bei Steam nicht abmelden, dort bleibt nur das Löschen
+        if by_qr(state, &user.name) { forget(&account)?; return Ok(Json(json!({}))); }
         // Erst bei Steam abmelden, danach die gespeicherte Anmeldung in jedem Fall löschen
         let command = ["timeout", "-k", "5", "30", "steamcmd", "+login", &name, "+logout", "+quit"].map(String::from).to_vec();
         if let Err(e) = state.runtime.run(&account_job(&account, command), &|_| {}).await { tracing::warn!("Abmelden bei Steam ging nicht: {e}"); }

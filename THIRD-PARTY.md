@@ -27,6 +27,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## DepotDownloader
+The Steam image contains the unmodified program [DepotDownloader](https://github.com/SteamRE/DepotDownloader) (GPL-2.0). It is downloaded from its makers when the image is built and is not part of this repository or the package.
+
 ## Sample files
 `games/samples/` contains default settings as the game servers ship or create them. They are only used to check the game descriptions and do not end up in the finished program. They belong to their respective makers and are not covered by this project's license. Rights holders who do not want this are asked to open an issue.
 

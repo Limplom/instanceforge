@@ -1,5 +1,5 @@
 //! Steam-Server laden, aktualisieren, starten und ihre Version anzeigen.
-use super::{InUse, home, image, plain, steam_user};
+use super::{InUse, by_qr, home, image, plain, qr, steam_user};
 use crate::{
     error::{Error, Result},
     files::ServerDir,
@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 ///   Laden, die im Kontoordner liegt. `workshop` und `common` füllen manche Server selbst, die bleiben.
 ///
 /// Es läuft nur ein Auftrag und kein Server im Ordner, also ändert ihn währenddessen niemand.
-const WITH_ACCOUNT: &str = r#"
+const BEFORE: &str = r#"
 set -eo pipefail
 server=$1 app=$2 validate=$3; shift 3
 links() {
@@ -38,16 +38,18 @@ links
 mkdir -p /server/steamapps /account/manifests
 find /server/steamapps/ -mindepth 1 -maxdepth 1 ! -name workshop ! -name common -exec rm -rf {} +
 manifest=/server/steamapps/appmanifest_$app.acf saved=/account/manifests/$server-$app.acf
+"#;
+const STEAMCMD: &str = r#"
 if [ -n "$validate" ]; then rm -f "$saved"; elif [ -f "$saved" ]; then cp "$saved" "$manifest"; fi
 steamcmd "$@"
 links
 if [ -f "$manifest" ]; then cp "$manifest" "$saved"; fi
 "#;
 
-/// Anfang eines Befehls mit Konto, dahinter folgen die Angaben für SteamCMD.
-fn guarded(spec: &ServerSpec, validate: bool) -> Vec<String> {
+/// Anfang eines Befehls mit Konto, dahinter folgen die Angaben für `load`.
+fn guarded(spec: &ServerSpec, validate: bool, load: &str) -> Vec<String> {
     let app = spec.steam.appid.unwrap_or_default().to_string();
-    ["bash", "-c", WITH_ACCOUNT, "bash", &spec.name, &app, if validate { "1" } else { "" }].map(String::from).to_vec()
+    ["bash", "-c", &[BEFORE, load].concat(), "bash", &spec.name, &app, if validate { "1" } else { "" }].map(String::from).to_vec()
 }
 
 /// Workshop-Einträge mit dem Konto laden, das zum Server gehört. Es sieht dieselben Schutzschritte wie beim Laden des Servers.
@@ -55,11 +57,17 @@ pub fn workshop_job(state: &AppState, spec: &ServerSpec, account: &InUse, app: u
     let user = steam_user(state, &account.who).ok_or_else(|| Error::bad(NO_LOGIN))?;
     let mut job = container(state, spec, image(), Vec::new());
     (job.ports, job.memory_bytes) = (Vec::new(), Some(2 << 30));
-    job.command = guarded(spec, false);
+    job.account = Some(home(state, &account.who));
+    if by_qr(state, &account.who) {
+        job.command = guarded(spec, false, &[qr::FETCH, qr::WORKSHOP].concat());
+        job.command.extend([app.to_string(), user]);
+        job.command.extend(ids.iter().cloned());
+        return Ok(job);
+    }
+    job.command = guarded(spec, false, STEAMCMD);
     job.command.extend(["+force_install_dir", "/server", "+login", &user].map(String::from));
     for id in ids { job.command.extend(["+workshop_download_item".into(), app.to_string(), id.clone()]); }
     job.command.push("+quit".into());
-    job.account = Some(home(state, &account.who));
     Ok(job)
 }
 const NO_LOGIN: &str = "Für diesen Server ist kein Steam-Konto angemeldet. Bitte in den Einstellungen unter „Steam-Konto“ anmelden";
@@ -91,20 +99,24 @@ pub async fn install(state: &AppState, spec: &ServerSpec, live: &Live, account: 
         }
         Some(a) => {
             let user = steam_user(state, &a.who).ok_or_else(|| Error::bad(NO_LOGIN))?;
-            job.command = [guarded(spec, validate), arguments(spec, &user, validate)?].concat();
+            job.command = if by_qr(state, &a.who) { [guarded(spec, validate, &[qr::FETCH, qr::SERVER].concat()), qr::arguments(spec, &user, validate)?].concat() }
+                else { [guarded(spec, validate, STEAMCMD), arguments(spec, &user, validate)?].concat() };
             job.account = Some(home(state, &a.who));
         }
     }
+    let (with_qr, quiet) = (account.is_some_and(|a| by_qr(state, &a.who)), qr::Quiet::default());
     let [expired, unknown, denied, broken] = [const { AtomicBool::new(false) }; 4];
     let log = |line: String| {
         let line = plain(&line);
         let l = line.to_lowercase();
-        if ["cached credentials not found", "cached credential not found", "cached credentials is invalid", "cached credential is invalid", "invalid cached credentials"].iter().any(|x| l.contains(x)) {
+        if ["cached credentials not found", "cached credential not found", "cached credentials is invalid", "cached credential is invalid", "invalid cached credentials",
+            "enter account password for", "access token was rejected"].iter().any(|x| l.contains(x)) {
             expired.store(true, Ordering::Relaxed);
         }
-        if l.contains("(no subscription)") { denied.store(true, Ordering::Relaxed); }
+        if ["(no subscription)", "is not available from this account", "from 0 depots"].iter().any(|x| l.contains(x)) { denied.store(true, Ordering::Relaxed); }
         if l.contains("state is 0x6") { broken.store(true, Ordering::Relaxed); }
         if l.contains("(missing configuration)") { unknown.store(true, Ordering::Relaxed); }
+        if with_qr && !quiet.shows(&line) { return; }
         if !line.trim().is_empty() { live.log(anonymous(&line)); }
     };
     let mut exit = state.runtime.run(&job, &log).await?;
@@ -124,6 +136,8 @@ pub async fn install(state: &AppState, spec: &ServerSpec, live: &Live, account: 
         0 => Ok(()),
         _ if denied.load(Ordering::Relaxed) => Err(Error::bad(if account.is_some() { "Das angemeldete Steam-Konto besitzt dieses Spiel nicht" } else { NEEDS_ACCOUNT })),
         _ if account.is_some() && expired.load(Ordering::Relaxed) => Err(Error::bad("Die Anmeldung bei Steam ist abgelaufen. Bitte in den Einstellungen unter „Steam-Konto“ abmelden und neu anmelden")),
+        127 if with_qr => Err(Error::bad(qr::NO_PROGRAM)),
+        _ if with_qr => Err(Error::bad("DepotDownloader-Fehler, bitte erneut installieren")),
         _ => Err(Error::bad("SteamCMD-Fehler, bitte erneut installieren")),
     }
 }
@@ -138,6 +152,8 @@ fn empty(dir: &ServerDir, spec: &ServerSpec) -> bool {
 
 /// Die Konsole sehen auch andere Benutzer: Kontoname und Steam-ID weglassen.
 pub fn anonymous(line: &str) -> String {
+    if line.starts_with("Logging '") { return "Logging in to Steam".into(); }
+    if line.starts_with("Enter account password for") { return "Not logged in to Steam".into(); }
     const LOGIN: &str = "Logging in user '";
     let Some((before, rest)) = line.split_once(LOGIN) else { return line.to_owned() };
     let rest = rest.split_once('\'').map_or("", |(_, r)| r);
@@ -192,10 +208,14 @@ pub fn version_text(dir: &ServerDir, spec: &ServerSpec, live: Option<&str>) -> S
         value.and_then(|v| v.parse::<u32>().ok()).filter(|n| *n > 0)
     };
     let build = number("buildid");
-    if live.is_none() && build.is_none() { return "Noch nicht installiert".into(); }
+    // DepotDownloader nennt keine Build-Nummer
+    let loaded = dir.read(&format!("steamapps/geladen_{}", spec.steam.appid.unwrap_or_default()), 1 << 10).ok()
+        .and_then(|t| String::from_utf8_lossy(&t).split('"').nth(3)?.parse::<u32>().ok()).filter(|_| build.is_none());
+    if live.is_none() && build.is_none() && loaded.is_none() { return "Noch nicht installiert".into(); }
     let mut parts = Vec::new();
     if let Some(v) = live { parts.push(format!("Version {v}")); }
     if let Some(b) = build { parts.push(format!("Build {b}{}", number("LastUpdated").map_or(String::new(), |t| format!(" (geladen am {})", date(t))))); }
+    if let Some(t) = loaded { parts.push(format!("Geladen am {}", date(t))); }
     if let Some(b) = &spec.steam.beta { parts.push(format!("Zweig {b}")); }
     parts.join(" · ")
 }
@@ -241,6 +261,8 @@ mod tests {
         assert_eq!(version_text(&t.dir(), &s, Some("1.2")), "Version 1.2 · Build 274 (geladen am 24.12.2026) · Zweig unity");
         t.dir().write("steamapps/appmanifest_5.acf", b"\"buildid\"\t\t\"<b>\"").unwrap();
         assert_eq!(version_text(&t.dir(), &s, None), "Noch nicht installiert");
+        t.dir().write("steamapps/geladen_5", b"\"LastUpdated\" \"1798148646\"\n").unwrap();
+        assert_eq!(version_text(&t.dir(), &s, None), "Geladen am 24.12.2026 · Zweig unity");
     }
 
     #[test]

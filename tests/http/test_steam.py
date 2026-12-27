@@ -72,6 +72,32 @@ class Konto(Hilfen):
         c = self.benutzer("admin"); self.anmelden(c, "handy")
         self.schritt(c, "confirm"); self.assertEqual(self.schritt(c, "ok", "error")["step"], "ok")
 
+    def test_qr_code(self):
+        c = self.benutzer("admin")
+        self.gut(c.post("/api/steam", {"qr": True})); j = self.schritt(c, "qr")
+        self.assertEqual((j["qr"], j["user"]), (["10", "01"], None))
+        self.assertNotIn("█", j["log"])
+        self.fehler(c.post("/api/steam", {"qr": True}), 409, "läuft schon")
+        self.assertEqual(self.benutzer("admin").get("/api/steam")["qr"], [], "den Code sieht nur das eigene Profil")
+        self.bis(lambda: c.get("/api/steam")["qr"] == ["01", "10"], "neuer Code kommt nicht an")
+        j = self.schritt(c, "ok", "error"); self.assertEqual((j["step"], j["user"], j["by_qr"], j["qr"]), ("ok", "qrkonto", True, []))
+        s = self.server("steam", wer=c, account=True, beta="test"); log = s.log()
+        self.assertIn("Installation fertig", log); self.assertIn("-os linux -branch test -validate", log)
+        self.assertRegex(s.info()["ver"], r"^Geladen am \d\d\.\d\d\.\d{4} · Zweig test$")
+        self.assertNotIn("Pre-allocating", log)
+        # Buchführung aus dem Serverordner zählt nicht, die eigene schon
+        os.makedirs(s.ordner + "/.DepotDownloader"); open(s.ordner + "/.DepotDownloader/falle", "w").close()
+        self.gut(s.post("/install", wer=c)); s.warte("stopped")
+        self.assertIn("Buchführung vorhanden", s.log()); self.assertNotIn("FALLE", s.log())
+        self.assertFalse(os.path.exists(s.ordner + "/.DepotDownloader"))
+        self.assertIn("besitzt dieses Spiel nicht", self.server("steam", wer=c, account=True, appid="666").log())
+        self.gut(c.post("/api/steam/logout")); self.assertEqual((c.get("/api/steam")["user"], self.auf_platte("TOKEN-qrkonto-")), (None, []))
+
+    def test_qr_code_abbrechen(self):
+        c = self.benutzer("admin"); self.gut(c.post("/api/steam", {"qr": True})); self.schritt(c, "qr")
+        self.gut(c.post("/api/steam/cancel"))
+        j = self.schritt(c, "error"); self.assertEqual((j["error"], j["user"], j["qr"]), ("Anmeldung abgebrochen.", None, []))
+
     def test_abbrechen(self):
         c = self.benutzer("admin"); self.anmelden(c, "mail"); self.schritt(c, "code")
         self.gut(c.post("/api/steam/cancel"))

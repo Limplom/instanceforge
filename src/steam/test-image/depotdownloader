@@ -1,0 +1,33 @@
+#!/bin/bash
+# Nachgebautes DepotDownloader. Mit -qr zeigt es zwei Codes nacheinander und meldet dann das Konto „qrkonto“ an.
+qr= user= app= item= dir=.
+echo "Aufruf: $*"
+while [ $# -gt 0 ]; do
+  case $1 in -qr) qr=1 ;; -username) user=$2; shift ;; -app) app=$2; shift ;; -pubfile) item=$2; shift ;; -dir) dir=$2; shift ;; esac
+  shift
+done
+store=$HOME/.local/share/IsolatedStorage/aaa.bbb/ccc.ddd/Url.eee/AssemFiles/account.config
+if [ -n "$qr" ]; then
+  echo 'Logging in with QR code...'
+  printf 'Use the Steam Mobile App to sign in with this QR code:\n██  \n  ██\n'
+  sleep 1.5
+  printf '\nThe QR code has changed:\nUse the Steam Mobile App to sign in with this QR code:\n  ██\n██  \n'
+  sleep 1.5
+  mkdir -p "${store%/*}"
+  # Protobuf in einem ungepackten Deflate-Block: Feld 4 mit dem Paar aus Name und Token
+  pair=$'\x0a\x07qrkonto\x12\x10TOKEN-qrkonto-xx'
+  printf '\x01\x1d\x00\xe2\xff\x22\x1b%s' "$pair" > "$store"
+  echo 'App 1007 (unknown) is not available from this account.'
+  exit 1
+fi
+if ! grep -qs "TOKEN-$user-" "$store"; then printf 'Enter account password for "%s": \n' "$user"; echo 'Error: InitializeSteam failed'; exit 1; fi
+echo "Logging '$user' into Steam3... Done!"
+if [ "$app" = 666 ]; then echo 'App 666 (Spiel) is not available from this account.'; exit 1; fi
+if [ -e "$dir/.DepotDownloader/falle" ]; then echo 'FALLE: fremde Buchführung'; fi
+if [ -e "$dir/.DepotDownloader/depot.config" ]; then echo 'Buchführung vorhanden'; fi
+mkdir -p "$dir/.DepotDownloader/staging"
+echo x > "$dir/.DepotDownloader/depot.config"
+printf 'Pre-allocating %s/spiel.dat\n 50.00%% %s/spiel.dat\n100.00%% %s/spiel.dat\n' "$dir" "$dir" "$dir"
+echo "Spieldatei $item" > "$dir/spiel.dat"
+echo 'Total downloaded: 10 bytes (20 bytes uncompressed) from 1 depots'
+echo 'Disconnected from Steam'

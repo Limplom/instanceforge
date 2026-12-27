@@ -232,8 +232,9 @@ Rules for installing: downloads only over HTTPS from `cdn.modrinth.com`, `github
 
 ## Steam account
 Only applies to the own profile.
-- **GET `/api/steam`** → `{user, step, source, again, error, log}`. `user`: signed-in account or `null`. `step`: `null`, `busy`, `code`, `confirm` (confirm on the phone), `ok`, `error`. `source`: `app` or `mail`, `again`: the last code was wrong.
+- **GET `/api/steam`** → `{user, by_qr, step, source, again, qr, error, log}`. `user`: signed-in account or `null`. `step`: `null`, `busy`, `code`, `confirm` (confirm on the phone), `qr` (scan the code), `ok`, `error`. `source`: `app` or `mail`, `again`: the last code was wrong. `qr`: the QR code as rows of `0` and `1`, quiet zone included; Steam replaces it from time to time. `by_qr`: signed in with a QR code.
 - **POST `/api/steam`** `{user, password}` starts the sign-in. 400: name not `[A-Za-z0-9_]{2,64}`, password empty, over 256 characters or with control characters. 409: a sign-in is running or there already is an account. The password only goes to SteamCMD as input, never as an argument, and is not stored.
+- **POST `/api/steam`** `{qr: true}` starts a sign-in with a QR code, without name and password. It ends after 5 minutes.
 - **POST `/api/steam/code`** `{code}`: 4 to 8 letters or digits (400), 409 if Steam is not expecting one.
 - **POST `/api/steam/cancel`** cancels.
 - **POST `/api/steam/logout`** signs out and deletes the stored sign-in. 409 while the account is in use. No error without an account.

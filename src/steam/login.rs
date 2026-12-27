@@ -1,7 +1,7 @@
 //! Anmeldung bei Steam: SteamCMD läuft in einem Terminal, das Panel beantwortet dessen Fragen. So steht das
 //! Passwort in keiner Befehlszeile, darf alle Sonderzeichen enthalten, und nach dem Code wird erst gefragt, wenn
 //! Steam ihn will.
-use super::{Command, InUse, LOG_LINES, Step, account_job, home, job_name, plain, private_dir, save_user, wipe};
+use super::{Command, InUse, LOG_LINES, Step, account_job, home, job_name, plain, private_dir, qr, save_user, wipe};
 use crate::servers::public;
 use std::time::Duration;
 use tokio::{sync::mpsc, time::{Instant, sleep_until}};
@@ -33,15 +33,24 @@ fn failure(line: &str) -> Option<&str> {
     })
 }
 
-pub async fn run(account: InUse, user: String, password: String, commands: mpsc::Receiver<Command>) {
+/// Ohne Name und Passwort: mit QR-Code.
+pub async fn run(account: InUse, credentials: Option<(String, String)>, commands: mpsc::Receiver<Command>) {
     let (state, who) = (account.state.clone(), account.who.clone());
-    let mut result = talk(&account, &user, &password, commands).await;
+    let by_qr = credentials.is_none();
+    // Reste einer Anmeldung, die ein Neustart des Panels unterbrochen hat
+    let ready = wipe(&state, &who).and_then(|()| private_dir(&home(&state, &who))).map_err(|e| public(&e.into()));
+    let mut result = match (ready, credentials) {
+        (Err(e), _) => Err(e),
+        (_, Some((user, password))) => talk(&account, &user, &password, commands).await.map(|()| user),
+        (_, None) => qr::login(&account, commands).await,
+    };
     // Nach einem Abbruch läuft der Container noch einen Moment. Erst wenn er weg ist, schreibt niemand mehr in den Ordner.
     if let Err(e) = state.runtime.remove(&job_name(&who)).await { tracing::warn!("Anmeldung bei Steam nicht aufgeräumt: {e}"); }
-    if result.is_ok() && let Err(e) = save_user(&state, &who, &user) { result = Err(public(&e.into())); }
+    if let Ok(user) = &result && let Err(e) = save_user(&state, &who, user, by_qr) { result = Err(public(&e.into())); }
     if result.is_err() && let Err(e) = wipe(&state, &who) { tracing::error!("Reste der Steam-Anmeldung nicht gelöscht: {e}"); }
     account.change(|p| {
         p.commands = None;
+        p.qr.clear();
         p.step = Some(if result.is_ok() { Step::Ok } else { Step::Error });
         p.error = result.err().unwrap_or_default();
         p.log.push_back(format!("[Panel] {}", if p.error.is_empty() { "Anmeldung erfolgreich." } else { &p.error }));
@@ -50,8 +59,6 @@ pub async fn run(account: InUse, user: String, password: String, commands: mpsc:
 
 async fn talk(account: &InUse, user: &str, password: &str, mut commands: mpsc::Receiver<Command>) -> Result<(), String> {
     let state = &account.state;
-    // Reste einer Anmeldung, die ein Neustart des Panels unterbrochen hat
-    wipe(state, &account.who).and_then(|()| private_dir(&home(state, &account.who))).map_err(|e| public(&e.into()))?;
     // Ohne Echo, sonst käme das Passwort mit der Ausgabe zurück
     let command = ["sh", "-c", "stty -echo && exec steamcmd \"$@\"", "sh", "+login", user, "+quit"].map(String::from).to_vec();
     let spec = account_job(account, command);
