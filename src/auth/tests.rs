@@ -329,6 +329,7 @@ async fn behind_https_proxy() {
         r.extensions_mut().insert(ConnectInfo(format!("{peer}:1").parse::<std::net::SocketAddr>().unwrap()));
         let (code, headers, _) = p.send(r).await;
         assert_eq!(headers["x-content-type-options"], "nosniff");
+        assert!(!headers["x-web"].is_empty(), "daran merkt ein offener Tab, dass das Panel neu ist");
         assert!(headers["content-security-policy"].to_str().unwrap().contains("frame-ancestors 'none'"));
         (code, headers.get(SET_COOKIE).map(|v| v.to_str().unwrap().to_owned()).unwrap_or_default())
     };

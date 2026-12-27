@@ -61,7 +61,22 @@ fn app(state: state::AppState) -> Router {
         .merge(https::routes())
         .layer(axum::middleware::from_fn(auth::require_panel_header)) // nach allen Routen
         .layer(axum::middleware::from_fn(auth::protect))
+        .layer(axum::middleware::map_response(async |mut r: axum::response::Response| {
+            r.headers_mut().insert("x-web", web_state().into());
+            r
+        }))
         .with_state(state)
+}
+
+/// Kennung der eingebauten Oberfläche. Ändert sie sich, lädt sich ein noch offener Tab neu
+fn web_state() -> u64 {
+    static STATE: std::sync::LazyLock<u64> = std::sync::LazyLock::new(|| {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let mut h = DefaultHasher::new();
+        (include_str!("../web/index.html"), WEB).hash(&mut h);
+        h.finish()
+    });
+    *STATE
 }
 
 const JS: &str = "text/javascript; charset=utf-8";

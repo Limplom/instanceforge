@@ -26,10 +26,13 @@ export function icon(name){const s=document.createElementNS('http://www.w3.org/2
 export function toast(text,bad){const t=h('div',{class:'toast'+(bad?' bad':'')},text);$('toasts').append(t);setTimeout(()=>t.remove(),bad?8000:3500)}
 
 export class ApiError extends Error{constructor(status,text){super(text);this.status=status}}
+/// Nach einem Update des Panels passt ein offener Tab nicht mehr zum Server. Neu geladen wird erst beim Seitenwechsel, damit nichts Getipptes verloren geht
+export const web={old:false};let seen;
+function checkWeb(r){const v=r.headers.get('x-web');if(!v||web.old)return;seen??=v;if(v!=seen){web.old=true;toast('Das Panel wurde aktualisiert. Bitte lade die Seite neu.')}}
 export async function api(url,body,{quiet}={}){const o={headers:{'X-Panel':'1'}};
 if(body){o.method='POST';if(body instanceof FormData)o.body=body;else{o.body=JSON.stringify(body);o.headers['Content-Type']='application/json'}}
 let r;try{r=await fetch(url,o)}catch{if(!quiet)toast('Das Panel ist nicht erreichbar. Prüfe die Verbindung und versuch es noch einmal.',true);throw new ApiError(0,'nicht erreichbar')}
-const j=await r.json().catch(()=>({}));
+checkWeb(r);const j=await r.json().catch(()=>({}));
 if(!r.ok){if(r.status==401&&url!='/api/login'){if(session.me)location.reload()}else if(!quiet)toast(j.error||`Fehler ${r.status}`,true);throw new ApiError(r.status,j.error||`Fehler ${r.status}`)}
 return j}
 

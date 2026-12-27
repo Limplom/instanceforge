@@ -9,6 +9,7 @@ The server answers with German texts; the web interface translates them. German 
 - Errors: a fitting status code and `{"error": "<German text>"}`. The interface shows this text, translated.
 - Order of checks: `X-Panel` (403), sign-in (401 `Bitte anmelden`, please sign in), someone else's server (404), role (403 `Dafür brauchst du Admin-Rechte`, admin rights needed) or right on the server (**Rust:** 403 `Dafür fehlt dir auf diesem Server die Berechtigung`, no permission on this server), then the call itself.
 - Every `POST` needs `X-Panel: 1`, including sign-in. Only the interface's own files and `POST /api/login` work without being signed in.
+- Every response carries `x-web`, an identifier of the built-in interface. If it changes, an open tab reloads on the next page change.
 - `{n}` is a server name: `[A-Za-z0-9_-]{1,32}`, otherwise 400 `Ungültiger Name` (invalid name). Unknown: 404 `Server nicht gefunden` (server not found). For normal users, other people's servers answer the same way.
 - **Who may:** “all” = signed in (for `{n}` only assigned servers), “admin” = only the role `admin`. `start` and the like = admins and users with this right on the server, see “Rights on a server”. In the old version assigned users may always `start`, `stop`, `restart` and `console`, everything else is for admins only.
 - **Rust:** malformed requests (not JSON, wrong types, missing fields) give 400; the old version often answers 500. Internal errors do not name paths.

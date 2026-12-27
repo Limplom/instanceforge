@@ -1,6 +1,6 @@
 // Einstieg: Anmeldung, Menü, Seitenwechsel, regelmäßiges Aktualisieren
 import{tr,setLang,setLook}from'./i18n.js';
-import{$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
+import{web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
 import{serverPage}from'./server.js';
 import{addPage}from'./add.js';
 import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,settingsPage}from'./admin.js';
@@ -33,7 +33,7 @@ return{e:h('div',{},h('div',{class:'head'},h('h1',{},'Server'),isAdmin()&&h('a',
 
 async function refresh(){session.servers=await api('/api/servers',null,{quiet:true});menu();page.paint?.()}
 
-async function route(){const [a,b,c]=parts(),key=location.hash;drawer(false);
+async function route(){if(web.old)return location.reload();const [a,b,c]=parts(),key=location.hash;drawer(false);
 if(a=='server'&&(!session.servers.some(s=>s.name==b)||shown.split('/')[1]!='server'))await refresh();
 if(key!=location.hash)return;
 const s=a=='server'?session.servers.find(s=>s.name==b):null,p=pages[a]||isAdmin()&&adminPages[a];
