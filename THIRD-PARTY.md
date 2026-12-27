@@ -1,7 +1,7 @@
-# Fremde Bestandteile
+# Third-party parts
 
 ## LinuxGSM
-Startbefehle und App-IDs in `web/games.js` sind aus [LinuxGSM](https://linuxgsm.com) abgeleitet.
+The start commands and app IDs in `web/games.js` are derived from [LinuxGSM](https://linuxgsm.com).
 
 ```
 The MIT License (MIT)
@@ -27,11 +27,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Beispieldateien
-`games/samples/` enthält Standard-Einstellungen, wie die Spielserver sie mitbringen oder selbst anlegen. Sie dienen nur dazu, die Spielbeschreibungen zu prüfen, und kommen nicht ins fertige Programm. Sie gehören den jeweiligen Herstellern und fallen nicht unter die Lizenz dieses Projekts. Rechteinhaber, die das nicht möchten, melden sich bitte per Issue.
+## Sample files
+`games/samples/` contains default settings as the game servers ship or create them. They are only used to check the game descriptions and do not end up in the finished program. They belong to their respective makers and are not covered by this project's license. Rights holders who do not want this are asked to open an issue.
 
-## Bibliotheken
-Die Rust-Bibliotheken stehen mit genauer Version in `Cargo.lock`, ihre Lizenzen zeigt `cargo metadata`. Wer fertige Programme weitergibt, muss deren Lizenztexte beilegen.
+## Libraries
+The Rust libraries are listed with their exact versions in `Cargo.lock`; `cargo metadata` shows their licenses. Anyone who passes on built programs must include those license texts.
 
-## Dienste
-Spielbilder lädt der Browser von Steam. Mods und Serverdateien kommen zur Laufzeit von den jeweiligen Anbietern (u. a. Steam, Modrinth, CurseForge, Thunderstore, uMod, PaperMC, Mojang), nichts davon liegt hier.
+## Services
+The browser loads game images from Steam. Mods and server files come from their providers at runtime (among them Steam, Modrinth, CurseForge, Thunderstore, uMod, PaperMC and Mojang); none of it is stored here.

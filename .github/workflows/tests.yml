@@ -23,7 +23,7 @@ jobs:
             ~/.cargo/git
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-      - name: Übersetzungen
+      - name: Translations
         run: python3 tests/sprache/texte.py
       - name: Installer
         run: shellcheck install.sh https.sh paket.sh
@@ -33,5 +33,5 @@ jobs:
           docker build -q -t instanceforge/steam images/steam
       - run: cargo build --locked
       - run: cargo test --locked
-      - name: HTTP-Tests
+      - name: HTTP tests
         run: python3 tests/run.py

@@ -1,22 +1,22 @@
 # Tests
 
-`tests/run.py` prüft ein laufendes Panel nur von außen über HTTP.
+`tests/run.py` checks a running panel purely from the outside, over HTTP.
 
 ```
 cargo build && tests/run.py
-tests/run.py --thema config --nur whitelist      nur ein Teil
-tests/run.py --echt                              echte Minecraft-Server aus dem Internet, mehrere Minuten
+tests/run.py --thema config --nur whitelist      only a part (topic, filter)
+tests/run.py --echt                              real Minecraft servers from the internet, several minutes
 ```
 
-Gebraucht werden Docker, die Images aus `images/README.md`, Python ab 3.11 und `openssl`. Ports: 28200 bis 28299 (`--ports`). Höchstens zwei Java-Server laufen gleichzeitig (`--java`).
+You need Docker, the images from `images/README.md`, Python 3.11 or newer and `openssl`. Ports: 28200 to 28299 (`--ports`). At most two Java servers run at the same time (`--java`).
 
-## Aufbau
-- Jedes Thema (`tests/http/test_*.py`) bekommt ein eigenes Panel mit frischem Datenordner und läuft gleichzeitig mit den anderen. Jeder Test legt Benutzer und Server selbst an und räumt sie weg.
-- `quelle.py` bildet PaperMC, Mojang, Fabric, Forge, NeoForge, Modrinth und CurseForge nach. Das Panel landet dort über `HTTPS_PROXY`, `HTTP_PROXY` und `SSL_CERT_FILE`. Der HTTP-Client des Panels muss diese Variablen beachten; `reqwest` mit `rustls` tut das von sich aus.
-- `nachbau/Nachbau.java` ist ein kleiner nachgebauter Minecraft-Server (und Forge-Installer), den die Gegenstellen als `server.jar` ausliefern. Übersetzt liegt er daneben, er läuft ab Java 17.
-- `nachbau/spiele/` enthält ein Testspiel mit Beschreibung und kleinem Server (Perl). `INSTANCEFORGE_GAMES` lädt sie zusätzlich zu den eingebetteten, das wirkt nur im Debug-Build.
-- `nachbau/steamcmd.sh` spielt SteamCMD, nur mit Bash. `run.py` baut daraus auf `instanceforge/steam` ein eigenes Image und entfernt es am Ende; `INSTANCEFORGE_STEAM_IMAGE` stellt das Panel darauf um, das wirkt nur im Debug-Build.
+## Layout
+- Each topic (`tests/http/test_*.py`) gets its own panel with a fresh data folder and runs alongside the others. Every test creates its own users and servers and cleans them up.
+- `quelle.py` imitates PaperMC, Mojang, Fabric, Forge, NeoForge, Modrinth and CurseForge. The panel is sent there through `HTTPS_PROXY`, `HTTP_PROXY` and `SSL_CERT_FILE`. The panel's HTTP client has to respect these variables; `reqwest` with `rustls` does so by itself.
+- `nachbau/Nachbau.java` is a small imitation Minecraft server (and Forge installer) that the imitated services deliver as `server.jar`. The compiled version sits next to it and runs on Java 17 or newer.
+- `nachbau/spiele/` contains a test game with a description and a small server (Perl). `INSTANCEFORGE_GAMES` loads it in addition to the embedded ones; this only works in debug builds.
+- `nachbau/steamcmd.sh` plays SteamCMD using only Bash. `run.py` builds its own image from it on top of `instanceforge/steam` and removes it at the end; `INSTANCEFORGE_STEAM_IMAGE` points the panel to it, which only works in debug builds.
 
-## Ergebnis
-- **FEHLER**: Verhalten weicht ab. Rückgabewert 1.
-- **fehlt noch**: Das Panel kennt den Endpunkt nicht (404 oder 405 ohne `{"error": …}`, oder 501). Zählt nicht als Fehler.
+## Result
+- **FEHLER** (error): behaviour differs. Exit code 1.
+- **fehlt noch** (still missing): the panel does not know the endpoint (404 or 405 without `{"error": …}`, or 501). Does not count as an error.

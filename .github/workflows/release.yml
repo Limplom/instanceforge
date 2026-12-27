@@ -1,5 +1,5 @@
 name: Release
-# Eine Marke wie v0.2.0 baut das Paket für install.sh und veröffentlicht es
+# A tag like v0.2.0 builds the package for install.sh and publishes it
 on:
   push:
     tags: ["v*"]
@@ -13,10 +13,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Marke und Cargo.toml müssen dieselbe Version nennen
+      - name: Tag and Cargo.toml must name the same version
         run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
       - run: ./paket.sh
-      - name: Veröffentlichen
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes install.sh target/paket/*.tar.gz target/paket/*.sha256

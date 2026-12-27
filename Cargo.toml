@@ -2,7 +2,7 @@
 name = "instanceforge"
 version = "0.1.0"
 edition = "2024"
-description = "Offenes Panel für Spielserver, jeder Server in einem eigenen Container"
+description = "Open panel for game servers, each one in its own container"
 rust-version = "1.93"
 repository = "https://github.com/Limplom/instanceforge"
 license = "AGPL-3.0-only"

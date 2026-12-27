@@ -1,63 +1,63 @@
 # InstanceForge
 
-*[English](README.en.md)*
+*[Deutsch](README.de.md)*
 
-Ein offenes Web-Panel für eigene Spielserver: Minecraft und über 100 Steam-Spiele. Jeder Server läuft in einem eigenen Container.
+An open web panel for your own game servers: Minecraft and more than 100 Steam games. Every server runs in its own container.
 
-> **Früher Stand.** Das Panel funktioniert, ist aber jung und wurde noch nicht unabhängig auf Sicherheitslücken geprüft. Stell es nicht offen ins Internet und behalte eigene Backups.
+> **Early days.** The panel works, but it is young and has had no independent security review. Do not expose it to the internet, and keep your own backups.
 
-![Übersicht](docs/bilder/uebersicht.png)
+![Overview](docs/images/overview.png)
 
-## Warum es InstanceForge gibt
-Wir sind ein paar Freunde und haben lange nach einem Ort gesucht, an dem mehrere Spielserver gleichzeitig laufen, ohne dafür zu bezahlen. Gefunden haben wir keinen, der uns gefiel, also bauen wir ihn selbst.
+## Why InstanceForge exists
+We are a few friends who spent a long time looking for one place to run several game servers at once without paying for it. We never found one we liked, so we are building it ourselves.
 
-Der Name sagt, worum es geht: Hier schmiedest du dir deine Server selbst, und jeder läuft als eigene Instanz in seinem Container. Mit Minecraft Forge und CurseForge hat das Projekt nichts zu tun, es unterstützt sie nur.
+The name says what it does: you forge your own servers, and each one runs as its own instance in its own container. The project is not related to Minecraft Forge or CurseForge, it only supports them.
 
-## Was es kann
-- **Minecraft**: Paper, Vanilla, Fabric, Forge und NeoForge. Mods, Plugins und Modpacks von Modrinth, Modpacks auch von CurseForge (eigener API-Schlüssel) oder als Datei.
-- **Steam-Spiele**: laden, aktualisieren und starten, mit eigenen Einstellungen je Spiel statt Config-Dateien von Hand.
-- **Mods für Steam-Spiele**: Garry's Mod, Project Zomboid, ARK, Arma 3 und DayZ (Workshop), Valheim (Thunderstore), Rust (uMod).
-- **Betrieb**: Konsole, Auslastung, Dateimanager, Backups von Hand und nach Zeitplan mit Obergrenze, Whitelist und Bannlisten.
-- **Mehrere Benutzer**: Rechte je Benutzer und Server, dazu ein Protokoll, wer was gemacht hat.
-- **Oberfläche**: Deutsch, Englisch, Französisch, Spanisch, Polnisch und Türkisch, mehrere Farben, auch am Handy.
+## Features
+- **Minecraft**: Paper, Vanilla, Fabric, Forge and NeoForge. Mods, plugins and modpacks from Modrinth; modpacks also from CurseForge (your own API key) or as a file.
+- **Steam games**: download, update and start them, with proper settings per game instead of hand-edited config files.
+- **Mods for Steam games**: Garry's Mod, Project Zomboid, ARK, Arma 3 and DayZ (Workshop), Valheim (Thunderstore), Rust (uMod).
+- **Operations**: console, resource usage, file manager, manual and scheduled backups with a limit, whitelists and ban lists.
+- **Multiple users**: permissions per user and server, plus a log of who did what.
+- **Interface**: German, English, French, Spanish, Polish and Turkish, several colour themes, works on phones.
 
-![Mods für Rust](docs/bilder/mods.png)
+![Mods for Rust](docs/images/mods.png)
 
-## Installieren
-Du brauchst einen Rechner oder eine VM mit Linux (Intel oder AMD, 64 Bit) und mindestens 6 GB freien Platz, dazu den Platz für deine Spiele.
+## Installation
+You need a machine or VM running Linux (Intel or AMD, 64-bit) and at least 6 GB of free space, plus room for your games.
 
-| Komplett getestet | |
+| Fully tested | |
 |---|---|
 | Debian | 12, 13 |
 | Ubuntu | 22.04, 24.04, 26.04 |
 | Fedora | 45 |
 | AlmaLinux | 9, 10 |
-| openSUSE Leap | 16, vorher `sudo zypper install grub2-compat-ia32` und neu starten: SteamCMD braucht 32-Bit-Programme |
-| Arch Linux | Stand Dezember 2026, vorher das System aktualisieren |
+| openSUSE Leap | 16, first run `sudo zypper install grub2-compat-ia32` and reboot: SteamCMD needs 32-bit programs |
+| Arch Linux | as of December 2026, update the system first |
 
-Verwandte Systeme wie Linux Mint, Rocky Linux oder Manjaro sollten genauso gehen, sind aber nicht ausprobiert. Nötig sind systemd und glibc ab 2.31. Nicht möglich: ARM (Raspberry Pi) und Alpine.
+Related systems such as Linux Mint, Rocky Linux or Manjaro should work the same way but have not been tried. systemd and glibc 2.31 or newer are required. Not possible: ARM (Raspberry Pi) and Alpine.
 
 ```bash
 curl -fsSL https://github.com/Limplom/instanceforge/releases/latest/download/install.sh | sudo bash
 ```
 
-Das richtet Docker ein, falls es fehlt, baut die Images für die Spielserver und startet das Panel als Dienst, der nach einem Neustart von selbst wieder da ist. Am Ende stehen Adresse und Passwort im Terminal. Im Heimnetz ist das Panel für alle Geräte erreichbar, auf einem Server mit öffentlicher Adresse nur über einen SSH-Tunnel.
+This sets up Docker if it is missing, builds the images for the game servers and starts the panel as a service that comes back by itself after a reboot. The address and password are printed at the end. On a home network every device can reach the panel, on a server with a public address it is only reachable through an SSH tunnel. You can change the language under **My account**.
 
-**Von außen erreichbar machen:** im Panel unter **Einstellungen**, **Zugriff von außen** einen Namen eintragen, der auf deine öffentliche Adresse zeigt. Auf einem Server ohne Heimnetz geht das auch gleich bei der Installation: `… | sudo bash -s -- --domain panel.example.org`
+**Reaching it from outside:** enter a name that points to your public address in the panel under **Settings**, **Access from outside**. On a server without a home network you can also do it during installation: `… | sudo bash -s -- --domain panel.example.org`
 
-Dazu kommt [Caddy](https://caddyserver.com) auf den Rechner, holt ein HTTPS-Zertifikat von Let's Encrypt und erneuert es von selbst. Zu Hause brauchst du außerdem:
-- einen Namen. Ohne eigene Domain und ohne feste Adresse reicht ein DynDNS-Dienst, viele Router haben das eingebaut.
-- im Router eine Freigabe der Ports **80 und 443 (TCP)** auf diesen Rechner, für Mitspieler auch die Ports der Spielserver. Port 8080 bleibt zu.
-- eine eigene öffentliche IPv4-Adresse. Bei manchen Anschlüssen (DS-Lite, CGNAT) fehlt sie, dort hilft nur ein VPN oder ein gemieteter Server.
+This adds [Caddy](https://caddyserver.com), which gets an HTTPS certificate from Let's Encrypt and renews it by itself. At home you also need:
+- a name. Without your own domain or a fixed address, a dynamic DNS service is enough, many routers have one built in.
+- ports **80 and 443 (TCP)** forwarded to this machine on your router, plus the ports of the game servers for your players. Keep port 8080 closed.
+- your own public IPv4 address. Some connections (DS-Lite, CGNAT) do not have one, there only a VPN or a rented server helps.
 
-**Aktualisieren:** denselben Befehl noch einmal ausführen. Laufende Server bleiben an. Startet die neue Version nicht, kommt die alte samt Datenbank zurück.
+**Updating:** run the same command again. Running servers stay up. If the new version does not start, the old one is restored together with its database.
 
-**Entfernen:** `curl -fsSL … | sudo bash -s -- --remove`. Server, Welten und Backups bleiben in `/var/lib/instanceforge`.
+**Removing:** `curl -fsSL … | sudo bash -s -- --remove`. Servers, worlds and backups stay in `/var/lib/instanceforge`.
 
-Einstellungen stehen in `/etc/instanceforge.env`, danach `sudo systemctl restart instanceforge`. Meldungen: `journalctl -u instanceforge`.
+Settings are in `/etc/instanceforge.env`, then run `sudo systemctl restart instanceforge`. Messages: `journalctl -u instanceforge`.
 
-### Selbst bauen
-Zum Mitentwickeln, auf Linux (x86-64) mit [Docker](https://docs.docker.com/engine/install/), [Rust](https://rustup.rs) ab 1.93 und einem C-Compiler (`build-essential`). Dein Benutzer muss Docker benutzen dürfen.
+### Building it yourself
+For development, on Linux (x86-64) with [Docker](https://docs.docker.com/engine/install/), [Rust](https://rustup.rs) 1.93 or newer and a C compiler (`build-essential`). Your user must be allowed to use Docker.
 
 ```bash
 git clone https://github.com/Limplom/instanceforge.git
@@ -68,32 +68,32 @@ cargo build --release
 ./target/release/instanceforge
 ```
 
-Beim ersten Start steht das Passwort für `admin` im Terminal, nur dieses eine Mal. Danach: <http://127.0.0.1:8080>
+On first start the password for `admin` is printed to the terminal, once only. Then open <http://127.0.0.1:8080>.
 
-| Variable | Bedeutung | Standard |
+| Variable | Meaning | Default |
 |---|---|---|
-| `INSTANCEFORGE_LISTEN` | Adresse und Port | `127.0.0.1:8080` |
-| `INSTANCEFORGE_DATA` | Ordner für Datenbank, Server und Backups | `data` im aktuellen Ordner |
-| `INSTANCEFORGE_ADMIN_PASSWORD` | Passwort für `admin` beim ersten Start | wird gewürfelt |
+| `INSTANCEFORGE_LISTEN` | address and port | `127.0.0.1:8080` |
+| `INSTANCEFORGE_DATA` | folder for database, servers and backups | `data` in the current folder |
+| `INSTANCEFORGE_ADMIN_PASSWORD` | password for `admin` on first start | random |
 
-## Sicherheit
-- Von außen nur mit HTTPS, siehe oben. Hinter einem eigenen Reverse-Proxy muss dieser auf demselben Rechner laufen und `X-Forwarded-For` und `X-Forwarded-Proto` selbst setzen.
-- Nach 10 falschen Passwörtern ist eine Adresse 15 Minuten gesperrt. Nimm trotzdem lange Passwörter, vor allem für Admins. Noch sicherer als offen im Internet ist ein VPN.
-- Wer Docker benutzen darf, hat praktisch Root-Rechte auf dem Rechner. Das gilt auch für den Benutzer, unter dem das Panel läuft. Am besten bekommt es eine eigene VM.
-- Für Steam-Spiele, die eine Anmeldung brauchen, nimm ein eigenes Steam-Konto nur für Server.
-- Lücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
+## Security
+- From outside only with HTTPS, see above. Your own reverse proxy has to run on the same machine and set `X-Forwarded-For` and `X-Forwarded-Proto` itself.
+- After 10 wrong passwords an address is locked for 15 minutes. Still use long passwords, especially for admins. A VPN is even safer than being open to the internet.
+- Access to Docker is effectively root access to the machine, and the user running the panel has it. A dedicated VM is best.
+- For Steam games that need a login, use a separate Steam account just for servers.
+- Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 
-## Bekannte Grenzen
-- Podman ist geplant, aber noch nicht ausprobiert.
-- Nicht jedes Spiel ist gleich gut geprüft. Bei den meisten wurden die Einstellungen an echten Serverdateien abgeglichen, das Beitreten mit dem Spiel aber noch nicht getestet.
-- Mods für Arma 3 und DayZ gibt Steam nur Konten, die das Spiel besitzen. Mit echten Workshop-Mods ist das noch nicht getestet.
-- Palworld, Rust, HumanitZ und Hurtworld speichern beim Stoppen nicht von selbst.
+## Known limits
+- Podman is planned but untested.
+- Not every game is equally well tested. For most, the settings were checked against real server files, but joining with the actual game was not.
+- Steam only hands out Arma 3 and DayZ mods to accounts that own the game. This is untested with real Workshop mods.
+- Palworld, Rust, HumanitZ and Hurtworld do not save on their own when stopped.
 
-## Mitmachen
-Wie es aufgebaut ist und wie du ein Spiel ergänzt, steht in [CONTRIBUTING.md](CONTRIBUTING.md). Ein Großteil des Codes entstand mit Hilfe von Claude (Anthropic).
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md). Code comments and the source texts of the interface are in German; issues and pull requests in English or German are welcome. Much of the code was written with the help of Claude (Anthropic).
 
-## Lizenz
-InstanceForge steht unter der [GNU AGPL, Version 3](LICENSE). Du darfst es benutzen, ändern und weitergeben. Wer eine geänderte Fassung weitergibt oder anderen übers Netz anbietet, muss auch deren Quellcode unter derselben Lizenz zugänglich machen.
+## License
+InstanceForge is licensed under the [GNU AGPL, version 3](LICENSE). You may use, change and share it. If you pass on a modified version or offer it to others over a network, you must make its source code available under the same license.
 
-## Rechtliches
-Fremde Bestandteile stehen in [THIRD-PARTY.md](THIRD-PARTY.md). InstanceForge gehört zu keinem der genannten Spiele, Hersteller oder Dienste. Namen, Logos und Spielbilder gehören ihren Inhabern. Für Spielserver, Mods und Steam gelten deren eigene Bedingungen, bei Minecraft auch die [EULA](https://www.minecraft.net/eula).
+## Legal
+Third-party parts are listed in [THIRD-PARTY.md](THIRD-PARTY.md). InstanceForge is not affiliated with any of the games, companies or services mentioned. Names, logos and game images belong to their owners. Game servers, mods and Steam have their own terms; for Minecraft that includes the [EULA](https://www.minecraft.net/eula).

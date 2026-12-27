@@ -1,0 +1,103 @@
+# InstanceForge: structure and rules
+
+A panel for game servers. Every server runs in its own container.
+
+## Decisions
+- **One program**: Rust, axum, tokio. The interface (`web/`, plain JavaScript modules without a build step) is embedded.
+- **Containers**: accessed only through the trait `runtime::Runtime`. The implementation speaks the Docker interface (bollard); development uses Docker, the goal is rootless Podman. Do not use anything Podman's Docker-compatible interface cannot do.
+- **Data**: SQLite (`panel.db`) for users, sessions, servers, rights and the activity log. Server files are in `<data>/servers/<name>/`. Nothing the panel protects is stored in the server folder.
+- **Linux only**. `install.sh` sets up the panel on systems with systemd and apt, dnf, zypper or pacman. Docker comes from the distribution, on Rocky, Alma and RHEL from Docker itself. `paket.sh` builds the program in an old Debian, so it runs on glibc 2.31 or newer. With SELinux, `servers` and `accounts` get the label `container_file_t`. Layout: program in `/opt/instanceforge`, data in `/var/lib/instanceforge`, a dedicated user, a systemd service. For HTTPS, Caddy sits in front: the panel (without root) only writes the desired name to `<data>/https/domain`, whereupon systemd starts `https.sh` as root. That service checks the name again itself, sets up Caddy and reports back through `/run/instanceforge-https/status`. For development: `cargo run`, settings `INSTANCEFORGE_DATA`, `INSTANCEFORGE_LISTEN`.
+- **HTTP interface**: JSON with German error texts `{"error": …}`, see [API.md](API.md). The interface translates them.
+
+## Operation (details and sources: [PODMAN.md](PODMAN.md), not tried yet)
+- Recommended for Podman: a dedicated VM with Debian 13, rootless Podman, `pasta` network. LXC only at your own risk.
+- Only our own images; users do not choose an image.
+- Deliberate compromise: with `keep-id`, the container process has the same UID outside as the panel. If something broke out of the container, the panel's data would be readable. The boundary is the container, not the user.
+
+## Reboot of the machine
+`<data>/state/<name>/laeuft` exists as long as a server is meant to run. Stopping it in the panel or shutting it down in the game removes the file; a crash or a system shutdown does not. When the panel starts, `resume` starts these servers again one after another, unless `autostart` is off.
+
+## Security rules
+- The panel only trusts the `X-Forwarded-For` header from a reverse proxy on the same machine, and then only its last entry.
+- A container only sees its own folder (`/server`). Never mount the container interface, panel data or other servers. No `privileged`, all capabilities dropped, `no-new-privileges`, not root inside the container, limits for RAM, CPU and processes.
+- Everything that executes foreign code (including Forge installers and start commands) runs in the container, never in the panel.
+- Server files are not trustworthy: symlinks and `..` must never lead out of the server folder, not even between check and access.
+- Writing requests need the header `X-Panel: 1`; session cookie `HttpOnly`, `SameSite=Strict`.
+- Normal users: only assigned servers, and there only what an admin allows per user (`auth/rights.rs`). Anything without a right of its own is reserved for admins, including every new action. Other people's servers answer as if they did not exist (404).
+- Passwords only as Argon2id hashes.
+- Steam accounts and CurseForge keys belong to the profile, not to the panel.
+- Never put secrets into the activity log, logs or responses.
+- `unsafe` is forbidden.
+
+## Particulars of the interface
+It grew out of an earlier Python panel. “Instead of” and “no longer” refer to the difference from that.
+- Rights per user and server (`GET`, `POST /api/servers/{n}/users`) instead of `POST /api/access`, which answers 404. Assignments from older databases get `start stop restart console` on first start, exactly what was allowed before. Details: [API.md](API.md), “Rights on a server”.
+- `GET /api/users`: `password` is always `null`.
+- Sign-in: 429 for more than 5 simultaneous attempts per name. Failed attempts take 2 seconds, also for `/api/password`. At most 5 log entries per name and minute.
+- Changing the password, changing the role and deleting end the sessions of the person affected.
+- `X-Panel: 1` applies to everything except GET. Requests without the header are not in the activity log.
+- `POST …/upload`: the field `path` must come before `file` (the interface does it that way). More than 4 GB: 413.
+- `save` and `upload` answer 409 while the server is installing or restoring a backup.
+- `import` shows the server as `installing` while unpacking. An archive with a symlink, a device file, a path leading outside, more than 100,000 entries or more than 32 GB unpacked is rejected as a whole. `\` counts as a separator. If unpacking fails later (disk full, wrong checksum), files already unpacked stay.
+- Backup settings are in `state/<name>/backup.json`. The target folder must not be anywhere inside the panel data except in `<data>/backups`; symlinks in the path are resolved and checked again on every access.
+- Backup source: always inside the server folder. `~/` means the same folder, because `HOME` in the container is `/server`; the lock for other servers sharing a home folder is therefore gone. `.` and absolute paths are rejected.
+- Backup: if the server ends or stops midway, the result is discarded instead of reporting a half-written world as good. If the source itself is a symlink, there is an error instead of an empty backup. Sockets and FIFOs are left out of the archive.
+- Scheduled backups: every minute the panel checks what is due and backs up one after another. The interval counts from the last backup. A stopped server with an unchanged world is skipped, otherwise identical copies would push out the old ones. Old backups are only deleted once the new one is finished; if it fails, everything stays. After a failure the next attempt comes within an hour at the latest.
+- Downloading a backup cannot be resumed (no `Range`).
+- Modpacks by link: only `https://`, no longer `http://`. Addresses in the local network and on the machine itself are blocked, also through DNS and redirects. Failures on the other side answer 502 instead of 400. 2 GB at most.
+- Files from modpacks and mods: the list of allowed hosts also applies after redirects. That is why the target of GitHub releases (`release-assets.githubusercontent.com`) is on it too.
+- Mods and plugins: checksum and `.jar` are mandatory. If a dependency fails, nothing is installed at all. Whatever is only given as a file name is listed in `missing`.
+- If a modpack fails, even as late as the loader, the old state is swapped back. The panel recognises worlds by `level.dat`, not just by the folder name.
+- `POST /api/modpacks` is in the activity log, for links without the address (it may contain credentials).
+- A server's `pack` field is stored in `<data>/state/<name>/pack.json`, not in `ServerSpec`.
+- Steam: entering a code and cancelling are in the activity log (without the code). An account downloads only one server at a time, otherwise 409; an update on start is then skipped. Nothing is stored after a failed sign-in.
+- Steam: the download date next to the build is the day in UTC. `port` may be empty (the port is in the game's config); the server is then not reachable from outside, and the console says so.
+- Steam servers have config, lists, player count and their own shutdown command if there is a game description ([GAMES.md](GAMES.md), and “Steam games” in [API.md](API.md)). `/config` no longer answers 400 there.
+- Player count: the panel asks the container directly at its address in Docker's network; the query port does not have to be published. Podman with `pasta` has no such network: there it only works through published ports, otherwise `players` stays `null`. A2S answers packed with bzip2 (very old games) are not read.
+- `ServerSpec.ports`: further ports the container publishes (`27016`, `+1`). New compared to the predecessor, where everything ran directly in the machine's network. The interface suggests some per game, deliberately not RCON or web administration.
+
+## Steam accounts
+- The sign-in is stored in `<data>/accounts/profil-<name>/steam` (0700) and serves as SteamCMD's HOME under `/account`. `ContainerSpec::account` only applies to jobs; `Runtime::start` refuses it.
+- The password goes to SteamCMD through the terminal of a job (`Runtime::talk`), without echo and without recording the output.
+- Whoever uses or discards an account holds `steam::InUse` (`steam::claim`).
+- `/server` is foreign while `/account` is mounted. Proven with the real SteamCMD: it follows links from the server folder and overwrites their target, and it looks for libraries in the working folder first. The working folder is therefore `/`, and `steam/install.rs` first removes links leading outside, pipes and foreign files in `steamapps` (except `workshop` and `common`).
+- What remains: SteamCMD still reads game files and `steamapps/workshop` from the server folder. A vulnerability in SteamCMD itself, or a game whose publisher ships links to `/account`, could get at the sign-in. To rule that out, use a separate Steam account just for servers.
+- `appmanifest_*.acf` in the server folder contains the Steam ID as `LastOwner` (not a secret that allows signing in).
+
+## Game descriptions
+- `build.rs` embeds `games/*.json`. A faulty description is merely missing at runtime (message in the log); `cargo test games::` fails on it. In debug builds, `INSTANCEFORGE_GAMES=<folder>` loads additional ones, which the HTTP tests use.
+- The right `config` must not open a way into the shell, even though the start command goes through `bash -c`. `games/cmd.rs` therefore always writes values in single quotes, and `{PORT}` inside them is made harmless. Tests really send nasty values through bash.
+- The start scripts of some games split their arguments at spaces a second time. Words starting with `-`, `+` or `/` are therefore forbidden; otherwise a server name could smuggle in another argument.
+- Every file format reads the value back after writing and refuses if it does not come out exactly.
+
+## Notes for endpoints
+- `auth::Access` only checks whether the user may see the server. Every endpoint additionally needs `access.require(Right::…)?` or, if no right fits, `access.require_admin()?`. Both read the state from the database: call them right before the work, and again after a long transfer. That way a revoked right takes effect immediately.
+- New endpoints under `/api/servers/{n}` belong in the table in `auth/rights_tests.rs`, otherwise `table_is_complete` fails.
+- Texts seen by users without admin rights (errors, console, `last` for backups) do not name paths on the machine.
+- Rejected attempts belong in the activity log: use `User` or `Access` (not `Admin`), check in the handler and pass the result through `audit::record_result`.
+- In `main::app`, new routes go before the layer `require_panel_header`.
+
+## Modules and responsibilities
+| Path | Contents |
+|---|---|
+| `main, config, error, db, schema.sql, model, state` | core |
+| `auth` | sign-in, sessions, users, rights on a server (`rights`). Extractors `auth::User { name, role }` (signed in), `auth::Admin(User)`, `auth::Access { user, server }` (checks `{n}`, then `require(Right)`) |
+| `audit` | `audit::record(&state, user, server, what, error)` and `GET /api/audit` |
+| `runtime` | trait; `runtime/docker.rs` is the implementation |
+| `minecraft` | version lists, downloads, server.properties, whitelist, blacklist |
+| `files` | access to server files. The only permitted way, never `std::fs` in the server folder |
+| `archive` | check a ZIP and unpack it through `ServerDir`: `Archive::open(file, limits)`, `names`, `read`, `unpack(dir, pick)`. For import and modpacks |
+| `fetch` | the only way for addresses supplied by others: https only, every redirect checked, never into the local network, size and checksum. In tests, `fetch::testing::internet` replaces the internet |
+| `modrinth`, `mods` | Modrinth interface, single mods and plugins |
+| `modpacks` | search, upload, fetch by link, set up with swap-back |
+| `games` | game descriptions: loading (`mod`), file formats (`format`, `lines`, `tree`, `xml`), start command (`cmd`), settings (`settings`), lists (`lists`), player count (`query`), endpoints (`api`) |
+| `addons` | mods for Steam games (Workshop, Thunderstore, uMod) |
+| `steam` | the profiles' Steam accounts, downloading and updating Steam servers, start command, version |
+| `curseforge` | key per profile and requests made with it |
+| `servers` | create, delete, states, start, stop, console, config, player lists; `files_api` file manager, upload and import, `backups` backups |
+
+Whoever changes server files holds `live.files.lock()`; longer work on a stopped server reserves it with `live.reserve(State::…)`. Backups use `live.begin_backup`: a running server stays `running` and reports `backup: true`; if it ends midway, it stays reserved as `backup` until the end.
+
+## Way of working
+- Done means: `cargo build`, `cargo test`, `cargo clippy` without new warnings in your own module (unused code does not count), behaviour backed by tests.
+- User-facing texts and comments in German, identifiers and documentation in English. Keep it simple, no features just in case.

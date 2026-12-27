@@ -1,7 +1,7 @@
-# Images für die Spielserver
+# Images for the game servers
 
-Im Verzeichnis `instanceforge/` ausführen. Mit Podman `podman` statt `docker` und als Name `docker.io/instanceforge/…`:
-die Docker-kompatible Schnittstelle ergänzt kurze Namen so. (Aus dem Podman-Quelltext, noch nicht erprobt.)
+Run these in the root folder of the repository. With Podman, use `podman` instead of `docker` and `docker.io/instanceforge/…` as the name:
+its Docker-compatible interface completes short names that way. (Taken from the Podman source, not tried yet.)
 
 ```bash
 docker build --build-arg JAVA=17 -t instanceforge/java:17 images/java
@@ -10,22 +10,22 @@ docker build --build-arg JAVA=25 -t instanceforge/java:25 images/java
 docker build -t instanceforge/steam images/steam
 ```
 
-Das Panel lädt nie selbst Images herunter; fehlt eines, meldet es das. Für Sicherheitsupdates mit `--pull --no-cache` neu bauen.
+The panel never downloads images itself; if one is missing, it says so. For security updates, rebuild with `--pull --no-cache`.
 
-| Image | Größe entpackt | Inhalt |
+| Image | Unpacked size | Contents |
 |---|---|---|
-| `instanceforge/java:17`, `:21`, `:25` | rund 320 bis 400 MB | Debian trixie slim, Temurin-JRE, tini |
-| `instanceforge/steam` | rund 950 MB | Debian trixie slim, 32-Bit-Bibliotheken, Grafiktreiber für Core Keeper, SteamCMD, tini |
+| `instanceforge/java:17`, `:21`, `:25` | about 320 to 400 MB | Debian trixie slim, Temurin JRE, tini |
+| `instanceforge/steam` | about 950 MB | Debian trixie slim, 32-bit libraries, graphics drivers for Core Keeper, SteamCMD, tini |
 
-## Regeln
-- Alles läuft mit schreibgeschütztem Wurzelsystem und ohne Root. Beschreibbar sind nur `/server` (auch `HOME`) und `/tmp` (256 MB, zählt zum RAM).
-- `tini` ist PID 1, gibt Signale weiter und räumt Kindprozesse ab. Setuid-Programme sind entschärft.
+## Rules
+- Everything runs with a read-only root file system and without root. Only `/server` (also `HOME`) and `/tmp` (256 MB, counts towards RAM) are writable.
+- `tini` is PID 1, forwards signals and reaps child processes. Setuid programs are defused.
 
-## SteamCMD liegt im Image
-Aufruf im Container: `steamcmd +force_install_dir /server +login anonymous +app_update <id> validate +quit`
+## SteamCMD is part of the image
+Call inside the container: `steamcmd +force_install_dir /server +login anonymous +app_update <id> validate +quit`
 
-- Beim ersten Lauf nachzuladen hieße, es in `/server` abzulegen. Dort könnte ein Spielserver das Programm austauschen und beim nächsten Update Zugangsdaten abgreifen.
-- Es muss nicht jeder Server 200 MB eigene Kopie laden.
-- Weil SteamCMD in seinen eigenen Ordner schreibt, legt `steam/steamcmd` je Aufruf einen Ordner aus Verweisen unter `/tmp` an.
-- Veröffentlicht Valve eine neue Fassung, lädt SteamCMD sie bei jedem Aufruf nach `/tmp`. Dann das Image neu bauen.
-- `entrypoint` verknüpft `~/.steam/sdk32` und `sdk64` mit der `steamclient.so` im Image, die viele Server dort suchen.
+- Downloading it on first run would mean storing it in `/server`. A game server could replace the program there and grab credentials during the next update.
+- Not every server has to download its own 200 MB copy.
+- Because SteamCMD writes to its own folder, `steam/steamcmd` creates a folder of links under `/tmp` for each call.
+- When Valve publishes a new version, SteamCMD downloads it to `/tmp` on every call. Rebuild the image then.
+- `entrypoint` links `~/.steam/sdk32` and `sdk64` to the `steamclient.so` in the image, where many servers look for it.

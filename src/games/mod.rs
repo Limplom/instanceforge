@@ -1,4 +1,4 @@
-//! Spielbeschreibungen (`games/*.json`, Format in docs/SPIELE.md): Einstellungen, Listen, Befehle und Spielerzahl der
+//! Spielbeschreibungen (`games/*.json`, Format in docs/GAMES.md): Einstellungen, Listen, Befehle und Spielerzahl der
 //! Steam-Server. Spiele ohne Beschreibung laufen ohne all das.
 pub mod api;
 mod bohemia;
