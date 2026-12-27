@@ -51,6 +51,8 @@ export async function work(button,label,fn){const old=[...button.childNodes];but
 
 /// Hinweis unter dem Feld „RAM in GB“
 export const ramHint=(key,steam)=>[games[key]?.ram&&tr(`Empfohlen: ab ${games[key].ram} GB.`),steam&&tr('Leer: keine Grenze')].filter(Boolean).join(' ')||null;
+/// Passwortfeld mit Knopf zum Ansehen. Nach dem Absenden ist es wieder verdeckt
+export const secret=i=>{const set=on=>{i.type=on?'text':'password';say(eye,on?'Verbergen':'Zeigen')},eye=h('button',{type:'button',onclick:()=>{set(i.type=='password');i.form?.addEventListener('reset',()=>set(false),{once:true})}},'Zeigen');return h('span',{class:'combo'},i,eye)};
 export const field=(label,input,hint)=>h('label',{class:'field'},label,input,hint&&h('small',{},hint));
 export const check=(label,props,hint)=>{const input=h('input',{type:'checkbox',...props});return Object.assign(h('label',{class:'check'},input,h('span',{},label,hint&&h('small',{},hint))),{input})};
 export const panel=(title,...kids)=>h('section',{class:'panel'},title&&h('h2',{},title),...kids);

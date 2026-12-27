@@ -1,6 +1,6 @@
 // Seite eines Servers
 import{tr,lang}from'./i18n.js';
-import{h,raw,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,ramHint,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER}from'./ui.js';
+import{h,raw,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,secret,ramHint,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER}from'./ui.js';
 import{MC,games}from'./games.js';
 import{results,ownPack}from'./mods.js';
 import{addons}from'./addons.js';
@@ -48,7 +48,7 @@ else if(x.type=='select'){const id='l-'+x.key;i=h('input',{maxLength:300,list:id
 else if(x.type=='int'||x.type=='float'){const [min,max]=x.options||[];i=h("input",{type:"number",step:x.type=="int"?1:"any",min,max,placeholder:x.default||'',required:s.type!='steam'})}
 else i=h('input',{type:x.type=='password'?'password':'text',autocomplete:'off',maxLength:Array.isArray(x.options)?x.options[1]:300,placeholder:x.type=='password'?'':x.default||''});
 i.value=x.value??'';if(x.type!='password')return[field(x.label,i),i];
-const eye=h('button',{type:'button',onclick:()=>{const on=i.type=='password';i.type=on?'text':'password';say(eye,on?'Verbergen':'Zeigen')}},'Zeigen');return[field(x.label,h('span',{class:'combo'},i,eye)),i]}
+return[field(x.label,secret(i)),i]}
 async function load(){const l=await api(url('config'));dirty=new Set();const groups=new Map();
 rows=l.map(x=>{const[e,input]=control(x),hint=[x.value==null&&s.type!='steam'&&'Noch nicht festgelegt, Minecraft entscheidet beim ersten Start.',x.hint,x.pending&&'Gilt ab dem nächsten Start.'].filter(Boolean).map(tr).join(' ');if(hint)(x.type=='bool'?e.lastChild:e).append(h('small',{},hint));
 const mark=()=>{dirty.add(x.key);say(msg,dirty.size==1?'1 Änderung noch nicht gespeichert':`${dirty.size} Änderungen noch nicht gespeichert`)};input.addEventListener('input',mark);
