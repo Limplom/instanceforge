@@ -79,6 +79,7 @@ Beim ersten Start steht das Passwort für `admin` im Terminal, nur dieses eine M
 ## Sicherheit
 - Von außen nur mit HTTPS, siehe oben. Hinter einem eigenen Reverse-Proxy muss dieser auf demselben Rechner laufen und `X-Forwarded-For` und `X-Forwarded-Proto` selbst setzen.
 - Nach 10 falschen Passwörtern ist eine Adresse 15 Minuten gesperrt. Nimm trotzdem lange Passwörter, vor allem für Admins. Noch sicherer als offen im Internet ist ein VPN.
+- Das Konto aus der Installation ist das Hauptkonto: Andere Admins können es nicht herabstufen, löschen oder sein Passwort ändern.
 - Wer Docker benutzen darf, hat praktisch Root-Rechte auf dem Rechner. Das gilt auch für den Benutzer, unter dem das Panel läuft. Am besten bekommt es eine eigene VM.
 - Für Steam-Spiele, die eine Anmeldung brauchen, nimm ein eigenes Steam-Konto nur für Server.
 - Lücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).

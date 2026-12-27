@@ -338,6 +338,20 @@ async fn running_server_gets_changes_at_the_next_start() {
     assert_eq!(state("mode").await, (json!("hart"), YES));
 }
 
+#[test]
+fn ports_the_game_needs_are_always_open() {
+    let mut s = spec();
+    (s.game, s.port, s.ports) = ("satisfactory".into(), 7777, "7777".into());
+    assert_eq!((fixed_ports(&s), s.all_ports()), (vec![8888], vec![7777, 8888]));
+    (s.port, s.ports) = (7778, "9000".into());
+    assert_eq!(s.all_ports(), [7778, 8889, 9000]);
+    let dir = crate::files::TestDir::new();
+    s.cmd = Some("./FactoryServer.sh -Port={PORT}".into());
+    let game = of(&s).unwrap();
+    assert!(settings::before_start(&crate::files::ServerDir::open(&dir.0).unwrap(), &dir.0, &mut s, game).is_empty());
+    assert_eq!(s.cmd.unwrap(), "./FactoryServer.sh -Port={PORT} -ReliablePort='8889'");
+}
+
 #[tokio::test]
 async fn saved_while_loading_and_entered_at_the_start() {
     let t = Test::new().await;

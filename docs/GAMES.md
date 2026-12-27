@@ -90,7 +90,7 @@ Only the argument in the stored start command is changed, the rest stays.
 | `-crossplay` with `type: "bool"` | `-crossplay` | present or not. With `true` and `false` in the description (`"1"`, `"0"`) it is a value after it instead |
 | `-modifier combat` | `-modifier combat hard -modifier raids none` | exactly one space: two words in a row, the value is the word after them. With `type: "bool"` the pair is present or not (`-setkey nomap`) |
 
-Port, RAM and CPU cores are not settings; the panel manages them. If the game can only read its main port from the config file, that setting gets `"port": true`: the panel enters the port there before every start and does not show the setting. If it refers to one of the further ports, use `"port": "+1"`.
+Port, RAM and CPU cores are not settings; the panel manages them. If the game can only read its main port from the config file, that setting gets `"port": true`: the panel enters the port there before every start and does not show the setting. If it refers to one of the further ports, use `"port": "+1"`. The panel then always opens that port, so it does not have to be listed under `ports`.
 
 ## Evidence (`games/samples/<key>/<path>`)
 Every file with `checked: "real"` needs an excerpt of the real default file: only the lines used in the settings and what is needed around them, no long comments. A test reads all settings from it, changes them and checks that nothing else changed.

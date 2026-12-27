@@ -2,6 +2,7 @@
   "checked": "docs",
   "sources": ["https://satisfactory.wiki.gg/wiki/Dedicated_servers"],
   "settings": [
+    {"key": "ReliablePort", "type": "int", "in": "cmd", "arg": "-ReliablePort=", "port": "+1111"},
     {"key": "MaxPlayers", "label": "Spielerzahl", "group": "Allgemein", "type": "int", "min": 1, "default": "4", "in": "cmd", "arg": "-ini:Game:[/Script/Engine.GameSession]:MaxPlayers="},
     {"key": "mAutoPause", "label": "Pause, wenn niemand da ist", "group": "Allgemein", "type": "bool", "true": "True", "false": "False", "in": "cmd", "arg": "-ini:ServerSettings:[/Script/FactoryGame.FGServerSubsystem]:mAutoPause="},
     {"key": "mAutoSaveOnDisconnect", "label": "Speichern, wenn der Letzte geht", "group": "Allgemein", "type": "bool", "true": "True", "false": "False", "in": "cmd", "arg": "-ini:ServerSettings:[/Script/FactoryGame.FGServerSubsystem]:mAutoSaveOnDisconnect="},
@@ -10,7 +11,6 @@
     {"key": "ConnectionTimeout", "label": "Trennen ohne Antwort nach (Sekunden)", "hint": "Höher hilft bei langen Ladezeiten", "group": "Netzwerk", "type": "int", "min": 1, "in": "cmd", "arg": "-ini:Engine:[/Script/OnlineSubsystemUtils.IpNetDriver]:ConnectionTimeout="},
     {"key": "InitialConnectTimeout", "label": "Warten beim Verbinden (Sekunden)", "group": "Netzwerk", "type": "int", "min": 1, "in": "cmd", "arg": "-ini:Engine:[/Script/OnlineSubsystemUtils.IpNetDriver]:InitialConnectTimeout="}
   ],
-  "ports": "8888",
   "saves": ".config/Epic/FactoryGame/Saved/SaveGames",
   "notes": [
     "Name, Passwort und Welt legst du im Spiel im Server-Manager fest. Der erste Spieler, der sich dort verbindet, wird Admin."

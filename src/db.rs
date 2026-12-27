@@ -15,6 +15,13 @@ impl Db {
         if !c.column_exists(None, "access", "rights")? {
             c.execute_batch("BEGIN; ALTER TABLE access ADD COLUMN rights TEXT NOT NULL DEFAULT ''; UPDATE access SET rights = 'start stop restart console'; COMMIT;")?;
         }
+        // Das Hauptkonto heißt seit jeher `admin` und ist das älteste. Hat ihm jemand die Rechte genommen, bekommt es sie zurück.
+        // Gibt es dieses Konto nicht mehr, wird es der älteste Admin
+        if !c.column_exists(None, "users", "main")? {
+            c.execute_batch("BEGIN; ALTER TABLE users ADD COLUMN main INTEGER NOT NULL DEFAULT 0;
+                UPDATE users SET main = 1, role = 'admin' WHERE name = 'admin' AND rowid = (SELECT min(rowid) FROM users);
+                UPDATE users SET main = 1 WHERE NOT EXISTS (SELECT 1 FROM users WHERE main = 1) AND rowid = (SELECT min(rowid) FROM users WHERE role = 'admin'); COMMIT;")?;
+        }
         Ok(Self(Mutex::new(c)))
     }
     pub fn lock(&self) -> MutexGuard<'_, Connection> { self.0.lock().unwrap_or_else(|e| e.into_inner()) }
@@ -23,6 +30,25 @@ impl Db {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_databases_get_a_main_account() {
+        for (users, want) in [
+            ("('admin', 'user', 'x'), ('eva', 'admin', 'x')", "admin"), // herabgestuft: bekommt die Rechte zurück
+            ("('kim', 'user', 'x'), ('eva', 'admin', 'x'), ('admin', 'user', 'x')", "eva"), // späteres Konto gleichen Namens
+        ] {
+            let dir = crate::files::TestDir::new();
+            let path = dir.0.join("panel.db");
+            Connection::open(&path).unwrap().execute_batch(&format!("CREATE TABLE users (name TEXT PRIMARY KEY, role TEXT NOT NULL CHECK (role IN ('admin', 'user')), hash TEXT NOT NULL) STRICT; INSERT INTO users VALUES {users};")).unwrap();
+            for _ in 0..2 {
+                let db = Db::open(&path).unwrap();
+                let c = db.lock();
+                let main: Vec<(String, String)> = c.prepare("SELECT name, role FROM users WHERE main = 1").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().collect::<rusqlite::Result<_>>().unwrap();
+                assert_eq!(main, [(want.to_owned(), "admin".to_owned())]);
+                assert_eq!(c.query_row("SELECT role FROM users WHERE name = 'admin'", [], |r| r.get::<_, String>(0)).unwrap(), if want == "admin" { "admin" } else { "user" });
+            }
+        }
+    }
 
     #[test]
     fn old_assignments_keep_their_rights() {

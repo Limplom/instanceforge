@@ -59,10 +59,11 @@ The server answers with German texts; the web interface translates them. German 
 
 **POST `/api/password`** `{old, new}`. 400 `Altes Passwort falsch` (old password wrong), 400 `Passwort: mindestens 8 Zeichen` (at least 8 characters). The own session stays, all others of this account end.
 
-**GET `/api/users`** → `[{name, role, password, servers: [name…]}]`. **Rust:** `password` is always `null`; passwords are only stored as Argon2id hashes.
+**GET `/api/users`** → `[{name, role, main, password, servers: [name…]}]`. **Rust:** `main` marks the main account created during installation. `password` is always `null`; passwords are only stored as Argon2id hashes.
 
 **POST `/api/users`** `{name, role, password?, delete?}` creates or changes.
 - 400: name not `[A-Za-z0-9_.-]{2,32}`, unknown role, new account without a password or with fewer than 8 characters, own account.
+- 403: the main account. Only its owner can change its password (`/api/password`); nobody can demote or delete it.
 - Without `password`, existing accounts keep the old one. A new role takes effect immediately (**Rust:** and ends all sessions of the account); a new password or deletion ends all sessions of the account.
 - Deleting, demoting, creating again and a new password set by someone else remove the profile's Steam sign-in and CurseForge key. If the Steam account is in use: 409.
 - Deleting and changing to `admin` drop the server assignment. Steam servers of a deleted profile stay locked until an admin takes them over.
@@ -117,6 +118,7 @@ Every `POST` by a signed-in user and every backup download is recorded with its 
 | `port`, `ram`, `cores`, `mem` | old version: text or `null`. The tests accept numbers too. `ram` in GB (heap for Minecraft), `mem` the same as an upper limit for Steam |
 | `cpu`, `used`, `limit`, `cpucores` | percent of the allowed cores, bytes without file cache, limit in bytes (Minecraft: `ram` plus a quarter, at least 1 GB); `null` if not measurable or stopped |
 | `players` | **Rust:** `null` (unknown or stopped) or `{online, max, map, name, names: [..]}`, asked from the server itself about every 10 s (A2S, for Minecraft Server List Ping). All texts come from the server and are not trustworthy. `names` can be empty or shorter than `online` |
+| `fixed_ports` | **Rust:** ports besides the main one that the panel enters into the game itself; always open, whatever `ports` says |
 | `problem` | **Rust:** why the last run ended unintentionally, currently only for missing RAM; otherwise `null`. Valid until the next start |
 | `java`, `installed`, `loader`, `pack` | `pack`: `{title, version, slug, missing?: [{name, url}]}` |
 | `autostart` | start again after a reboot of the machine if the server was running before; missing = on |

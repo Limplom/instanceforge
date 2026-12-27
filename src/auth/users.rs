@@ -29,7 +29,7 @@ pub async fn create_first_admin(state: &AppState, given: Option<String>) -> Resu
     let generated = given.is_none();
     let password = given.unwrap_or_else(|| Alphanumeric.sample_string(&mut rand::rng(), 20));
     let hash = password::hash(&password).await?;
-    state.db.lock().execute("INSERT INTO users (name, role, hash) VALUES ('admin', 'admin', ?1)", [hash])?;
+    state.db.lock().execute("INSERT INTO users (name, role, hash, main) VALUES ('admin', 'admin', ?1, 1)", [hash])?;
     Ok(generated.then_some(password))
 }
 
@@ -61,13 +61,13 @@ async fn replace_password(state: &AppState, user: &User, headers: &HeaderMap, in
 pub async fn list(State(state): State<AppState>, _: Admin) -> Answer {
     let c = state.db.lock();
     let users = c
-        .prepare("SELECT name, role FROM users ORDER BY rowid")?
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<rusqlite::Result<Vec<(String, String)>>>()?;
+        .prepare("SELECT name, role, main FROM users ORDER BY rowid")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<rusqlite::Result<Vec<(String, String, bool)>>>()?;
     let mut out = Vec::new();
-    for (name, role) in users {
+    for (name, role, main) in users {
         // `password` bleibt für die Oberfläche im Format, Passwörter sind aber nicht mehr lesbar
-        out.push(json!({ "servers": servers_of(&c, &name)?, "name": name, "role": role, "password": null }));
+        out.push(json!({ "servers": servers_of(&c, &name)?, "name": name, "role": role, "main": main, "password": null }));
     }
     Ok(Json(out.into()))
 }
@@ -101,6 +101,10 @@ async fn save_user(state: &AppState, user: &User, input: &Input) -> Answer {
     }
     if name == user.name {
         return Err(Error::bad("Das eigene Konto kann hier nicht geändert werden"));
+    }
+    // Sonst könnte jeder, den das Hauptkonto zum Admin macht, es herabstufen, aussperren oder löschen
+    if state.db.lock().query_row("SELECT EXISTS (SELECT 1 FROM users WHERE name = ?1 AND main = 1)", [name], |r| r.get(0))? {
+        return Err(Error::forbidden("Das Hauptkonto kann nur sein Besitzer ändern"));
     }
     let hash = match input.get("password") {
         _ if delete => None,

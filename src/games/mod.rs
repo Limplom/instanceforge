@@ -260,6 +260,13 @@ static GAMES: LazyLock<HashMap<String, Game>> = LazyLock::new(|| {
 /// Beschreibung zum Spiel eines Steam-Servers.
 pub fn of(spec: &ServerSpec) -> Option<&'static Game> { if spec.kind == Kind::Steam { GAMES.get(&spec.game) } else { None } }
 
+/// Ports neben dem Hauptport, die das Panel dem Spiel vorgibt. Sie sind immer offen, auch wenn unter „Weitere Ports“ etwas anderes steht.
+pub fn fixed_ports(spec: &ServerSpec) -> Vec<u16> {
+    let mut all: Vec<u16> = of(spec).iter().flat_map(|g| &g.settings).filter_map(|s| resolve_port(s.port.as_ref()?, spec.port)).filter(|p| *p != spec.port).collect();
+    all.sort_unstable();
+    all.dedup();
+    all
+}
 /// `+1` neben dem Hauptport, `27015` fest. `None`, wenn es keinen Hauptport gibt.
 fn resolve_port(text: &str, base: u16) -> Option<u16> { extra_ports(text, base)?.first().copied() }
 

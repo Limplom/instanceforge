@@ -67,9 +67,9 @@ pub struct SteamSpec {
 }
 
 impl ServerSpec {
-    /// Alle Ports, die von außen erreichbar sind.
+    /// Alle Ports, die von außen erreichbar sind. Die festen des Spiels gehören immer dazu.
     pub fn all_ports(&self) -> Vec<u16> {
-        let mut all: Vec<u16> = Some(self.port).filter(|p| *p > 0).into_iter().chain(extra_ports(&self.ports, self.port).unwrap_or_default()).collect();
+        let mut all: Vec<u16> = Some(self.port).filter(|p| *p > 0).into_iter().chain(extra_ports(&self.ports, self.port).unwrap_or_default()).chain(crate::games::fixed_ports(self)).collect();
         all.sort_unstable();
         all.dedup();
         all

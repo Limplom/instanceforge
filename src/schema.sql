@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS users (
   name TEXT PRIMARY KEY,
   role TEXT NOT NULL CHECK (role IN ('admin', 'user')),
-  hash TEXT NOT NULL
+  hash TEXT NOT NULL,
+  main INTEGER NOT NULL DEFAULT 0         -- 1: Hauptkonto aus der Installation, andere Admins können es nicht ändern
 ) STRICT;
 CREATE TABLE IF NOT EXISTS looks (
   user TEXT PRIMARY KEY REFERENCES users(name) ON DELETE CASCADE,

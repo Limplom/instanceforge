@@ -113,8 +113,8 @@ async fn only_admins_manage_users() {
     }
     let (_, users) = p.get("/api/users", &p.session("chef")).await;
     assert_eq!(users, json!([
-        { "name": "chef", "role": "admin", "password": null, "servers": [] },
-        { "name": "anna", "role": "user", "password": null, "servers": ["mc"] },
+        { "name": "chef", "role": "admin", "main": false, "password": null, "servers": [] },
+        { "name": "anna", "role": "user", "main": false, "password": null, "servers": ["mc"] },
     ]));
     let log = p.audit();
     assert_eq!(log.len(), 2, "abgelehnte Versuche stehen im Protokoll");
@@ -187,6 +187,22 @@ async fn an_admin_always_remains() {
     assert_eq!([a.0, b.0].iter().filter(|c| **c == OK).count(), 1, "{a:?} {b:?}");
     let admins: i64 = p.state.db.lock().query_row("SELECT count(*) FROM users WHERE role = 'admin'", [], |r| r.get(0)).unwrap();
     assert_eq!(admins, 1);
+}
+
+#[tokio::test]
+async fn nobody_else_changes_the_main_account() {
+    let p = Panel::new();
+    create_first_admin(&p.state, Some("erstes-passwort".into())).await.unwrap();
+    p.user("eva", Role::Admin);
+    let (admin, eva) = (p.session("admin"), p.session("eva"));
+    for body in [json!({ "delete": true }), json!({ "role": "user" }), json!({ "role": "admin" }), json!({ "role": "admin", "password": "anderes-passwort" })] {
+        let mut body = body;
+        body["name"] = "admin".into();
+        assert_eq!(p.post("/api/users", &eva, body).await, (StatusCode::FORBIDDEN, json!({ "error": "Das Hauptkonto kann nur sein Besitzer ändern" })));
+    }
+    assert_eq!(p.get("/api/users", &admin).await.1[0]["main"], true);
+    assert_eq!(p.post("/api/password", &admin, json!({ "old": "erstes-passwort", "new": "zweites-passwort" })).await.0, OK);
+    assert_eq!(p.post("/api/users", &admin, json!({ "name": "eva", "role": "user" })).await.0, OK, "umgekehrt geht es");
 }
 
 #[tokio::test]

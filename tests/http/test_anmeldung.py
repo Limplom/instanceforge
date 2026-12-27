@@ -115,6 +115,13 @@ class Benutzer(PanelTest):
             self.fehler(self.admin.post("/api/users", {"name": "admin"} | x), 400, "Das eigene Konto")
         self.gut(self.admin.get("/api/users"))
 
+    def test_hauptkonto_vor_anderen_admins_geschuetzt(self):
+        b = self.benutzer("admin")
+        self.assertEqual([n for n, x in self.liste().items() if x["main"]], ["admin"])
+        for x in ({"delete": True}, {"role": "user"}, {"role": "admin", "password": "neues-passwort"}):
+            self.fehler(b.post("/api/users", {"name": "admin"} | x), 403, "Hauptkonto")
+        self.assertEqual(self.liste()["admin"]["role"], "admin")
+
     def test_rolle_wirkt_sofort(self):
         u = self.benutzer()
         self.assertEqual(u.get("/api/users").status, 403)

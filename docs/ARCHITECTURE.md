@@ -24,6 +24,7 @@ A panel for game servers. Every server runs in its own container.
 - Server files are not trustworthy: symlinks and `..` must never lead out of the server folder, not even between check and access.
 - Writing requests need the header `X-Panel: 1`; session cookie `HttpOnly`, `SameSite=Strict`.
 - Normal users: only assigned servers, and there only what an admin allows per user (`auth/rights.rs`). Anything without a right of its own is reserved for admins, including every new action. Other people's servers answer as if they did not exist (404).
+- The main account from the installation (`users.main`) cannot be demoted, deleted or given a new password by other admins.
 - Passwords only as Argon2id hashes.
 - Steam accounts and CurseForge keys belong to the profile, not to the panel.
 - Never put secrets into the activity log, logs or responses.

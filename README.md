@@ -79,6 +79,7 @@ On first start the password for `admin` is printed to the terminal, once only. T
 ## Security
 - From outside only with HTTPS, see above. Your own reverse proxy has to run on the same machine and set `X-Forwarded-For` and `X-Forwarded-Proto` itself.
 - After 10 wrong passwords an address is locked for 15 minutes. Still use long passwords, especially for admins. A VPN is even safer than being open to the internet.
+- The account created during installation is the main account: other admins cannot demote or delete it or change its password.
 - Access to Docker is effectively root access to the machine, and the user running the panel has it. A dedicated VM is best.
 - For Steam games that need a login, use a separate Steam account just for servers.
 - Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
