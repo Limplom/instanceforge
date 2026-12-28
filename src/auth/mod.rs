@@ -186,14 +186,18 @@ pub async fn ensure_admin(state: &AppState) -> Result<()> {
     Ok(())
 }
 
+/// So lange darf der Inhalt einer kleinen Anfrage brauchen.
+const BODY_TIME: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 20_000 });
+
 /// JSON-Objekt der Anfrage. Der Extraktor schlägt nie fehl, damit auch ungültige Versuche ins Protokoll kommen.
 struct Input(Option<Map<String, Value>>);
 
 impl FromRequest<AppState> for Input {
     type Rejection = Infallible;
     async fn from_request(request: Request, state: &AppState) -> std::result::Result<Self, Infallible> {
-        let body = Bytes::from_request(request, state).await.ok();
-        Ok(Self(body.and_then(|b| serde_json::from_slice(&b).ok())))
+        // Ohne Frist hielte jeder ohne Konto beliebig viele Verbindungen offen, auch durch Caddy hindurch
+        let body = tokio::time::timeout(BODY_TIME, Bytes::from_request(request, state)).await.ok();
+        Ok(Self(body.and_then(|b| b.ok()).and_then(|b| serde_json::from_slice(&b).ok())))
     }
 }
 

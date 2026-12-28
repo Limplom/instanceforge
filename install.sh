@@ -234,6 +234,8 @@ ExecStart=$APP/$NAME
 Restart=always
 RestartSec=5
 UMask=0077
+# Üblich sind 1024, die wären mit offenen Verbindungen schnell belegt
+LimitNOFILE=65536
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=$DATA

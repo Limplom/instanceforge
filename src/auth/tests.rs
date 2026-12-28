@@ -403,3 +403,12 @@ async fn proxy_reaches_a_panel_on_its_lan_address() {
     assert_eq!(login("10.77.0.1", "198.51.100.62", PASSWORD).await, OK, "andere Adresse hinter demselben Proxy");
     assert_eq!(login("10.77.0.2", "198.51.100.61", PASSWORD).await, OK, "anderen Rechnern glaubt das Panel nicht");
 }
+
+#[tokio::test]
+async fn unfinished_logins_are_dropped() {
+    let p = Panel::new();
+    let mut r = post("/api/login", "", String::new());
+    *r.body_mut() = Body::from_stream(futures_util::stream::pending::<Result<String, std::convert::Infallible>>());
+    let answer = tokio::time::timeout(Duration::from_secs(10), p.send(r)).await.expect("wartet ewig");
+    assert_eq!(answer.0, ANON);
+}
