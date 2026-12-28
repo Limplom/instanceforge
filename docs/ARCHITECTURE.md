@@ -73,7 +73,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 - Every file format reads the value back after writing and refuses if it does not come out exactly.
 
 ## Notes for endpoints
-- `auth::Access` only checks whether the user may see the server. Every endpoint additionally needs `access.require(Right::…)?` or, if no right fits, `access.require_admin()?`. Both read the state from the database: call them right before the work, and again after a long transfer. That way a revoked right takes effect immediately.
+- `auth::Access` only checks whether the user may see the server. Every endpoint additionally needs `access.require(Right::…)?` or, if no right fits, `access.require_admin()?`. Both read the state from the database: call them right before the work, and again after a long transfer. That way a revoked right takes effect immediately. If the session itself ends while the body is still arriving, `auth::recheck_session` breaks the body off, so the request fails (usually 400).
 - New endpoints under `/api/servers/{n}` belong in the table in `auth/rights_tests.rs`, otherwise `table_is_complete` fails.
 - Texts seen by users without admin rights (errors, console, `last` for backups) do not name paths on the machine.
 - Rejected attempts belong in the activity log: use `User` or `Access` (not `Admin`), check in the handler and pass the result through `audit::record_result`.
