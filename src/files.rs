@@ -9,8 +9,10 @@ use cap_std::{ambient_authority, fs::{Dir, File, MetadataExt, OpenOptions, OpenO
 use std::{ffi::{OsStr, OsString}, io::{self, ErrorKind, Read, Write}, path::{Path, PathBuf}};
 
 const MAX_ENTRIES: usize = 20_000;
-/// So viele noch nicht besuchte Ordner merkt sich `walk`.
-const MAX_WAITING: usize = 1_000_000;
+/// So viele Bytes belegen die noch nicht besuchten Ordner, die sich `walk` merkt.
+const MAX_WAITING: usize = 128 << 20;
+/// So viele Einträge besucht `walk`. Sonst nimmt es kein Ende, wenn ein Server schneller neue anlegt.
+const MAX_WALK: usize = 10_000_000;
 
 pub struct ServerDir(Dir);
 
@@ -151,12 +153,21 @@ impl ServerDir {
     /// Alles unter `rel` besuchen, Ordner vor ihrem Inhalt, Symlinks nur als Link. Was währenddessen verschwindet, fehlt.
     pub fn walk(&self, rel: &str, visit: &mut dyn FnMut(&Path, Node) -> Result<()>) -> Result<()> {
         // Ordner werden vorgemerkt statt rekursiv besucht, siehe `remove`
-        let mut waiting = Vec::new();
+        let (mut waiting, mut size, mut count) = (Vec::new(), 0, 0);
+        let weight = |p: &PathBuf| p.as_os_str().len() + size_of::<PathBuf>();
         self.visit(rel.into(), &mut waiting, visit)?;
+        size += waiting.iter().map(weight).sum::<usize>();
         while let Some(at) = waiting.pop() {
+            size -= weight(&at);
             let entries = match self.0.read_dir(&at) { Err(e) if e.kind() == ErrorKind::NotFound => continue, r => r.map_err(explain)? };
-            for e in entries { self.visit(at.join(e.map_err(explain)?.file_name()), &mut waiting, visit)?; }
-            if waiting.len() > MAX_WAITING { return Err(Error::bad("Zu viele Ordner")); }
+            for e in entries {
+                count += 1;
+                if count > MAX_WALK { return Err(Error::bad("Zu viele Dateien")); }
+                let known = waiting.len();
+                self.visit(at.join(e.map_err(explain)?.file_name()), &mut waiting, visit)?;
+                size += waiting[known..].iter().map(weight).sum::<usize>();
+                if size > MAX_WAITING { return Err(Error::bad("Zu viele Ordner")); }
+            }
         }
         Ok(())
     }
@@ -408,6 +419,17 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
         result.unwrap();
         assert_eq!(left, 0);
+    }
+
+    /// Viele Ordner mit langen Pfaden dürfen nicht den Speicher füllen.
+    #[test]
+    fn walk_limits_memory() {
+        let (_t, d) = setup();
+        let deep = vec!["n".repeat(250); 15].join("/");
+        d.create_dir(&deep).unwrap();
+        let at = d.0.open_dir(&deep).unwrap();
+        for i in 0..36_000 { at.create_dir(format!("{}{i:06}", "v".repeat(200))).unwrap(); }
+        assert_eq!(code(d.walk(".", &mut |_, _| Ok(()))), 400);
     }
 
     #[test]
