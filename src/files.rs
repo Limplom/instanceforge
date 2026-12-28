@@ -194,6 +194,12 @@ impl ServerDir {
         rustix::fs::syncfs(self.0.open(".").map_err(explain)?).map_err(|e| explain(e.into()))
     }
 
+    /// Größe der Platte, auf der der Ordner liegt.
+    pub fn capacity(&self) -> Result<u64> {
+        let disk = rustix::fs::fstatvfs(self.0.open(".").map_err(explain)?).map_err(|e| explain(e.into()))?;
+        Ok(disk.f_blocks.saturating_mul(disk.f_frsize))
+    }
+
     /// Datei oder Ordner samt Inhalt löschen. Bei Symlinks verschwindet nur der Link.
     pub fn remove(&self, rel: &str) -> Result<()> {
         let (parent, name) = split(rel.as_ref())?;
