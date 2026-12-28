@@ -71,7 +71,7 @@ pub async fn login(State(state): State<AppState>, Client(address): Client, heade
     let cookie = |token: &str| cookie(&headers, token, LIFETIME);
     let old = headers.clone();
     let token = detached(async move {
-        password::check_address(address)?;
+        let attempt = password::check_address(address)?;
         let name = input.text("name");
         let result = match password::verify(&state, name, input.text("password")).await {
             Ok(Some(hash)) => open(&state, name, &hash),
@@ -86,7 +86,7 @@ pub async fn login(State(state): State<AppState>, Client(address): Client, heade
                 close(&state, &old)?; // vorherige Sitzung dieses Browsers
             }
             Err(e) => {
-                if matches!(e, Error::User(..)) { password::failed(address); }
+                if matches!(e, Error::User(..)) { attempt.failed(); }
                 let known: bool = state.db.lock().query_row("SELECT EXISTS (SELECT 1 FROM users WHERE name = ?1)", [name], |r| r.get(0))?;
                 let error = if matches!(e, Error::User(..)) { e.to_string() } else { "Interner Fehler".into() };
                 audit::record_login_failure(&state, if known { name } else { "unbekannt" }, &error);

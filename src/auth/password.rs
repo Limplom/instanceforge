@@ -17,7 +17,9 @@ const PER_ADDRESS: u32 = 10;
 const LOCK: Duration = Duration::from_secs(15 * 60);
 /// Mehr Adressen merkt sich das Panel nicht, sonst ließe sich der Speicher füllen.
 const ADDRESSES: usize = 50_000;
-static FAILED: LazyLock<Mutex<HashMap<IpAddr, (u32, Instant)>>> = LazyLock::new(Mutex::default);
+static FAILED: LazyLock<Mutex<HashMap<IpAddr, Entry>>> = LazyLock::new(Mutex::default);
+
+struct Entry { failed: u32, last: Instant, running: u32 }
 
 /// Bei IPv6 gehört einem Anschluss ein ganzes /64.
 fn network(address: IpAddr) -> IpAddr {
@@ -27,26 +29,47 @@ fn network(address: IpAddr) -> IpAddr {
     }
 }
 
+/// Ein laufender Versuch von einer Adresse. Er zählt bis zum Ergebnis mit, sonst kämen gleichzeitige Anfragen an der Sperre vorbei.
+pub struct Try(Option<IpAddr>);
+
 /// Abweisen, wenn von dieser Adresse zu viele falsche Passwörter kamen. `None`: Adresse unbekannt.
-pub fn check_address(address: Option<IpAddr>) -> Result<()> {
-    let Some(address) = address.map(network) else { return Ok(()) };
-    let failed = FAILED.lock().unwrap_or_else(|e| e.into_inner());
-    if failed.get(&address).is_some_and(|(n, last)| *n >= PER_ADDRESS && last.elapsed() < LOCK) {
+pub fn check_address(address: Option<IpAddr>) -> Result<Try> {
+    let Some(address) = address.map(network) else { return Ok(Try(None)) };
+    let mut all = Try::all();
+    if all.len() >= ADDRESSES { all.retain(|_, e| e.running > 0 || e.last.elapsed() < LOCK); }
+    if all.len() >= ADDRESSES && !all.contains_key(&address) { return Ok(Try(None)); }
+    let entry = all.entry(address).or_insert_with(|| Entry { failed: 0, last: Instant::now(), running: 0 });
+    if entry.last.elapsed() >= LOCK { entry.failed = 0; }
+    if entry.failed >= PER_ADDRESS {
         return Err(Error::User(StatusCode::TOO_MANY_REQUESTS, "Zu viele falsche Anmeldungen von deiner Adresse. Bitte in 15 Minuten wieder versuchen".into()));
     }
-    Ok(())
+    if entry.failed + entry.running >= PER_ADDRESS { return Err(busy()); }
+    entry.running += 1;
+    Ok(Try(Some(address)))
 }
 
-pub fn failed(address: Option<IpAddr>) {
-    let Some(address) = address.map(network) else { return };
-    tracing::warn!("Falsche Anmeldung von {address}");
-    let mut failed = FAILED.lock().unwrap_or_else(|e| e.into_inner());
-    if failed.len() >= ADDRESSES { failed.retain(|_, (_, last)| last.elapsed() < LOCK); }
-    if failed.len() >= ADDRESSES && !failed.contains_key(&address) { return; }
-    let entry = failed.entry(address).or_insert((0, Instant::now()));
-    if entry.1.elapsed() >= LOCK { entry.0 = 0; }
-    *entry = (entry.0 + 1, Instant::now());
+impl Try {
+    fn all() -> MutexGuard<'static, HashMap<IpAddr, Entry>> { FAILED.lock().unwrap_or_else(|e| e.into_inner()) }
+    /// Das Passwort war falsch.
+    pub fn failed(self) {
+        let Some(address) = self.0 else { return };
+        tracing::warn!("Falsche Anmeldung von {address}");
+        if let Some(e) = Self::all().get_mut(&address) { (e.failed, e.last) = (e.failed + 1, Instant::now()); }
+    }
 }
+
+impl Drop for Try {
+    fn drop(&mut self) {
+        let Some(address) = self.0 else { return };
+        let mut all = Self::all();
+        if let Some(e) = all.get_mut(&address) {
+            e.running -= 1;
+            if e.failed == 0 && e.running == 0 { all.remove(&address); }
+        }
+    }
+}
+
+fn busy() -> Error { Error::User(StatusCode::TOO_MANY_REQUESTS, "Zu viele Anmeldeversuche. Bitte kurz warten".into()) }
 
 /// Jede Berechnung braucht 19 MB und einen Kern.
 static HASHING: Semaphore = Semaphore::const_new(2);
@@ -86,7 +109,7 @@ impl Attempt {
     fn begin(name: &str) -> Result<Self> {
         let mut running = Self::running();
         if running.values().sum::<usize>() >= TOTAL || running.get(name).is_some_and(|n| *n >= PER_NAME) {
-            return Err(Error::User(StatusCode::TOO_MANY_REQUESTS, "Zu viele Anmeldeversuche. Bitte kurz warten".into()));
+            return Err(busy());
         }
         *running.entry(name.to_owned()).or_default() += 1;
         Ok(Self(name.to_owned()))
@@ -141,13 +164,25 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn addresses_are_locked_for_a_while() {
         let ip = |s: &str| Some(s.parse().unwrap());
-        for _ in 0..PER_ADDRESS { assert!(check_address(ip("2001:db8::1")).is_ok()); failed(ip("2001:db8::1")); }
+        for _ in 0..PER_ADDRESS { check_address(ip("2001:db8::1")).unwrap().failed(); }
         assert!(check_address(ip("2001:db8::ffff:2")).is_err(), "gleicher Anschluss");
         assert!(check_address(ip("2001:db8:0:1::1")).is_ok() && check_address(ip("192.0.2.1")).is_ok() && check_address(None).is_ok());
         tokio::time::advance(LOCK).await;
         assert!(check_address(ip("2001:db8::1")).is_ok());
-        failed(ip("2001:db8::1"));
+        check_address(ip("2001:db8::1")).unwrap().failed();
         assert!(check_address(ip("2001:db8::1")).is_ok(), "zählt wieder von vorn");
+    }
+
+    #[test]
+    fn simultaneous_attempts_count_too() {
+        let ip = Some("192.0.2.77".parse().unwrap());
+        let held: Vec<_> = (0..PER_ADDRESS).map(|_| check_address(ip).unwrap()).collect();
+        assert!(check_address(ip).is_err());
+        drop(held);
+        assert!(!Try::all().contains_key(&ip.unwrap()), "gelungene Anmeldungen zählen nicht");
+        let held: Vec<_> = (0..PER_ADDRESS).map(|_| check_address(ip).unwrap()).collect();
+        held.into_iter().for_each(Try::failed);
+        assert!(check_address(ip).is_err());
     }
 
     #[test]
