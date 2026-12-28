@@ -14,16 +14,17 @@ pub use rights::{Right, Rights, of_user};
 use crate::{error::{Error, Result}, model::Role, state::AppState};
 use axum::{
     Router,
-    body::Bytes,
-    extract::{ConnectInfo, DefaultBodyLimit, FromRequest, FromRequestParts, Path, Request},
+    body::{Body, Bytes, HttpBody},
+    extract::{ConnectInfo, DefaultBodyLimit, FromRequest, FromRequestParts, Path, Request, State},
     http::{HeaderValue, Method, StatusCode, request::Parts},
     middleware::Next,
     response::Response,
     routing::{get, post},
 };
+use futures_util::{StreamExt, stream};
 use rusqlite::{OptionalExtension, params};
 use serde_json::{Map, Value};
-use std::{collections::HashMap, convert::Infallible, net::{IpAddr, SocketAddr}};
+use std::{collections::HashMap, convert::Infallible, net::{IpAddr, SocketAddr}, time::{Duration, Instant}};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -153,6 +154,25 @@ pub async fn require_panel_header(request: Request, next: Next) -> Result<Respon
         return Err(Error::forbidden("Anfrage abgelehnt: Header X-Panel fehlt"));
     }
     Ok(next.run(request).await)
+}
+
+/// Middleware: Endet die Sitzung, während der Inhalt noch ankommt, bricht er ab. Die Extraktoren prüfen sie vorher, sonst
+/// ließe sich eine Anfrage beginnen und erst nach einem Passwortwechsel oder dem Löschen des Kontos zu Ende schicken.
+pub async fn recheck_session(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    // Bei der Anmeldung darf ein altes Cookie dabei sein
+    if request.method() == Method::GET || request.uri().path() == "/api/login" || request.body().is_end_stream() { return next.run(request).await; }
+    let (parts, body) = request.into_parts();
+    let headers = parts.headers.clone();
+    let check = move || match session::user(&state, &headers) {
+        Ok(Some(_)) => Ok(()),
+        _ => Err(axum::Error::new(std::io::Error::other("Sitzung beendet"))),
+    };
+    let (at_end, mut last) = (check.clone(), Instant::now());
+    let body = body.into_data_stream().map(move |part| {
+        if last.elapsed() > Duration::from_secs(1) { check()?; last = Instant::now(); }
+        part
+    }).chain(stream::once(async move { at_end().map(|()| Bytes::new()) }));
+    next.run(Request::from_parts(parts, Body::from_stream(body))).await
 }
 
 /// Beim ersten Start den Admin anlegen.

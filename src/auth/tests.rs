@@ -341,3 +341,34 @@ async fn behind_https_proxy() {
     // Wer nicht vom selben Rechner kommt, kann sich keine Adresse aussuchen
     assert_eq!(login("203.0.113.7", "192.0.2.10", "https", PASSWORD).await.0, StatusCode::TOO_MANY_REQUESTS);
 }
+
+/// Eine vorher begonnene Anfrage darf nach dem Ende der Sitzung nichts mehr bewirken.
+#[tokio::test]
+async fn held_back_requests_end_with_the_session() {
+    use futures_util::{StreamExt, stream};
+    let p = Panel::new();
+    p.user("chef", Role::Admin);
+    let ends = ["UPDATE users SET role = role", "DELETE FROM sessions", "DELETE FROM users WHERE name = 'vize'"];
+    for (i, end) in ends.into_iter().enumerate() {
+        if i < 2 { p.state.db.lock().execute("DELETE FROM users WHERE name = 'vize'", []).unwrap(); p.user("vize", Role::Admin); }
+        let vize = p.session("vize");
+        for (path, body) in [
+            ("/api/users", json!({ "name": format!("neu{i}"), "role": "admin", "password": "12345678" })),
+            ("/api/servers", json!({ "name": format!("neu{i}"), "type": "manual", "ram": "1", "eula": true, "cmd": "id" })),
+        ] {
+            let mut r = post(path, &vize, String::new());
+            let (state, text) = (p.state.clone(), body.to_string());
+            let (first, rest) = (text[..5].to_owned(), text[5..].to_owned());
+            *r.body_mut() = Body::from_stream(stream::iter([first]).chain(stream::once(async move {
+                state.db.lock().execute(end, []).unwrap();
+                rest
+            })).map(Ok::<_, std::convert::Infallible>));
+            assert_eq!(p.send(r).await.0 == OK, i == 0, "{path} {end}");
+        }
+        let c = p.state.db.lock();
+        for table in ["users", "servers"] {
+            let there: bool = c.query_row(&format!("SELECT EXISTS (SELECT 1 FROM {table} WHERE name = ?1)"), [format!("neu{i}")], |r| r.get(0)).unwrap();
+            assert_eq!(there, i == 0, "{table} {end}");
+        }
+    }
+}

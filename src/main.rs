@@ -59,6 +59,7 @@ fn app(state: state::AppState) -> Router {
         .merge(curseforge::routes())
         .merge(games::api::routes())
         .merge(https::routes())
+        .layer(axum::middleware::from_fn_with_state(state.clone(), auth::recheck_session))
         .layer(axum::middleware::from_fn(auth::require_panel_header)) // nach allen Routen
         .layer(axum::middleware::from_fn(auth::protect))
         .layer(axum::middleware::map_response(async |mut r: axum::response::Response| {
