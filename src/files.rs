@@ -207,6 +207,7 @@ impl ServerDir {
         if !dir.symlink_metadata(name).map_err(explain)?.is_dir() { return dir.remove_file(name).map_err(explain); }
         // Unterordner werden nach oben geholt statt rekursiv besucht. Sonst könnte ein Server mit sehr tief
         // verschachtelten Ordnern den Stapel oder die Dateideskriptoren des Panels erschöpfen.
+        unlock(&dir, name).map_err(explain)?;
         let top = dir.open_dir(name).map_err(explain)?;
         let mut open = Vec::new();
         empty(&top, &top, &mut open).map_err(explain)?;
@@ -216,6 +217,12 @@ impl ServerDir {
         }
         dir.remove_dir(name).map_err(explain)
     }
+}
+
+/// Der Server kann seinen Ordnern alle Rechte nehmen (`chmod 0`) und ließe sich dann nicht mehr löschen.
+fn unlock(dir: &Dir, name: &OsStr) -> io::Result<()> {
+    if dir.symlink_metadata(name)?.mode() & 0o700 == 0o700 { return Ok(()); }
+    dir.set_permissions(name, Permissions::from_mode(0o700))
 }
 
 /// Dateien in `dir` löschen, Unterordner nach `top` holen und in `open` vormerken.
@@ -228,6 +235,7 @@ fn empty(dir: &Dir, top: &Dir, open: &mut Vec<OsString>) -> io::Result<()> {
     // Erst nach dem Lesen umbenennen: In `top` selbst kämen die neuen Namen sonst noch einmal an die Reihe
     for name in folders {
         let new = OsString::from(temp_name());
+        unlock(dir, &name)?;
         dir.rename(&name, top, &new)?;
         open.push(new);
     }
@@ -436,6 +444,16 @@ mod tests {
         let at = d.0.open_dir(&deep).unwrap();
         for i in 0..36_000 { at.create_dir(format!("{}{i:06}", "v".repeat(200))).unwrap(); }
         assert_eq!(code(d.walk(".", &mut |_, _| Ok(()))), 400);
+    }
+
+    #[test]
+    fn locked_folders() {
+        let (t, d) = setup();
+        d.create_dir("a/b/c").unwrap();
+        d.write("a/b/c/x", b"").unwrap();
+        for (p, mode) in [("a/b/c", 0), ("a/b", 0o500), ("a", 0)] { fs::set_permissions(t.root().join(p), fs::Permissions::from_mode(mode)).unwrap(); }
+        d.remove("a").unwrap();
+        assert!(d.list("").unwrap().is_empty());
     }
 
     #[test]
