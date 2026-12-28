@@ -34,6 +34,8 @@ target() { echo "$(stat -c '%U %a' /ziel) $(cat /ziel/panel.db)"; }
 fresh; run update
 check "Update" "$(cat /opt/instanceforge/VERSION) $(stat -c '%U %a' /var/lib/instanceforge/{servers,accounts,https,before-update} | sort -u)" "2 instanceforge 700"
 
+check "Härtung des Dienstes" "$(grep -cE '^(NoNewPrivileges|ProtectSystem|ProtectHome|RestrictNamespaces|RestrictRealtime|MemoryDenyWriteExecute|SystemCallArchitectures|RestrictAddressFamilies)=' /etc/systemd/system/instanceforge.service)" 8
+
 for d in servers accounts https; do
     fresh; runuser -u instanceforge -- ln -s /ziel "/var/lib/instanceforge/$d"; run update
     check "Verweis statt $d" "$(target)" "root 755 geheim"
