@@ -146,12 +146,18 @@ install_docker() {
     if ! docker buildx version >/dev/null 2>&1 && [ "$(docker version --format '{{.Server.Version}}' | cut -d. -f1)" -lt 23 ]; then export DOCKER_BUILDKIT=1; fi
 }
 
+# Der Datenordner gehört dem Panel, und ihm wird hier nicht vertraut: Root folgte sonst Verweisen, die es dort anlegt.
+# Alles darin entsteht deshalb mit den Rechten des Panels. Ein Verweis auf einen eigenen Ordner geht weiterhin
+as_panel() { runuser -u "$NAME" -- "$@"; }
+data_dirs() {
+    as_panel install -d -m 700 "$DATA/servers" "$DATA/accounts" "$DATA/https" || die "Ein Ordner in $DATA gehört nicht dem Benutzer $NAME, siehe oben." "A folder in $DATA does not belong to the user $NAME, see above."
+}
+
 # Container dürfen mit SELinux nur an Dateien mit diesem Etikett. Neue Dateien erben es vom Ordner
 label_files() {
     local d
+    selinux || return 0
     for d in servers accounts; do
-        install -d -o "$NAME" -g "$NAME" -m 700 "$DATA/$d"
-        selinux || continue
         semanage fcontext -a -t container_file_t "$DATA/$d(/.*)?" 2>/dev/null || semanage fcontext -m -t container_file_t "$DATA/$d(/.*)?" 2>/dev/null || true
         # Alles neu zu beschriften dauert bei großen Servern, nötig ist es nur einmal
         [[ $(stat -c %C "$DATA/$d") == *:container_file_t:* ]] || chcon -R -t container_file_t "$DATA/$d" || t "Achtung: SELinux-Etikett für $DATA/$d ließ sich nicht setzen." "Warning: the SELinux label for $DATA/$d could not be set."
@@ -271,14 +277,13 @@ RuntimeDirectory=$NAME-https
 RuntimeDirectoryPreserve=yes
 TimeoutStartSec=20min
 EOF
-    install -d -o "$NAME" -g "$NAME" -m 700 "$DATA/https"
     systemctl daemon-reload
     systemctl enable --quiet --now "$NAME-https.path"
 }
 
 # Denselben Weg nimmt das Panel unter „Einstellungen“, „Zugriff von außen“
 setup_https() {
-    [ -z "$DOMAIN" ] || printf '%s\n' "$DOMAIN" | runuser -u "$NAME" -- tee "$WISH" >/dev/null
+    [ -z "$DOMAIN" ] || printf '%s\n' "$DOMAIN" | as_panel tee "$WISH" >/dev/null
     HTTPS=''
     [ -n "$(head -n 1 "$WISH" 2>/dev/null)" ] || return 0
     step "HTTPS wird eingerichtet" "Setting up HTTPS"
@@ -319,6 +324,7 @@ first_install() {
     step "Panel wird eingerichtet" "Setting up the panel"
     getent passwd "$NAME" >/dev/null || useradd --system --user-group --home-dir "$DATA" --no-create-home --shell "$(command -v nologin || echo /bin/false)" "$NAME"
     install -d -o "$NAME" -g "$NAME" -m 700 "$DATA"
+    data_dirs
     label_files
     # Nur bei leerem Datenordner legt das Panel einen Admin an
     if [ ! -e "$DATA/panel.db" ]; then
@@ -348,12 +354,13 @@ update() {
     [ -z "$LISTEN" ] || die "Die Adresse steht in $CONF. Dort ändern, dann: systemctl restart $NAME" "The address is set in $CONF. Change it there, then: systemctl restart $NAME"
     local before after save=$DATA/before-update
     before=$(cat "$APP/VERSION"); after=$(cat "$TMP/new/VERSION")
+    data_dirs
     build_images
     step "Update von $before auf $after, laufende Server bleiben an" "Updating from $before to $after, running servers stay up"
     rm -rf "$APP.new"; cp -R "$TMP/new" "$APP.new"; chmod -R u=rwX,go=rX "$APP.new"
     systemctl stop "$NAME"
-    rm -rf "$save" "$APP.old"; install -d -m 700 "$save"
-    if ! { cp -p "$DATA"/panel.db* "$save"/ && cp -p "$UNIT" "$APP/unit.bak"; }; then
+    rm -rf "$save" "$APP.old"
+    if ! { as_panel mkdir -m 700 "$save" && as_panel cp -p "$DATA"/panel.db* "$save"/ && cp -p "$UNIT" "$APP/unit.bak"; }; then
         systemctl start "$NAME"
         die "Die Datenbank ließ sich nicht sichern, das Update ist abgebrochen." "The database could not be backed up, the update was cancelled."
     fi
@@ -366,7 +373,7 @@ update() {
         journalctl -u "$NAME" -n 15 --no-pager -o cat >&2
         systemctl stop "$NAME" || true
         rm -rf "$APP"; mv "$APP.old" "$APP"; mv "$APP/unit.bak" "$UNIT"
-        rm -f "$DATA"/panel.db*; cp -p "$save"/panel.db* "$DATA"/
+        rm -f "$DATA"/panel.db*; as_panel cp -p "$save"/panel.db* "$DATA"/
         systemctl daemon-reload; systemctl reset-failed "$NAME" 2>/dev/null || true; systemctl start "$NAME"
         die "Die neue Version startet nicht. Es läuft wieder $before, deine Daten sind unverändert." "The new version does not start. $before is running again, your data is unchanged."
     fi
