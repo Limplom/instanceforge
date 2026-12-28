@@ -128,12 +128,14 @@ async fn access_moved(_: User) -> Result<()> { Err(Error::not_found("Zugriff wir
 /// Rechner kommt. Es zählt der letzte Eintrag, den dieser selbst angehängt hat.
 struct Client(Option<IpAddr>);
 
-impl<S: Sync> FromRequestParts<S> for Client {
+impl FromRequestParts<AppState> for Client {
     type Rejection = Infallible;
-    async fn from_request_parts(parts: &mut Parts, _: &S) -> std::result::Result<Self, Infallible> {
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> std::result::Result<Self, Infallible> {
         let peer = parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip());
         let named = || parts.headers.get_all("x-forwarded-for").iter().next_back()?.to_str().ok()?.rsplit(',').next()?.trim().parse().ok();
-        Ok(Self(if peer.is_some_and(|p| p.is_loopback()) { named().or(peer) } else { peer }))
+        // Lauscht das Panel nur auf einer Adresse im Heimnetz, kommt auch Caddy von dieser
+        let own = |p: IpAddr| p.is_loopback() || p == state.config.listen.ip();
+        Ok(Self(if peer.is_some_and(own) { named().or(peer) } else { peer }))
     }
 }
 

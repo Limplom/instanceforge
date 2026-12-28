@@ -386,3 +386,20 @@ async fn wrong_old_passwords_lock_the_address() {
     for _ in 0..10 { assert_eq!(change("falsch-geraten").await, BAD); }
     assert_eq!(change(PASSWORD).await, StatusCode::TOO_MANY_REQUESTS);
 }
+
+/// Caddy verbindet sich dann mit der Adresse des Panels als Absender. Sonst sperrte ein Fremder alle von außen aus.
+#[tokio::test]
+async fn proxy_reaches_a_panel_on_its_lan_address() {
+    let p = Panel::listening(std::sync::Arc::new(crate::servers::tests::Fake::default()), "10.77.0.1:8080");
+    p.user("lan", Role::Admin);
+    let login = async |peer: &str, forwarded: &str, password: &str| {
+        let mut r = post("/api/login", "", json!({ "name": "lan", "password": password }).to_string());
+        r.headers_mut().insert("x-forwarded-for", forwarded.parse().unwrap());
+        r.extensions_mut().insert(axum::extract::ConnectInfo(format!("{peer}:1").parse::<std::net::SocketAddr>().unwrap()));
+        p.send(r).await.0
+    };
+    for _ in 0..10 { assert_eq!(login("10.77.0.1", "198.51.100.61", "falsch-geraten").await, ANON); }
+    assert_eq!(login("10.77.0.1", "198.51.100.61", PASSWORD).await, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(login("10.77.0.1", "198.51.100.62", PASSWORD).await, OK, "andere Adresse hinter demselben Proxy");
+    assert_eq!(login("10.77.0.2", "198.51.100.61", PASSWORD).await, OK, "anderen Rechnern glaubt das Panel nicht");
+}

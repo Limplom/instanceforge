@@ -18,7 +18,7 @@ A panel for game servers. Every server runs in its own container.
 `<data>/state/<name>/laeuft` exists as long as a server is meant to run. Stopping it in the panel or shutting it down in the game removes the file; a crash or a system shutdown does not. When the panel starts, `resume` starts these servers again one after another, unless `autostart` is off.
 
 ## Security rules
-- The panel only trusts the `X-Forwarded-For` header from a reverse proxy on the same machine, and then only its last entry.
+- The panel only trusts the `X-Forwarded-For` header from a reverse proxy on the same machine (loopback or the address the panel listens on), and then only its last entry.
 - A container only sees its own folder (`/server`). Never mount the container interface, panel data or other servers. No `privileged`, all capabilities dropped, `no-new-privileges`, not root inside the container, limits for RAM, CPU and processes.
 - Everything that executes foreign code (including Forge installers and start commands) runs in the container, never in the panel.
 - Server files are not trustworthy: symlinks and `..` must never lead out of the server folder, not even between check and access.
