@@ -372,3 +372,17 @@ async fn held_back_requests_end_with_the_session() {
         }
     }
 }
+
+#[tokio::test]
+async fn wrong_old_passwords_lock_the_address() {
+    let p = Panel::new();
+    p.user("ute", Role::Admin);
+    let ute = p.session("ute");
+    let change = async |old: &str| {
+        let mut r = post("/api/password", &ute, json!({ "old": old, "new": "ganz-neues-1" }).to_string());
+        r.extensions_mut().insert(axum::extract::ConnectInfo("198.51.100.44:1".parse::<std::net::SocketAddr>().unwrap()));
+        p.send(r).await.0
+    };
+    for _ in 0..10 { assert_eq!(change("falsch-geraten").await, BAD); }
+    assert_eq!(change(PASSWORD).await, StatusCode::TOO_MANY_REQUESTS);
+}
