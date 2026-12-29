@@ -901,6 +901,8 @@ dependencies = [
  "cap-std",
  "flate2",
  "futures-util",
+ "hyper",
+ "hyper-util",
  "jiff",
  "libc",
  "md-5",
