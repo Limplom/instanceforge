@@ -57,17 +57,13 @@ docker_version() {
         | grep -oE '^Docker version [0-9]+|"Version":"[0-9]+' | head -n 1 | grep -oE '[0-9]+$'
 }
 
-# DNS-Server im Heimnetz, die Docker aus dem Container heraus fragt. Seit Version 28 tut es das bei denen des Rechners
-# selbst nicht mehr, sondern nur noch bei eigens in daemon.json eingetragenen
+# DNS-Server im Heimnetz, die Docker aus dem Container heraus fragt. Vor Version 28 sind das die aus der resolv.conf des
+# Rechners, danach nur noch eigens in daemon.json eingetragene. systemd-resolved (127.0.0.53) fragt es immer vom Rechner aus
 dns_servers() {
-    local file=/etc/resolv.conf major ip
+    local major ip
     major=$(docker_version)
     {
-        if [ "${major:-0}" -lt 28 ]; then
-            # Steht dort nur systemd-resolved, nimmt Docker dessen Liste
-            [ "$(sed -n 's/^nameserver[[:space:]]*//p' "$file" 2>/dev/null | sort -u)" != 127.0.0.53 ] || file=/run/systemd/resolve/resolv.conf
-            sed -n 's/^nameserver[[:space:]]*\([0-9.]*\).*/\1/p' "$file" 2>/dev/null
-        fi
+        if [ "${major:-0}" -lt 28 ]; then sed -n 's/^nameserver[[:space:]]*\([0-9.]*\).*/\1/p' /etc/resolv.conf 2>/dev/null; fi
         tr -d ' \t\n' 2>/dev/null </etc/docker/daemon.json | sed -n 's/.*"dns":\[\([^]]*\)\].*/\1/p' | tr -d '"' | tr ',' '\n'
     } | sort -u | while IFS= read -r ip; do if is_ip4 "$ip" && [[ $ip != 127.* ]]; then echo "$ip"; fi; done
 }
