@@ -31,6 +31,9 @@ pub struct ServerSpec {
     /// Arbeitsspeicher in GB: Java-Heap bei Minecraft, sonst Obergrenze des Containers. None = unbegrenzt.
     pub ram: Option<u32>,
     pub cores: Option<u32>,
+    /// So viele GB darf der Serverordner belegen. None = keine eigene Grenze.
+    #[serde(default)]
+    pub disk: Option<u32>,
     /// Loader-Version oder Paper-Build, der installiert ist.
     #[serde(default)]
     pub installed: Option<String>,

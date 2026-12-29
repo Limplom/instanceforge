@@ -58,7 +58,7 @@ async fn install(state: &AppState, a: &Access, main: &str) -> Result<Vec<String>
     a.require(Right::Mods)?; // mehrere Aufträge warten hier aufeinander
     let spec = servers::spec(state, server)?;
     let folder = folder(spec.kind)?;
-    let (dir, fetch) = (servers::dir(state, server)?, Fetch::new()?);
+    let (dir, fetch) = (servers::dir(state, server)?, Fetch::new()?.within(servers::disk::left(state, server)));
     let (mut todo, mut seen, mut missing, mut done) = (vec![main.to_owned()], HashSet::new(), Vec::new(), Vec::new());
     while let Some(id) = todo.pop() {
         if !seen.insert(id.clone()) { continue; }

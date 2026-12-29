@@ -9,7 +9,7 @@ use tokio::sync::{broadcast, mpsc};
 
 /// Verhält sich wie ein Minecraft-Server, der `BOOT` zum Starten braucht und auf `stop` endet.
 #[derive(Default)]
-pub struct Fake(Mutex<HashMap<String, Box1>>, pub Mutex<Vec<std::net::SocketAddr>>, Mutex<Ending>);
+pub struct Fake(Mutex<HashMap<String, Box1>>, pub Mutex<Vec<std::net::SocketAddr>>, Mutex<Ending>, /** Reagiert nicht auf `stop` */ pub std::sync::atomic::AtomicBool);
 /// Exit-Code und ob der Kernel wegen vollem RAM abgebrochen hat.
 #[derive(Clone, Copy, Default)]
 struct Ending { code: i64, oom: bool }
@@ -39,6 +39,7 @@ impl Runtime for Fake {
         Ok(())
     }
     async fn run(&self, spec: &ContainerSpec, line: &(dyn Fn(String) + Send + Sync)) -> Result<i64> {
+        if spec.command == ["hängt"] { std::future::pending::<()>().await; }
         if spec.image == steam::image() { steam::tests::fake_run(spec, line).await } else { Ok(0) }
     }
     async fn talk(&self, spec: &ContainerSpec, input: mpsc::Receiver<String>, output: mpsc::Sender<Vec<u8>>) -> Result<i64> {
@@ -48,7 +49,7 @@ impl Runtime for Fake {
         let mut all = self.0.lock().unwrap();
         let b = all.get_mut(server).filter(|b| b.out.is_some()).ok_or_else(|| Error::conflict("läuft nicht"))?;
         b.input.push(text.into());
-        if text == "stop" { b.out = None; }
+        if text == "stop" && !self.3.load(std::sync::atomic::Ordering::Relaxed) { b.out = None; }
         if text == "save-all flush" && let Some(tx) = &b.out { let _ = tx.send("[12:00:00] [Server thread/INFO]: Saved the game".into()); }
         Ok(())
     }
@@ -65,7 +66,7 @@ impl Runtime for Fake {
     async fn interrupt(&self, server: &str) -> Result<()> { self.end(server); Ok(()) }
     async fn kill(&self, server: &str) -> Result<()> { self.end(server); Ok(()) }
     async fn remove(&self, server: &str) -> Result<()> { self.0.lock().unwrap().remove(server); Ok(()) }
-    async fn usage(&self, _: &str) -> Result<Option<Usage>> { Ok(Some(Usage { cpu_percent: 200.0, memory_bytes: 1 << 30 })) }
+    async fn usage(&self, _: &str) -> Result<Option<Usage>> { Ok(Some(Usage { cpu_percent: 200.0, memory_bytes: 1 << 30, written_bytes: 0 })) }
     /// Nur, was der Test vorgibt: Auf dem Rechner kann ein echter Server laufen.
     async fn reach(&self, _: &str, _: u16, _: bool) -> Result<Vec<std::net::SocketAddr>> { Ok(self.1.lock().unwrap().clone()) }
     async fn running(&self) -> Result<Vec<String>> { Ok(vec![]) }

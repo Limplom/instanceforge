@@ -12,6 +12,7 @@ use crate::{
     curseforge::Key,
     error::{Error, Result},
     fetch::{Fetch, gateway},
+    files::{Room, explain},
     minecraft::label,
     model::{Kind, State as Phase},
     modrinth::{self, LOADERS, slug},
@@ -99,13 +100,15 @@ async fn receive(state: &AppState, user: &str, request: Request) -> Result<Value
     while let Some(mut field) = form.next().await.map_err(broken)? {
         if field.name() != Some("file") { continue; }
         let (upload, file) = Upload::new(state)?;
+        let mut room = Room::new(file.try_clone()?);
         let (mut file, mut size) = (tokio::fs::File::from_std(file), 0);
         while let Some(part) = field.chunk().await.map_err(broken)? {
             size += part.len() as u64;
             if size > MAX_PACK { return Err(Error::User(StatusCode::PAYLOAD_TOO_LARGE, "Das Modpack ist zu groß".into())); }
-            file.write_all(&part).await?;
+            room.need(part.len()).map_err(explain)?;
+            file.write_all(&part).await.map_err(explain)?;
         }
-        file.flush().await?;
+        file.flush().await.map_err(explain)?;
         return check(state, user, upload).await;
     }
     Err(Error::bad("Keine Datei ausgewählt"))

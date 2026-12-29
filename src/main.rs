@@ -38,6 +38,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     auth::ensure_admin(&state).await?;
     servers::resume(&state).await?;
     tokio::spawn(servers::schedule(state.clone()));
+    tokio::spawn(servers::disk::watch(state.clone()));
     let app = app(state);
     let listener = tokio::net::TcpListener::bind(listen).await?;
     tracing::info!("InstanceForge läuft auf http://{listen}");

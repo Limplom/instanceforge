@@ -27,7 +27,12 @@ pub struct ContainerSpec {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Usage { pub cpu_percent: f64, pub memory_bytes: u64 }
+pub struct Usage {
+    pub cpu_percent: f64,
+    pub memory_bytes: u64,
+    /// Seit dem Start auf die Platte geschrieben. 0, wo die Laufzeit es nicht weiß.
+    pub written_bytes: u64,
+}
 
 #[async_trait]
 pub trait Runtime: Send + Sync {
