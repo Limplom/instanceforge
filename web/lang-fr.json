@@ -260,6 +260,7 @@
 "Die Datei ist unerwartet groß": "Le fichier est anormalement volumineux",
 "Die Dateien der Mod werden gelöscht. Welten, die sie benutzen, können danach Teile verlieren. Mach am besten vorher ein Backup.": "Les fichiers du mod seront supprimés. Les mondes qui l’utilisent peuvent perdre des éléments. Il est préférable de faire une sauvegarde avant.",
 "Die Dateien dieser Mod fehlen": "Les fichiers de ce mod sont absents",
+"Die Dateien geben sich größer aus, als die Festplatte ist": "Les fichiers se prétendent plus volumineux que le disque",
 "Die Minecraft-Version gibt das Modpack vor.": "La version de Minecraft est imposée par le modpack.",
 "Die Mod hat zu viele Dateien": "Le mod contient trop de fichiers",
 "Die Modpack-Datei ist beschädigt": "Le fichier du modpack est endommagé",

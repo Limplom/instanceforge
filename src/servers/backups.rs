@@ -545,7 +545,8 @@ impl Job {
         for e in self.dest.list("")? { if e.name.starts_with('.') && e.name.ends_with(".tmp") { self.dest.remove(&e.name)?; } }
         let new = self.dest.create(&file)?;
         let mut tar = tar::Builder::new(GzEncoder::new(Room::new(new.file()?), Compression::fast()));
-        let mut empty = true;
+        // Dünne Dateien belegen nichts und können doch Terabytes vorgeben. Daran schriebe das Backup ohne Ende
+        let (mut empty, mut left) = (true, self.server.capacity()?);
         for name in &self.source.names {
             let top = self.source.at(name);
             self.server.walk(&top, &mut |path, node| {
@@ -561,6 +562,7 @@ impl Job {
                     }
                     Node::File(f) => {
                         let meta = f.metadata()?;
+                        left = left.checked_sub(meta.len()).ok_or_else(|| Error::bad("Die Dateien geben sich größer aus, als die Festplatte ist"))?;
                         h.set_size(meta.len());
                         h.set_mode(meta.mode() & 0o777);
                         h.set_mtime(meta.mtime().try_into().unwrap_or(0));
@@ -780,6 +782,18 @@ mod tests {
         check(plant(&t.p, |x| add(x, "world/a", EntryType::Block, b"")), "Nicht unterstützt").await;
         // Durch einen Symlink im Archiv hindurch schreiben
         check(plant(&t.p, |x| { add(x, "world", EntryType::Symlink, b""); add(x, "world/a", file, b"1") }), "").await;
+    }
+
+    /// Der Server täuscht mit einer dünnen Datei mehr vor, als auf die Platte passt.
+    #[tokio::test]
+    async fn sparse_files() {
+        let t = Test::new().await;
+        put(&t.p, "world/level.dat", "alt");
+        let size = ServerDir::open(&root(&t.p)).unwrap().capacity().unwrap();
+        fs::File::create(root(&t.p).join("world/a")).unwrap().set_len(size + 1).unwrap();
+        let (ok, text) = job(&t, json!({"do": "run"})).await;
+        assert!(!ok && text.contains("größer aus"), "{text}");
+        assert!(names(&t).is_empty(), "kein Rest");
     }
 
     #[tokio::test]

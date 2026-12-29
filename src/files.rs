@@ -9,8 +9,10 @@ use cap_std::{ambient_authority, fs::{Dir, File, MetadataExt, OpenOptions, OpenO
 use std::{ffi::{OsStr, OsString}, io::{self, ErrorKind, Read, Write}, path::{Path, PathBuf}};
 
 const MAX_ENTRIES: usize = 20_000;
-/// So viele noch nicht besuchte Ordner merkt sich `walk`.
-const MAX_WAITING: usize = 1_000_000;
+/// So viele Bytes belegen die noch nicht besuchten Ordner, die sich `walk` merkt.
+const MAX_WAITING: usize = 128 << 20;
+/// So viele Einträge besucht `walk`. Sonst nimmt es kein Ende, wenn ein Server schneller neue anlegt.
+const MAX_WALK: usize = 10_000_000;
 
 pub struct ServerDir(Dir);
 
@@ -153,12 +155,21 @@ impl ServerDir {
     /// Alles unter `rel` besuchen, Ordner vor ihrem Inhalt, Symlinks nur als Link. Was währenddessen verschwindet, fehlt.
     pub fn walk(&self, rel: &str, visit: &mut dyn FnMut(&Path, Node) -> Result<()>) -> Result<()> {
         // Ordner werden vorgemerkt statt rekursiv besucht, siehe `remove`
-        let mut waiting = Vec::new();
+        let (mut waiting, mut size, mut count) = (Vec::new(), 0, 0);
+        let weight = |p: &PathBuf| p.as_os_str().len() + size_of::<PathBuf>();
         self.visit(rel.into(), &mut waiting, visit)?;
+        size += waiting.iter().map(weight).sum::<usize>();
         while let Some(at) = waiting.pop() {
+            size -= weight(&at);
             let entries = match self.0.read_dir(&at) { Err(e) if e.kind() == ErrorKind::NotFound => continue, r => r.map_err(explain)? };
-            for e in entries { self.visit(at.join(e.map_err(explain)?.file_name()), &mut waiting, visit)?; }
-            if waiting.len() > MAX_WAITING { return Err(Error::bad("Zu viele Ordner")); }
+            for e in entries {
+                count += 1;
+                if count > MAX_WALK { return Err(Error::bad("Zu viele Dateien")); }
+                let known = waiting.len();
+                self.visit(at.join(e.map_err(explain)?.file_name()), &mut waiting, visit)?;
+                size += waiting[known..].iter().map(weight).sum::<usize>();
+                if size > MAX_WAITING { return Err(Error::bad("Zu viele Ordner")); }
+            }
         }
         Ok(())
     }
@@ -185,6 +196,12 @@ impl ServerDir {
         rustix::fs::syncfs(self.0.open(".").map_err(explain)?).map_err(|e| explain(e.into()))
     }
 
+    /// Größe der Platte, auf der der Ordner liegt.
+    pub fn capacity(&self) -> Result<u64> {
+        let disk = rustix::fs::fstatvfs(self.0.open(".").map_err(explain)?).map_err(|e| explain(e.into()))?;
+        Ok(disk.f_blocks.saturating_mul(disk.f_frsize))
+    }
+
     /// Datei oder Ordner samt Inhalt löschen. Bei Symlinks verschwindet nur der Link.
     pub fn remove(&self, rel: &str) -> Result<()> {
         let (parent, name) = split(rel.as_ref())?;
@@ -192,6 +209,7 @@ impl ServerDir {
         if !dir.symlink_metadata(name).map_err(explain)?.is_dir() { return dir.remove_file(name).map_err(explain); }
         // Unterordner werden nach oben geholt statt rekursiv besucht. Sonst könnte ein Server mit sehr tief
         // verschachtelten Ordnern den Stapel oder die Dateideskriptoren des Panels erschöpfen.
+        unlock(&dir, name).map_err(explain)?;
         let top = dir.open_dir(name).map_err(explain)?;
         let mut open = Vec::new();
         empty(&top, &top, &mut open).map_err(explain)?;
@@ -201,6 +219,12 @@ impl ServerDir {
         }
         dir.remove_dir(name).map_err(explain)
     }
+}
+
+/// Der Server kann seinen Ordnern alle Rechte nehmen (`chmod 0`) und ließe sich dann nicht mehr löschen.
+fn unlock(dir: &Dir, name: &OsStr) -> io::Result<()> {
+    if dir.symlink_metadata(name)?.mode() & 0o700 == 0o700 { return Ok(()); }
+    dir.set_permissions(name, Permissions::from_mode(0o700))
 }
 
 /// Dateien in `dir` löschen, Unterordner nach `top` holen und in `open` vormerken.
@@ -213,6 +237,7 @@ fn empty(dir: &Dir, top: &Dir, open: &mut Vec<OsString>) -> io::Result<()> {
     // Erst nach dem Lesen umbenennen: In `top` selbst kämen die neuen Namen sonst noch einmal an die Reihe
     for name in folders {
         let new = OsString::from(temp_name());
+        unlock(dir, &name)?;
         dir.rename(&name, top, &new)?;
         open.push(new);
     }
@@ -436,6 +461,27 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
         result.unwrap();
         assert_eq!(left, 0);
+    }
+
+    /// Viele Ordner mit langen Pfaden dürfen nicht den Speicher füllen.
+    #[test]
+    fn walk_limits_memory() {
+        let (_t, d) = setup();
+        let deep = vec!["n".repeat(250); 15].join("/");
+        d.create_dir(&deep).unwrap();
+        let at = d.0.open_dir(&deep).unwrap();
+        for i in 0..36_000 { at.create_dir(format!("{}{i:06}", "v".repeat(200))).unwrap(); }
+        assert_eq!(code(d.walk(".", &mut |_, _| Ok(()))), 400);
+    }
+
+    #[test]
+    fn locked_folders() {
+        let (t, d) = setup();
+        d.create_dir("a/b/c").unwrap();
+        d.write("a/b/c/x", b"").unwrap();
+        for (p, mode) in [("a/b/c", 0), ("a/b", 0o500), ("a", 0)] { fs::set_permissions(t.root().join(p), fs::Permissions::from_mode(mode)).unwrap(); }
+        d.remove("a").unwrap();
+        assert!(d.list("").unwrap().is_empty());
     }
 
     #[test]
