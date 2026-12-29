@@ -231,6 +231,31 @@ async fn formats() {
     assert_eq!(up(deps(json!({"minecraft": "1.21.1", "neoforge": "21.1.77"}))).await, (200, "Mein Päck: Freunde!".into(), "NeoForge".into()));
     assert_eq!(up(deps(json!({"minecraft": "1.20.1", "forge": "1.20.1-47.2.0"}))).await.2, "Forge");
 
+    // Fertige Server, Aufbau wie bei verbreiteten Packs von CurseForge
+    let pack = |files: &[(&str, &str)]| zip(&files.iter().map(|(n, t)| (*n, t.as_bytes())).chain([("mods/a.jar", &b"a"[..])]).collect::<Vec<_>>());
+    let manifest = r#"{"minecraft": {"version": "1.18.2", "modLoaders": [{"id": "forge-40.3.11", "primary": true}]}, "name": "Tresor", "files": [{"projectID": 1, "fileID": 2}]}"#;
+    for (files, want) in [
+        (vec![("startserver.sh", "NEOFORGE_VERSION=21.1.268\n")], ("Eigenes Modpack", "NeoForge")),
+        (vec![("neoforge-21.1.268-installer.jar", "")], ("Eigenes Modpack", "NeoForge")),
+        (vec![("run.sh", "java @user_jvm_args.txt @libraries/net/minecraftforge/forge/1.20.1-47.4.10/unix_args.txt \"$@\"")], ("Eigenes Modpack", "Forge")),
+        (vec![("run.bat", "set FORGE_VERSION=43.2.14\r\nset INSTALLER=\"%~dp0forge-1.19.2-%FORGE_VERSION%-installer.jar\"\r\n")], ("Eigenes Modpack", "Forge")),
+        (vec![("setup.ps1", "[string]$ForgeVersion = \"40.3.11\",\n$i = \"forge-1.18.2-$ForgeVersion-installer.jar\"")], ("Eigenes Modpack", "Forge")),
+        (vec![("manifest.json", ""), ("variables.txt", "# Forge 1.20.2\nMINECRAFT_VERSION=1.20.1\nMODLOADER=Fabric\nMODLOADER_VERSION=0.19.5\nFABRIC_INSTALLER_VERSION=2.0.1\n")], ("Eigenes Modpack", "Fabric")),
+        (vec![("fabric-server-mc.1.20.1-loader.0.16.5-launcher.1.0.1.jar", "")], ("Eigenes Modpack", "Fabric")),
+        (vec![("manifest.json", manifest)], ("Tresor", "Forge")),
+    ] { assert_eq!(up(pack(&files)).await, (200, want.0.into(), want.1.into()), "{files:?}"); }
+    for (data, want) in [
+        (pack(&[("start.sh", "java -jar server.jar")]), "In diesem Server-Pack steht nicht"), (pack(&[("start.sh", "V=$V\nforge-$V-$V")]), "In diesem Server-Pack steht nicht"),
+        (pack(&[("run.sh", "@libraries/net/minecraftforge/forge/1.16.5-36.2.42/x")]), "Minecraft 1.16.5 ist zu alt"),
+        (zip(&[("run.sh", b"x"), ("config/a", b"x")]), "Dieses Server-Pack enthält seine Mods nicht"),
+        (zip(&[("fabric.mod.json", b"{}")]), "Das ist ein einzelner Mod"), (zip(&[("Welt/level.dat", b"")]), "Das ist eine Welt"), (zip(&[("pack.mcmeta", b"{}")]), "Das ist ein Ressourcen"),
+    ] {
+        let (code, text, _) = up(data).await;
+        assert!(code == 400 && text.starts_with(want), "{want} erwartet: {code} {text}");
+    }
+    // Neu gepackt steckt alles in einem Oberordner
+    assert_eq!(up(zip(&[("Pack 1.0/modrinth.index.json", json!({"dependencies": {"minecraft": "1.21.1", "neoforge": "21.1.77"}, "files": []}).to_string().as_bytes()), ("Pack 1.0/overrides/a", b"a")])).await.2, "NeoForge");
+
     // Export aus dem Prism Launcher: Mods liegen bei, Teile des Clients nicht mit übernehmen
     let mmc = json!({"components": [{"uid": "net.minecraft", "version": "1.21.1"}, {"uid": "net.fabricmc.fabric-loader", "cachedVersion": "0.16.5"}]}).to_string();
     let data = zip(&[("Meins/mmc-pack.json", mmc.as_bytes()), ("Meins/instance.cfg", b"[General]\nname=Prism Pack\n"), ("Meins/.minecraft/mods/b.jar", b"b"), ("Meins/.minecraft/mods/nur.jar", b"nur"), ("Meins/.minecraft/mods/.index/b.toml", b"x"),
@@ -350,4 +375,18 @@ async fn rights_and_states() {
     t.server("paper", "1.21.1");
     assert_eq!(t.p.post("/api/servers/s/modpack", &t.chef, json!({"id": "pack"})).await.0, StatusCode::BAD_REQUEST);
     t.assert_untouched("abgelehnt");
+}
+
+/// Mit echten Packs: `PACKS=<Ordner mit ZIP> cargo test real_packs -- --ignored --nocapture`
+#[test]
+#[ignore = "braucht heruntergeladene Packs"]
+fn real_packs() {
+    for e in std::fs::read_dir(std::env::var("PACKS").unwrap()).unwrap() {
+        let path = e.unwrap().path();
+        let text = match super::index::open(std::fs::File::open(&path).unwrap()) {
+            Ok((_, i)) => format!("{} | {} | Loader {} | Server {}", i.name, i.needs(), i.loader, i.server),
+            Err(e) => format!("abgelehnt: {e:?}"),
+        };
+        println!("{}: {text}", path.file_name().unwrap().display());
+    }
 }

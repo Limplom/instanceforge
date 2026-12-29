@@ -1,5 +1,5 @@
 """Oberfläche im echten Browser: Fremder Text bleibt Text. Braucht Playwright für Python mit Chromium, sonst wird übersprungen."""
-import http.server, io, json, os, re, threading, time, unittest
+import http.server, io, json, os, re, threading, time, unittest, zipfile
 import basis
 from basis import PanelTest
 from panel import ADMIN_PASSWORT, Client, app_code
@@ -237,6 +237,30 @@ class Oberflaeche(PanelTest):
         text = b.inner_text(".rights")
         for t in ("Admin-Liste", "fremde Karten laden", "Auch Passwörter"): self.assertIn(t, text)
         if os.environ.get("BILDER"): b.screenshot(path=os.environ["BILDER"] + "/rechte.png", full_page=True)
+        self.sauber(b)
+
+    def test_dateien_herunterladen(self):
+        """Der Browser speichert Dateien und Ordner, statt sie anzuzeigen"""
+        s = self.server("paper")
+        name = "ü <b>50% #1?.html"
+        s.schreib(name, HTML); os.makedirs(s.ordner + "/config/tief"); s.schreib("config/tief/a.toml", "x=1")
+        b = self.seite()
+        self.geh(b, f"/server/{s.name}/dateien", ".entry")
+        zeile = lambda n: b.locator(".file-row", has=b.locator(f".entry:has-text({json.dumps(n)})")).get_by_text("Herunterladen")
+        with b.expect_download() as d: zeile("#1?.html").click()
+        with open(d.value.path(), "rb") as f: self.assertEqual(f.read(), HTML.encode())
+        self.assertTrue(d.value.suggested_filename.startswith("ü ") and d.value.suggested_filename.endswith(".html"), d.value.suggested_filename)
+        with b.expect_download() as d: zeile("config").click()
+        self.assertEqual(d.value.suggested_filename, "config.zip")
+        with zipfile.ZipFile(d.value.path()) as z: self.assertEqual((z.testzip(), z.read("config/tief/a.toml")), (None, b"x=1"))
+        if os.environ.get("BILDER"): b.screenshot(path=os.environ["BILDER"] + "/dateien.png")
+        b.click(".entry:has-text('#1?.html')"); b.wait_for_selector("textarea")
+        with b.expect_download() as d: b.locator(".actions").get_by_text("Herunterladen").click()
+        # Schon gelöscht: Meldung in der Oberfläche statt einer nackten Fehlerseite
+        self.geh(b, f"/server/{s.name}/konsole"); self.geh(b, f"/server/{s.name}/dateien", ".entry")
+        os.remove(s.ordner + "/" + name); zeile("#1?.html").click()
+        b.wait_for_selector("text=Datei nicht gefunden")
+        self.assertEqual(b.evaluate("location.pathname"), "/")
         self.sauber(b)
 
     def test_backup_herunterladen(self):

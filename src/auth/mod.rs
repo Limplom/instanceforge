@@ -65,8 +65,8 @@ impl FromRequestParts<AppState> for User {
     type Rejection = Error;
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self> {
         let user = session::user_of(state, parts)?.ok_or_else(signed_out)?;
-        // Alles, was im Protokoll landet. Dazu gehört auch das Herunterladen von Backups
-        if parts.method == Method::GET && !parts.uri.path().contains("/backups/") { return Ok(user); }
+        // Alles, was im Protokoll landet. Dazu gehört auch das Herunterladen von Dateien und Backups
+        if parts.method == Method::GET && !["/backups/", "/download/"].iter().any(|p| parts.uri.path().contains(p)) { return Ok(user); }
         let (wait, note) = state.pace.next(&user.name, Instant::now());
         if note { audit::record(state, &user.name, "", "Sehr viele Aktionen in kurzer Zeit, das Panel bremst", ""); }
         let wait = wait.ok_or_else(pace::too_many)?;

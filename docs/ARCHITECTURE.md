@@ -130,7 +130,7 @@ A game server must not fill the machine's disk: the panel could no longer write 
 | `addons` | mods for Steam games (Workshop, Thunderstore, uMod) |
 | `steam` | the profiles' Steam accounts, downloading and updating Steam servers, start command, version |
 | `curseforge` | key per profile and requests made with it |
-| `servers` | `disk` disk space; create, delete, states, start, stop, console, config, player lists; `files_api` file manager, upload and import, `backups` backups |
+| `servers` | `disk` disk space; create, delete, states, start, stop, console, config, player lists; `files_api` file manager, upload and import, `download` files and folders as a ZIP, `backups` backups |
 
 Whoever changes server files holds `live.files.lock()` and, for a request, checks the right again once the lock is there; longer work on a stopped server reserves it with `live.reserve(State::…)`. Backups use `live.begin_backup`: a running server stays `running` and reports `backup: true`; if it ends midway, it stays reserved as `backup` until the end.
 

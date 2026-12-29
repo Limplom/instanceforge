@@ -19,6 +19,6 @@ return{e:h('div',{},note,hits,more),load}}
 /// Eigenes Modpack als Datei oder Link; ruft pick mit dem geprüften Modpack auf
 export function ownPack(pick){const box=h('div',{class:'stack'}),url=h('input',{type:'url',placeholder:'https://…',required:true}),msg=h('small',{role:'status'});
 const send=async b=>{say(msg,'Modpack wird geladen, das kann etwas dauern …');box.inert=true;try{const m=await api('/api/modpacks',b);url.value='';await pick(m)}finally{msg.textContent='';box.inert=false}};
-box.append(h('p',{class:'lead'},'Geht mit Modrinth (.mrpack), CurseForge (ZIP oder Link) und Exporten aus Prism Launcher oder MultiMC (ZIP).'),
+box.append(h('p',{class:'lead'},'Geht mit Modrinth (.mrpack), CurseForge (ZIP oder Link), fertigen Server-Packs (ZIP) und Exporten aus Prism Launcher oder MultiMC (ZIP).'),
 h('div',{class:'actions'},filePick('Datei hochladen','.mrpack,.zip',f=>send(upload(f)))),
 form({class:'inline wide'},()=>send({url:url.value}),Object.assign(url,{ariaLabel:tr('Link zum Modpack')}),h('button',{},'Link laden')),msg);return box}

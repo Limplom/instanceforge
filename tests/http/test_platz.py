@@ -1,5 +1,5 @@
 """Speicherplatz: Grenze je Server, mit echten Containern"""
-import os
+import os, time
 from basis import PanelTest
 
 
@@ -28,6 +28,9 @@ class Platz(PanelTest):
         s.warte("stopped")
         self.assertFalse(os.path.exists(s.ordner + "/steamapps/downloading"))
         self.assertNotIn("Installation fertig", s.log())
+        # Bis neu gezählt ist, geht die Meldung über den vollen Platz vor
+        ende = time.monotonic() + 15
+        while "Laden wurde abgebrochen" not in (s.info()["problem"] or "") and time.monotonic() < ende: time.sleep(.2)
         self.assertIn("Laden wurde abgebrochen", s.info()["problem"])
         self.gut(s.post("/port", {"port": s.eintrag()["port"], "ram": "", "cores": "", "disk": ""}))
         self.gut(s.post("/install")); s.warte("stopped", sek=30)

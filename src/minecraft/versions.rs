@@ -62,20 +62,25 @@ pub(super) async fn neoforge_builds(http: &reqwest::Client) -> Result<HashMap<St
     Ok(neoforge(&get_json(http, &format!("{NEOFORGE}/api/maven/versions/releases/net/neoforged/neoforge")).await?))
 }
 
-/// 21.1.77 gehört zu 1.21.1, 26.4.1.5 zu 26.4.1. Fertige Fassungen gelten als neuer als Betas.
+/// Minecraft-Version zu einer Fassung von NeoForge: 21.1.77 gehört zu 1.21.1, 26.4.1.5 zu 26.4.1.
+pub fn neoforge_game(build: &str) -> Option<String> {
+    let plain = build.strip_suffix("-beta").unwrap_or(build);
+    if !valid_version(plain) { return None; }
+    let part = |x: u32| if x == 0 { String::new() } else { format!(".{x}") };
+    match numbers(plain)[..] {
+        [a, b, _] => Some(format!("1.{a}{}", part(b))),
+        [a, b, c, _] => Some(format!("{a}.{b}{}", part(c))),
+        _ => None,
+    }
+}
+
+/// Fertige Fassungen gelten als neuer als Betas.
 fn neoforge(j: &Value) -> HashMap<String, Vec<String>> {
     let mut found: HashMap<String, Vec<(bool, Vec<u32>, String)>> = HashMap::new();
     for v in j["versions"].as_array().into_iter().flatten().filter_map(Value::as_str) {
         let plain = v.strip_suffix("-beta").unwrap_or(v);
-        if !valid_version(plain) { continue; }
-        let n = numbers(plain);
-        let part = |x: u32| if x == 0 { String::new() } else { format!(".{x}") };
-        let game = match n[..] {
-            [a, b, _] => format!("1.{a}{}", part(b)),
-            [a, b, c, _] => format!("{a}.{b}{}", part(c)),
-            _ => continue,
-        };
-        found.entry(game).or_default().push((plain == v, n, v.to_owned()));
+        let Some(game) = neoforge_game(v) else { continue };
+        found.entry(game).or_default().push((plain == v, numbers(plain), v.to_owned()));
     }
     found.into_iter().map(|(g, mut l)| { l.sort(); (g, l.into_iter().map(|x| x.2).collect()) }).collect()
 }

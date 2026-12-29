@@ -25,7 +25,7 @@ const MAX_TOTAL: u64 = 16 << 30;
 const TEMP: &str = ".modpack-";
 /// Gehört dem Server, ein Modpack fasst es nicht an.
 const KEEP: &[&str] = &["eula.txt", "server.jar", "whitelist.json", "banned-players.json", "banned-ips.json", "ops.json"];
-/// Teile einer Launcher-Instanz, die auf einem Server nichts verloren haben.
+/// Teile einer Launcher-Instanz oder eines fertigen Servers, die hier nichts verloren haben. Den Loader lädt das Panel selbst.
 const CLIENT: &[&str] = &["saves", "screenshots", "logs", "crash-reports", "resourcepacks", "shaderpacks", "options.txt", "servers.dat", "libraries", "versions", "assets", "downloads", "backups", "mods/.index"];
 
 /// Angaben zum eingerichteten Modpack für die Oberfläche.
@@ -119,7 +119,7 @@ impl Job<'_> {
             Files::Direct(files) => (files, Vec::new()),
         };
         self.download(&fetch, files, dir, new).await?;
-        unpack(zip, dir, new, index.dirs, index.sorted).await?;
+        unpack(zip, dir, new, index.dirs, index.sorted && !index.server).await?;
         if !index.sorted {
             match client_only(&fetch, dir, new).await {
                 Ok(names) => for n in names { self.log(format!("Nur für Spieler, auf dem Server weggelassen: {n}")); },
@@ -209,7 +209,7 @@ async fn lookup(key: &Key, fetch: &Fetch, list: &[(u64, u64)]) -> Result<(Vec<Pa
     Ok((load, missing))
 }
 
-/// Beigelegte Dateien nach `new` entpacken.
+/// Beigelegte Dateien nach `new` entpacken. `sorted`: ohne auszusortieren.
 async fn unpack(mut zip: Archive, dir: &Arc<ServerDir>, new: &str, dirs: Vec<String>, sorted: bool) -> Result<()> {
     let (dir, new) = (dir.clone(), new.to_owned());
     blocking(move || {

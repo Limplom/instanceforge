@@ -1,6 +1,7 @@
 //! Server anlegen, bedienen und löschen.
 mod backups;
 pub mod disk;
+mod download;
 mod files_api;
 mod manager;
 mod stats;
@@ -36,6 +37,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/servers/{n}/config", get(config).post(set_config))
         .route("/api/servers/{n}/players", get(player_lists).post(set_player))
         .merge(files_api::routes())
+        .merge(download::routes())
         .merge(backups::routes())
         .route("/api/servers/{n}/{action}", post(action))
 }

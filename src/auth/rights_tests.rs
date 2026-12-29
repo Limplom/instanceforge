@@ -49,6 +49,8 @@ fn endpoints() -> Vec<(&'static str, &'static str, Value, &'static [&'static str
         ("POST", "backups", json!({"do": "neu"}), &[]),
         ("POST", "backups", json!({}), &[]),
         ("GET", "files", json!({}), &["files"]),
+        ("GET", "download", json!({}), &["files"]),
+        ("GET", "download/fehlt", json!({}), &["files"]),
         ("POST", "save", json!({"path": "a", "text": ""}), &["files"]),
         ("POST", "remove", json!({"path": "fehlt"}), &["files"]),
         ("POST", "upload", json!({}), &["files"]),
@@ -235,7 +237,7 @@ fn table_is_complete() {
         if let Some((name, _)) = line.trim().strip_prefix('"').and_then(|l| l.split_once("\" =>")) { found.insert(("POST".into(), format!("/api/servers/{{n}}/{name}"))); }
     }
     let known: std::collections::BTreeSet<_> = endpoints().into_iter()
-        .map(|e| (e.0.to_owned(), format!("/api/servers/{{n}}/{}", if e.1.ends_with("/link") { "backups/{file}/link" } else if e.1.starts_with("backups/") { "backups/{file}" } else { e.1 })))
+        .map(|e| (e.0.to_owned(), format!("/api/servers/{{n}}/{}", if e.1.starts_with("download/") { "download/{*path}" } else if e.1.ends_with("/link") { "backups/{file}/link" } else if e.1.starts_with("backups/") { "backups/{file}" } else { e.1 })))
         .chain(others().into_iter().map(|e| (e.0.to_owned(), e.1.to_owned()))).collect();
     let show = |a: &std::collections::BTreeSet<(String, String)>, b| a.difference(b).map(|(m, p)| format!("{m} {p}")).collect::<Vec<_>>();
     assert_eq!((show(&found, &known), show(&known, &found)), (vec![], vec![]), "fehlt in den Tabellen, gibt es nicht mehr");

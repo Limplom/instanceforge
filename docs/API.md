@@ -43,6 +43,7 @@ The server answers with German texts; the web interface translates them. German 
 | GET, POST `/api/servers/{n}/players` | `players` | whitelist, blacklist |
 | GET, POST `/api/servers/{n}/lists` | `players` | Rust: lists of Steam games (admins, banned players) |
 | GET `/api/servers/{n}/files`, POST `save`, `upload`, `import`, `remove` | `files` | files |
+| GET `/api/servers/{n}/download?path=`, `/api/servers/{n}/download/{path}` | `files` | address of a download, the download itself |
 | GET, POST `/api/servers/{n}/mods` | `mods` | search and install mods and plugins |
 | GET `/api/servers/{n}/addons`, `addons/search?q=&offset=` | `mods` | mods for Steam games: installed entries, search only for Thunderstore and uMod |
 | POST `/api/servers/{n}/addons` | `mods` | `do`: `add` (`id`: number, link, `Author-Name` or for uMod the plugin's name), `remove`, `update`, `parts` (`id`, `on`). Workshop only while the server is stopped, downloads in the background (`loading`). `restart`: only takes effect on the next start |
@@ -101,7 +102,7 @@ Codes follow RFC 6238 (SHA-1, 6 digits, 30 seconds). One step before and after t
 | `mods` | Mods & plugins | GET and POST `/mods` and `/addons`; with `config` also the settings marked `mods` |
 | `backup` | Create backups | view, create (`run`) and download backups |
 | `restore` | Restore backups | `restore`, `delete` and `plan`; requires `backup` |
-| `files` | Files | `/files`, `save`, `upload`, `import`, `remove` |
+| `files` | Files | `/files`, `/download`, `save`, `upload`, `import`, `remove` |
 
 Everything else is reserved for admins, including `settings` for backups.
 
@@ -230,6 +231,7 @@ Paths are relative to the server folder. Anything leading outside (also through 
 
 - **GET `/files?path=`** → folder: `{dir: ["config/", "a.txt", …]}` (sorted, folders with `/`), file: `{text}`. Over 500,000 bytes 400.
 - **POST `/save`** `{path, text}`.
+- **GET `/download?path=`** → `{url}`: address with `?link=` that the browser can open without `X-Key`, valid for 60 s in this session. The address itself always answers as an attachment: files as they are, folders as a ZIP that is created while it is transferred (without symlinks). At most 8 folders at once, otherwise 429. Appears in the activity log.
 - **POST `/remove`** `{path}` deletes a file or a folder with its contents, also while the server is running. Of a symlink only the link. 404 if missing.
 - **POST `/upload`** form `file`, `path` (target folder). Only the last part of the file name counts.
 - **POST `/import`** form `file`: `.jar` becomes `server.jar`, `.zip` is unpacked (a common top folder and `__MACOSX/` are dropped, `eula.txt` is set). Must be stopped, other extensions 400.
@@ -241,7 +243,7 @@ Search result: `{hits: [{id, title, desc, icon, author, downloads, slug, loaders
 - **GET `/api/servers/{n}/mods?q=&offset=&all=`** Modrinth search matching type and version: plugins for Paper; for Fabric, Forge and NeoForge only mods that work without the players installing them. `all=1` adds those every player needs too (`both: true` in the hit); client mods are never listed. Other types 400.
 - **POST `/api/servers/{n}/mods`** `{id, title?}` installs the newest matching version with its required dependencies into `mods/` or `plugins/` → `{missing: [title…]}` (dependencies without a matching version). 404 `Keine passende Version gefunden` (no matching version found). **Rust:** checks Modrinth's checksum; the old version does not do so here.
 - **GET `/api/modpacks?q=&loader=&version=&offset=`** Modrinth search for modpacks.
-- **POST `/api/modpacks`** form `file` or JSON `{url}` → `{id: "upload:…", title, slug, game, loaders}`. Formats: Modrinth `.mrpack`, CurseForge ZIP, export from Prism Launcher or MultiMC. Links: direct address, modrinth.com, curseforge.com, `curseforge://install?addonId=&fileId=`. Everything unusable gives 400 with a reason (Quilt, Technic, before 1.18, pre-release, damaged, missing CurseForge key, link unreachable). Uploads expire after a day.
+- **POST `/api/modpacks`** form `file` or JSON `{url}` → `{id: "upload:…", title, slug, game, loaders}`. Formats: Modrinth `.mrpack`, CurseForge ZIP, server pack (ZIP with a ready-made server that contains its mods; Minecraft version and loader are read from start scripts and file names, the panel installs the loader itself), export from Prism Launcher or MultiMC. Links: direct address, modrinth.com, curseforge.com, `curseforge://install?addonId=&fileId=`. Everything unusable gives 400 with a reason (Quilt, Technic, before 1.18, pre-release, damaged, missing CurseForge key, link unreachable). Uploads expire after a day.
 - **POST `/api/servers/{n}/modpack`** `{id, title?}` only with Fabric, Forge, NeoForge (400), must be stopped. 409 if an upload needs a different version or loader and there already is a world. Runs as `installing`; an error appears in the console as `[Panel] Modpack fehlgeschlagen: …` (modpack failed) and leaves the server unchanged.
 
 Rules for installing: downloads only over HTTPS from `cdn.modrinth.com`, `github.com`, `raw.githubusercontent.com`, `gitlab.com`, `edge.forgecdn.net`, `mediafilez.forgecdn.net`, `mediafiles.forgecdn.net` and only with a matching checksum. Paths must not lead out of the folder. `server-overrides` wins over `overrides`. World, `server.properties`, `eula.txt`, `server.jar`, player lists and panel files stay untouched; previous mods and replaced files end up in `vor-modpack-<time>/`. For CurseForge and Prism, client-only mods go to `mods-nur-client/` and client folders are dropped. Files blocked by CurseForge are listed in `pack.missing`.
