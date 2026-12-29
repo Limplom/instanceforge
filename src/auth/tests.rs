@@ -39,6 +39,18 @@ async fn login_me_logout() {
 }
 
 #[tokio::test]
+async fn sessions_per_user_are_limited() {
+    let p = Panel::new();
+    p.user("lena", Role::User);
+    let first = p.session("lena");
+    let hash: String = p.state.db.lock().query_row("SELECT hash FROM users WHERE name = 'lena'", [], |r| r.get(0)).unwrap();
+    for _ in 0..60 { super::session::open(&p.state, "lena", &hash).unwrap().unwrap(); }
+    let count: i64 = p.state.db.lock().query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0)).unwrap();
+    assert_eq!(count, 50);
+    assert_eq!(p.get("/api/me", &first).await.0, ANON);
+}
+
+#[tokio::test]
 async fn expired_session_is_rejected() {
     let p = Panel::new();
     p.user("anna", Role::Admin);
