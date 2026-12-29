@@ -129,3 +129,12 @@ class Oberflaeche(PanelTest):
         for boese in ("." * 8000 + ", ", "[Panel] " + "." * 8000, "a: " * 2700, "a: b, " * 1500 + "x", "a → " * 2500, "constructor", "__proto__"):
             ms = b.evaluate("async x=>{const{tr}=await import('/i18n.js'),t=performance.now();tr(x);return performance.now()-t}", boese)
             self.assertLess(ms, 400, boese[:20])
+
+    def test_namen_aus_javascript(self):
+        """Ein Server darf heißen wie eine eingebaute Eigenschaft, und Adressen damit führen nirgends hin"""
+        for name in ("constructor", "__proto__"):
+            st = self.server("steam", name=name, game="test", appid="999999")
+            erwartet = self.gut(st.get("/game")).json
+            b = self.seite(ersatz={f"/{name}/game": erwartet | {"mods": "thunderstore"}, "/addons/search": {"hits": [], "total": 0, "next": None}, "/addons": {"items": []}})
+            self.geh(b, f"/server/{name}/mods", ".hero"); self.assertIn("Mods", b.inner_text(".tabs")); self.sauber(b)
+            for ziel in (f"/{name}", f"/einstellungen/{name}"): self.geh(b, ziel); self.sauber(b)
