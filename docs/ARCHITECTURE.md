@@ -22,6 +22,7 @@ A panel for game servers. Every server runs in its own container.
 - A container only sees its own folder (`/server`). Never mount the container interface, panel data or other servers. No `privileged`, all capabilities dropped, `no-new-privileges`, not root inside the container, limits for RAM, CPU and processes.
 - Everything that executes foreign code (including Forge installers and start commands) runs in the container, never in the panel.
 - Server files are not trustworthy: symlinks and `..` must never lead out of the server folder, not even between check and access.
+- The Content Security Policy (`auth::protect`) allows no inline scripts or styles, and pictures only from the panel, Steam and the mod sites. A new source of pictures has to be added there, otherwise the interface shows its placeholder. Set styles through `h(…, {style: …})`, not with `setAttribute` or HTML.
 - Writing requests need the header `X-Panel: 1`; session cookie `HttpOnly`, `SameSite=Strict`.
 - Normal users: only assigned servers, and there only what an admin allows per user (`auth/rights.rs`). Anything without a right of its own is reserved for admins, including every new action. Other people's servers answer as if they did not exist (404).
 - The main account from the installation (`users.main`) cannot be demoted, deleted or given a new password by other admins.

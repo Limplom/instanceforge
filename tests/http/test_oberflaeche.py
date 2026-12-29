@@ -138,3 +138,22 @@ class Oberflaeche(PanelTest):
             b = self.seite(ersatz={f"/{name}/game": erwartet | {"mods": "thunderstore"}, "/addons/search": {"hits": [], "total": 0, "next": None}, "/addons": {"items": []}})
             self.geh(b, f"/server/{name}/mods", ".hero"); self.assertIn("Mods", b.inner_text(".tabs")); self.sauber(b)
             for ziel in (f"/{name}", f"/einstellungen/{name}"): self.geh(b, ziel); self.sauber(b)
+
+    def test_richtlinie(self):
+        """Ohne unsafe-inline und nur mit Bildern bekannter Quellen: keine Seite verstößt dagegen, der Rest wird abgewiesen"""
+        s = self.server("fabric", version="26.4.1"); st = self.server("steam")
+        csp = self.admin.get("/").header["content-security-policy"]
+        self.assertNotIn("unsafe", csp); self.assertNotRegex(csp, r"https:(;| )")
+        b = self.seite()
+        for pfad in ("/", "/neu", "/konto", *("/einstellungen/" + x for x in ("benutzer", "zugriff", "steam", "curseforge", "protokoll")),
+                     *(f"/server/{s.name}/{x}" for x in ("konsole", "config", "spieler", "mods", "backups", "dateien", "einstellungen")), f"/server/{st.name}/einstellungen"): self.geh(b, pfad)
+        self.geh(b, "/neu", ".game"); b.click(".game:has-text('Paper')"); b.wait_for_selector(".new")
+        self.geh(b, "/einstellungen/benutzer", ".panel")
+        self.assertEqual(b.evaluate("getComputedStyle(document.querySelector('.panel form')).marginTop"), "14px", "Abstände aus style gelten weiter")
+        self.sauber(b)
+        laden = "u=>new Promise(r=>{const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);i.src=u})"
+        for u in BILDER: self.assertTrue(b.evaluate(laden, u), u)
+        self.sauber(b)
+        for u in ("https://fremd.example/zaehler.png?wer=admin", "https://thunderstore.io.fremd.example/a.png"): self.assertFalse(b.evaluate(laden, u), u)
+        self.assertFalse(any("fremd.example" in u for u, _ in b.fremd))
+        self.assertEqual(b.evaluate("(()=>{const e=document.createElement('p');e.innerHTML='<b style=\"position:fixed\">x</b>';document.body.append(e);return getComputedStyle(e.firstChild).position})()"), "static")
