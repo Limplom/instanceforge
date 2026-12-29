@@ -306,6 +306,27 @@ setup_https() {
     done
 }
 
+# Der Befehl `instanceforge` ist ein Verweis auf befehl.sh. Erst nach dem Start der neuen Version anlegen: Frühere kennen ihn
+# nicht und starteten stattdessen ein zweites Panel. Fremdes unter diesem Namen bleibt, wie es ist
+COMMAND=/usr/local/bin/$NAME
+command_path() {
+    # Auf Rocky, Alma, RHEL und openSUSE sucht sudo nicht in /usr/local/bin
+    local path
+    path=$(sudo -n printenv PATH 2>/dev/null) || path=''
+    if [ -n "$path" ] && [[ :$path: != *:/usr/local/bin:* ]]; then COMMAND=/usr/bin/$NAME; fi
+}
+install_command() {
+    command_path
+    if [ "$(readlink "$COMMAND" || true)" = "$APP/befehl.sh" ]; then return 0; fi
+    if [ -e "$COMMAND" ] || [ -L "$COMMAND" ] || ! { mkdir -p "${COMMAND%/*}" && ln -s "$APP/befehl.sh" "$COMMAND"; }; then
+        t "Achtung: $COMMAND ließ sich nicht anlegen oder gehört zu etwas anderem. Passwort zurücksetzen geht mit: sudo $APP/befehl.sh reset-password" "Warning: $COMMAND could not be created or belongs to something else. To reset a password use: sudo $APP/befehl.sh reset-password"
+    fi
+}
+remove_command() {
+    local f
+    for f in "/usr/local/bin/$NAME" "/usr/bin/$NAME"; do if [ "$(readlink "$f" || true)" = "$APP/befehl.sh" ]; then rm -f "$f"; fi; done
+}
+
 # Adresse, unter der das Panel auf diesem Rechner antwortet
 local_address() { sed -n "s/^${VARS}_LISTEN=//p" "$CONF" | sed 's/^0\.0\.0\.0:/127.0.0.1:/'; }
 
@@ -355,6 +376,7 @@ first_install() {
     fi
     # Neu starten, damit das Passwort auch nicht in der Umgebung des Programms stehen bleibt
     if [ -n "${password:-}" ]; then rm -f "$FIRST"; systemctl restart "$NAME"; healthy; fi
+    install_command
     if [ -n "${password:-}" ]; then finish "$password"; else finish "" kept; fi
 }
 
@@ -386,6 +408,7 @@ update() {
         die "Die neue Version startet nicht. Es läuft wieder $before, deine Daten sind unverändert." "The new version does not start. $before is running again, your data is unchanged."
     fi
     rm -rf "$APP.old"
+    install_command
     finish ""
 }
 
@@ -409,6 +432,7 @@ finish() {
         t "  Passwort:  $1" "  Password:  $1"
         echo
         t "Das Passwort wird nur jetzt angezeigt." "The password is shown only now."
+        t "Vergessen? Auf diesem Rechner: sudo $NAME reset-password" "Forgotten? On this machine: sudo $NAME reset-password"
     fi
     [ -z "${2:-}" ] || t "Die bisherigen Konten, Server und Welten sind wieder da." "Your existing accounts, servers and worlds are back."
     [[ $addr == 127.* ]] || t "Gib den Port $port nicht am Router frei, er ist unverschlüsselt und nur fürs Heimnetz." "Do not forward port $port on your router, it is unencrypted and only meant for your home network."
@@ -444,6 +468,7 @@ remove() {
     systemctl disable --now --quiet "$NAME" "$NAME-https.path"
     systemctl stop "$NAME-https.service" 2>/dev/null || true
     "$APP/https.sh" --off
+    remove_command
     rm -rf "$APP" "$UNIT" "/etc/systemd/system/$NAME-https."{path,service} "$CONF"; systemctl daemon-reload
     if selinux; then local d; for d in servers accounts; do semanage fcontext -d "$DATA/$d(/.*)?" 2>/dev/null || true; done; fi
     t "$TITLE ist entfernt. Server, Welten und Backups liegen weiter in $DATA, Docker bleibt installiert." "$TITLE is removed. Servers, worlds and backups are still in $DATA, Docker stays installed."

@@ -74,7 +74,7 @@ def deutsch(t):
     return bool(re.match(r"[„{(]*[A-ZÄÖÜ]", t)) or " " in t.strip() or t in KLEIN
 
 
-CSS = {"actions", "quiet", "wide", "muted", "button", "console", "meters", "panel"}
+CSS = {"tag", "actions", "quiet", "wide", "muted", "button", "console", "meters", "panel"}
 # Aus Teilen zusammengesetzt, deshalb nicht im Ganzen im Code zu finden
 ZUSAMMEN = {"an", "aus", "{0} → {1}", "{0}: {1}", "ganze Zahl von {0} bis {1}", "ganze Zahl ab {0}", "ganze Zahl bis {0}", "Zahl (mit Punkt) von {0} bis {1}", "Zahl (mit Punkt) ab {0}", "Zahl (mit Punkt) bis {0}",
             "Build {0} (geladen am {1})", "Benutzer {0} angelegt ({1})", "Benutzer {0} geändert ({1})", "Das Zeichen „{0}“ geht im Startbefehl nicht", "Das Zeichen „{0}“ geht in dieser Datei nicht",

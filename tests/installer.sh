@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Prüft install.sh und https.sh gegen ein übernommenes Panel: Als Root dürfen sie keinem Verweis folgen, den es in
+# Prüft install.sh, https.sh und befehl.sh gegen ein übernommenes Panel: Als Root dürfen sie keinem Verweis folgen, den es in
 # seinem Datenordner anlegt. Läuft nur in einem Wegwerf-Container ohne Netz, am Rechner selbst ändert sich nichts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ "${1:-}" != --innen ]; then
     exec docker run --rm --network none --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add SETUID --cap-add SETGID \
-        -v "$PWD/install.sh:/p/install.sh:ro" -v "$PWD/https.sh:/p/https.sh:ro" -v "$PWD/tests/installer.sh:/p/tests/installer.sh:ro" \
+        -v "$PWD/install.sh:/p/install.sh:ro" -v "$PWD/https.sh:/p/https.sh:ro" -v "$PWD/befehl.sh:/p/befehl.sh:ro" -v "$PWD/tests/installer.sh:/p/tests/installer.sh:ro" \
         docker.io/library/debian:trixie bash /p/tests/installer.sh --innen
 fi
 
@@ -69,4 +69,30 @@ check "https.sh verlegt Caddys Verwaltung" "$(https >/dev/null; head -n 2 /etc/c
 printf ':81 {\n}\n' >/tmp/eigene
 check "https.sh lässt eine eigene Caddyfile in Ruhe" "$(rm -f /etc/caddy/*; cp /tmp/eigene /etc/caddy/Caddyfile; PATH=/tmp/bin:$PATH bash https.sh >/dev/null 2>&1; grep -c admin /etc/caddy/*.caddy; head -n 1 /etc/caddy/Caddyfile)" "0
 :81 {"
+
+# Der Befehl instanceforge
+command=/usr/local/bin/instanceforge
+fresh; run update
+check "Befehl angelegt" "$(readlink $command)" /opt/instanceforge/befehl.sh
+run update; check "Befehl nach einem weiteren Update" "$(readlink $command) $(grep -c Achtung /tmp/aus)" "/opt/instanceforge/befehl.sh 0"
+run remove_command; check "Befehl entfernt" "$(ls -A /usr/local/bin)" ""
+fresh; KRANK=1 run update; check "Kein Befehl für eine alte Version, die ihn nicht kennt" "$(ls -A /usr/local/bin)" ""
+# shellcheck disable=SC2016
+for foreign in 'echo fremd >$command' 'ln -s /ziel/panel.db $command' 'ln -s /gibt/es/nicht $command'; do
+    eval "$foreign"; before=$(ls -l $command; cat $command 2>&1 || true); fresh; run update; hint=$(grep -c "$command" /tmp/aus); run remove_command
+    check "Fremdes bleibt: $foreign" "$hint $(ls -l $command; cat $command 2>&1 || true)" "1 $before"; rm $command
+done
+# Auf manchen Systemen findet sudo nichts in /usr/local/bin
+fresh; run 'sudo() { echo /usr/sbin:/usr/bin; }; update'; check "Befehl in /usr/bin" "$(readlink /usr/bin/instanceforge) $(ls -A /usr/local/bin)" "/opt/instanceforge/befehl.sh "
+run remove_command; check "auch dort entfernt" "$(readlink /usr/bin/instanceforge || echo weg)" weg
+
+# befehl.sh startet das Programm nie als root und verrät ihm kein Terminal. Das Programm ist hier nachgestellt
+fresh; cp befehl.sh /opt/instanceforge/; chmod 755 /opt/instanceforge/befehl.sh
+# shellcheck disable=SC2016
+printf '#!/bin/sh\necho "$(id -un) $PWD $INSTANCEFORGE_DATA $GEHEIM $*"; (: </dev/tty) 2>/dev/null && echo Terminal; printf "a\\033[31mb\\n"; exit 7\n' >/opt/instanceforge/instanceforge; chmod 755 /opt/instanceforge/instanceforge
+for line in 'INSTANCEFORGE_DATA=/srv/mit leer' 'INSTANCEFORGE_DATA="/srv/mit leer"  ' "INSTANCEFORGE_DATA='/srv/mit leer'"; do
+    printf 'INSTANCEFORGE_DATA=/alt\n%s\nINSTANCEFORGE_LISTEN=x\n' "$line" >/etc/instanceforge.env
+    check "Befehl mit $line" "$(GEHEIM=x script -qec '/opt/instanceforge/befehl.sh reset-password "a b"; echo $?' /dev/null | tr -d '\r')" $'instanceforge / /srv/mit leer  reset-password a b\na[31mb\n7'
+done
+check "Befehl ohne root" "$(LANG=de_DE.UTF-8 runuser -u instanceforge -- /opt/instanceforge/befehl.sh reset-password 2>&1)" "Bitte mit sudo oder als root ausführen."
 exit $bad

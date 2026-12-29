@@ -1,4 +1,4 @@
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 use std::{path::Path, sync::{Mutex, MutexGuard}};
 
 /// SQLite-Datenbank. Abfragen sind kurz, deshalb reicht eine Verbindung hinter einem Mutex.
@@ -7,6 +7,8 @@ pub struct Db(Mutex<Connection>);
 
 impl Db {
     pub fn open(path: &Path) -> rusqlite::Result<Self> { Self::init(Connection::open(path)?) }
+    /// Legt keine neue an. Das Panel darf dabei laufen.
+    pub fn open_existing(path: &Path) -> rusqlite::Result<Self> { Self::init(Connection::open_with_flags(path, OpenFlags::default() & !OpenFlags::SQLITE_OPEN_CREATE)?) }
     fn init(c: Connection) -> rusqlite::Result<Self> {
         c.pragma_update(None, "journal_mode", "WAL")?;
         c.pragma_update(None, "foreign_keys", true)?;

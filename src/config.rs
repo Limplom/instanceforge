@@ -9,6 +9,8 @@ pub struct Config {
     pub https: Option<PathBuf>,
 }
 
+pub fn data_dir() -> PathBuf { std::env::var("INSTANCEFORGE_DATA").unwrap_or_else(|_| "data".into()).into() }
+
 impl Config {
     /// Kennung dieses Panels für seine Container. Einmal gewürfelt, damit sich zwei Panels auf einem Rechner nie in die Quere kommen.
     pub fn instance(&self) -> std::io::Result<String> {
@@ -25,7 +27,7 @@ impl Config {
     }
 
     pub fn from_env() -> Result<Self, Box<dyn std::error::Error>> {
-        let data = PathBuf::from(std::env::var("INSTANCEFORGE_DATA").unwrap_or_else(|_| "data".into()));
+        let data = data_dir();
         std::fs::create_dir_all(&data)?;
         // Enthält Passwort-Hashes und Zugangsdaten: nur für den Benutzer des Panels lesbar
         std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o700))?;

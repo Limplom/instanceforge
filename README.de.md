@@ -54,6 +54,8 @@ Dazu kommt [Caddy](https://caddyserver.com) auf den Rechner, holt ein HTTPS-Zert
 
 **Entfernen:** `curl -fsSL … | sudo bash -s -- --remove`. Server, Welten und Backups bleiben in `/var/lib/instanceforge`.
 
+**Passwort vergessen?** Direkt auf dem Rechner: `sudo instanceforge reset-password` setzt ein neues für das Hauptkonto, mit einem Namen dahinter für ein anderes. Ist auch das Handy für die Zwei-Faktor-Anmeldung weg, hänge `--remove-2fa` an.
+
 Einstellungen stehen in `/etc/instanceforge.env`, danach `sudo systemctl restart instanceforge`. Meldungen: `journalctl -u instanceforge`.
 
 ### Selbst bauen
@@ -79,8 +81,9 @@ Beim ersten Start steht das Passwort für `admin` im Terminal, nur dieses eine M
 
 ## Sicherheit
 - Von außen nur mit HTTPS, siehe oben. Hinter einem eigenen Reverse-Proxy muss dieser auf demselben Rechner laufen und `X-Forwarded-For` und `X-Forwarded-Proto` selbst setzen.
+- Schalte unter **Mein Konto** die Zwei-Faktor-Anmeldung ein, zumindest für Admins. Das Passwort allein reicht dann nicht mehr. Dafür muss die Uhr des Rechners stimmen (`timedatectl`).
 - Nach 10 falschen Passwörtern ist eine Adresse 15 Minuten gesperrt. Nimm trotzdem lange Passwörter, vor allem für Admins. Noch sicherer als offen im Internet ist ein VPN.
-- Das Konto aus der Installation ist das Hauptkonto: Andere Admins können es nicht herabstufen, löschen oder sein Passwort ändern.
+- Das Konto aus der Installation ist das Hauptkonto: Andere Admins können es nicht herabstufen, löschen, sein Passwort ändern oder seine Zwei-Faktor-Anmeldung ausschalten.
 - Wer Docker benutzen darf, hat praktisch Root-Rechte auf dem Rechner. Das gilt auch für den Benutzer, unter dem das Panel läuft. Am besten bekommt es eine eigene VM.
 - Für Steam-Spiele, die eine Anmeldung brauchen, nimm ein eigenes Steam-Konto nur für Server.
 - Lücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).

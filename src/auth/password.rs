@@ -2,6 +2,7 @@
 use crate::{error::{Error, Result}, state::AppState};
 use argon2::{Argon2, PasswordHasher, PasswordVerifier};
 use axum::http::StatusCode;
+use rand::seq::IndexedRandom;
 use rusqlite::OptionalExtension;
 use std::{collections::HashMap, net::IpAddr, sync::{LazyLock, Mutex, MutexGuard}, time::Duration};
 use tokio::{sync::Semaphore, time::Instant};
@@ -100,6 +101,15 @@ pub async fn hash(password: &str) -> Result<String> {
     let password = password.to_owned();
     blocking(move || compute(&password)).await?
 }
+
+/// Zufällig und ohne leicht zu verwechselnde Zeichen, zum Abtippen. Gut 90 Bit.
+pub fn random() -> String {
+    let mut rng = rand::rng();
+    (0..16).map(|_| char::from(*b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789".choose(&mut rng).expect("nicht leer"))).collect()
+}
+
+/// Wartezeit nach einem falschen Code.
+pub async fn pause() { tokio::time::sleep(FAILURE_DELAY).await; }
 
 /// Belegt einen Platz für einen laufenden Versuch.
 struct Attempt(String);

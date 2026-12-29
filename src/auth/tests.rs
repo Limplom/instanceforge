@@ -1,4 +1,4 @@
-use super::{testing::{PASSWORD, Panel, post}, users::create_first_admin};
+use super::{testing::{PASSWORD, Panel, post}, twofactor, users::create_first_admin};
 use crate::{audit, model::Role};
 use axum::{body::Body, http::{Request, StatusCode, header::COOKIE}};
 use serde_json::{Value, json};
@@ -75,7 +75,7 @@ async fn sessions_per_user_are_limited() {
     p.user("lena", Role::User);
     let first = p.session("lena");
     let hash: String = p.state.db.lock().query_row("SELECT hash FROM users WHERE name = 'lena'", [], |r| r.get(0)).unwrap();
-    for _ in 0..60 { super::session::open(&p.state, "lena", &hash).unwrap().unwrap(); }
+    for _ in 0..60 { super::session::open(&p.state.db.lock(), "lena", &hash).unwrap().unwrap(); }
     let count: i64 = p.state.db.lock().query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0)).unwrap();
     assert_eq!(count, 50);
     assert_eq!(p.get("/api/me", &first).await.0, ANON);
@@ -156,8 +156,8 @@ async fn only_admins_manage_users() {
     }
     let (_, users) = p.get("/api/users", &p.session("chef")).await;
     assert_eq!(users, json!([
-        { "name": "chef", "role": "admin", "main": false, "password": null, "servers": [] },
-        { "name": "anna", "role": "user", "main": false, "password": null, "servers": ["mc"] },
+        { "name": "chef", "role": "admin", "main": false, "twofactor": false, "password": null, "servers": [] },
+        { "name": "anna", "role": "user", "main": false, "twofactor": false, "password": null, "servers": ["mc"] },
     ]));
     let log = p.audit();
     assert_eq!(log.len(), 2, "abgelehnte Versuche stehen im Protokoll");
@@ -455,4 +455,146 @@ async fn unfinished_logins_are_dropped() {
     *r.body_mut() = Body::from_stream(futures_util::stream::pending::<Result<String, std::convert::Infallible>>());
     let answer = tokio::time::timeout(Duration::from_secs(10), p.send(r)).await.expect("wartet ewig");
     assert_eq!(answer.0, ANON);
+}
+
+/// Zeitschritt von jetzt. Der nächste gilt auch schon, so lassen sich kurz nacheinander mehrere benutzen.
+fn step() -> i64 { audit::now() / 30 }
+
+/// Schaltet die Zwei-Faktor-Anmeldung ein, mit dem Code des vorigen Zeitschritts. Rückgabe: Schlüssel und Notfallcodes.
+async fn turn_on(p: &Panel, cookie: &str) -> ([u8; 20], Vec<String>) {
+    let (code, j) = p.post("/api/twofactor", cookie, json!({ "do": "begin", "password": PASSWORD })).await;
+    assert_eq!(code, OK, "{j}");
+    let bits = j["secret"].as_str().unwrap().bytes().fold((vec![], 0u64, 0), |(mut out, mut n, mut have), c| {
+        n = n << 5 | b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".iter().position(|x| *x == c).unwrap() as u64; have += 5;
+        if have >= 8 { have -= 8; out.push((n >> have) as u8); }
+        (out, n & 0xffff, have)
+    }).0;
+    let key: [u8; 20] = bits.try_into().unwrap();
+    let (code, j) = p.post("/api/twofactor", cookie, json!({ "do": "confirm", "code": twofactor::code(&key, step() - 1) })).await;
+    assert_eq!(code, OK, "{j}");
+    (key, serde_json::from_value(j["codes"].clone()).unwrap())
+}
+
+async fn enter(p: &Panel, name: &str, password: &str, code: &str) -> (StatusCode, Value, bool) {
+    let (status, headers, body) = p.send(post("/api/login", "", json!({ "name": name, "password": password, "code": code }).to_string())).await;
+    (status, serde_json::from_slice(&body).unwrap(), headers.contains_key("set-cookie"))
+}
+
+#[tokio::test]
+async fn two_factors_from_start_to_end() {
+    let p = Panel::new();
+    p.user("lena", Role::User);
+    let (here, there) = (p.session("lena"), p.session("lena"));
+    let act = async |body: Value| p.post("/api/twofactor", &here, body).await;
+    assert_eq!(act(json!({ "do": "begin", "password": "falsch-falsch" })).await, (BAD, json!({ "error": "Passwort falsch" })));
+    assert_eq!(act(json!({ "do": "confirm", "code": "123456" })).await.0, BAD, "ohne Beginn");
+    let (_, begun) = act(json!({ "do": "begin", "password": PASSWORD })).await;
+    assert_eq!((begun["secret"].as_str().unwrap().len(), begun["qr"].as_array().unwrap().len() > 20), (32, true));
+    assert_eq!(p.post("/api/twofactor", &there, json!({ "do": "confirm", "code": "123456" })).await.0, BAD, "gehört zur Sitzung");
+    assert_eq!(p.get("/api/twofactor", &here).await.1, json!({ "on": false, "left": 0 }));
+    assert_eq!(enter(&p, "lena", PASSWORD, "").await.0, OK, "gilt erst nach dem ersten Code");
+
+    let (key, codes) = turn_on(&p, &here).await;
+    assert_eq!((p.get("/api/me", &here).await.0, p.get("/api/me", &there).await.0), (OK, ANON), "andere Sitzungen enden");
+    assert_eq!(act(json!({ "do": "begin", "password": PASSWORD })).await.0, StatusCode::CONFLICT);
+    assert_eq!(p.get("/api/twofactor", &here).await.1, json!({ "on": true, "left": 10 }));
+
+    let wrong = json!({ "error": "Der Code ist falsch oder abgelaufen" });
+    assert_eq!(enter(&p, "lena", PASSWORD, "").await, (OK, json!({ "code": true }), false), "noch keine Sitzung");
+    assert_eq!(enter(&p, "lena", "falsch-falsch", &twofactor::code(&key, step())).await.1, json!({ "error": "Name oder Passwort falsch" }), "verrät nichts über den Code");
+    assert_eq!(enter(&p, "lena", PASSWORD, "AAAA-AAAA-AAAA").await, (ANON, wrong.clone(), false));
+    let now = twofactor::code(&key, step());
+    let (a, b) = tokio::join!(enter(&p, "lena", PASSWORD, &now), enter(&p, "lena", PASSWORD, &now));
+    assert_eq!([a.2, b.2].iter().filter(|x| **x).count(), 1, "gleichzeitig gilt ein Code nur einmal: {a:?} {b:?}");
+    assert_eq!(enter(&p, "lena", PASSWORD, &now).await.0, ANON);
+    let (a, b) = tokio::join!(enter(&p, "lena", PASSWORD, &codes[0]), enter(&p, "lena", PASSWORD, &codes[0]));
+    assert_eq!([a.2, b.2].iter().filter(|x| **x).count(), 1, "Notfallcode: {a:?} {b:?}");
+
+    // Neue Notfallcodes nur mit Code aus der App, Ausschalten auch mit Notfallcode, beides nur mit Passwort
+    assert_eq!(act(json!({ "do": "codes", "password": PASSWORD, "code": codes[1] })).await, (BAD, json!({ "error": "Dafür brauchst du einen Code aus der App" })));
+    let next = twofactor::code(&key, step() + 1);
+    assert_eq!(act(json!({ "do": "codes", "password": "falsch-falsch", "code": next })).await.0, BAD);
+    let (code, new) = act(json!({ "do": "codes", "password": PASSWORD, "code": next })).await;
+    assert_eq!((code, new["codes"].as_array().unwrap().len()), (OK, 10));
+    for body in [json!({ "password": PASSWORD }), json!({ "password": PASSWORD, "code": codes[1] }), json!({ "password": "falsch-falsch", "code": new["codes"][0] }), json!({ "code": new["codes"][0] })] {
+        let mut body = body; body["do"] = "off".into();
+        assert_eq!(act(body.clone()).await.0, BAD, "{body}");
+    }
+    assert_eq!(p.get("/api/twofactor", &here).await.1, json!({ "on": true, "left": 10 }));
+
+    // Der Schlüssel und die Codes stehen in keiner Antwort und nicht im Protokoll
+    let mut seen = format!("{:?}", p.audit());
+    p.user("chef", Role::Admin);
+    let chef = p.session("chef");
+    for path in ["/api/me", "/api/twofactor"] { seen += &p.get(path, &here).await.1.to_string(); }
+    for path in ["/api/users", "/api/audit"] { seen += &p.get(path, &chef).await.1.to_string(); }
+    for secret in codes.iter().map(String::as_str).chain([now.as_str(), &next, begun["secret"].as_str().unwrap(), new["codes"][0].as_str().unwrap()]) { assert!(!seen.contains(secret), "{secret}"); }
+
+    assert_eq!(act(json!({ "do": "off", "password": PASSWORD, "code": new["codes"][0] })).await, (OK, json!({})));
+    assert!(enter(&p, "lena", PASSWORD, "").await.2);
+    let log = p.audit();
+    for (what, error) in [("Zwei-Faktor-Anmeldung eingeschaltet", ""), (audit::LOGIN, "Der Code ist falsch oder abgelaufen"), ("Notfallcode benutzt, noch 9 übrig", ""), ("Neue Notfallcodes erzeugt", ""), ("Zwei-Faktor-Anmeldung ausgeschaltet", "Der Code ist falsch oder abgelaufen"), ("Zwei-Faktor-Anmeldung ausgeschaltet", "")] {
+        assert!(log.contains(&("lena".into(), what.into(), error.into())), "{what} {error}: {log:?}");
+    }
+}
+
+/// Zusammen abgeschickt zählen falsche Codes wie nacheinander, je Konto und je Adresse.
+#[tokio::test]
+async fn wrong_codes_lock_account_and_address() {
+    let p = Panel::new();
+    p.user("rate", Role::Admin);
+    let (key, codes) = turn_on(&p, &p.session("rate")).await;
+    let wrong = ["000000", "111111", "222222", "333333", "444444"].into_iter().find(|w| (-2..=3).all(|d| twofactor::code(&key, step() + d) != *w)).unwrap();
+    let from = async |ip: &str, code: &str| {
+        let mut r = post("/api/login", "", json!({ "name": "rate", "password": PASSWORD, "code": code }).to_string());
+        r.extensions_mut().insert(axum::extract::ConnectInfo(format!("{ip}:1").parse::<std::net::SocketAddr>().unwrap()));
+        p.send(r).await.0
+    };
+    let mut answers = vec![];
+    for round in 0..4 {
+        let ips: Vec<_> = (0..5).map(|i| format!("198.51.{}.{i}", 100 + round)).collect();
+        answers.extend(futures_util::future::join_all(ips.iter().map(|ip| from(ip, wrong))).await);
+    }
+    assert_eq!(answers.iter().filter(|a| **a == ANON).count(), 5, "von beliebig vielen Adressen: {answers:?}");
+    assert_eq!(from("198.51.100.200", &twofactor::code(&key, step())).await, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(from("198.51.100.200", "").await, OK, "verrät nur, dass ein Code fehlt");
+    assert_eq!(from("198.51.100.200", &codes[0]).await, OK, "Notfallcode geht trotzdem");
+
+    for _ in 0..10 { assert_eq!(from("198.51.100.201", "AAAA-AAAA-AAAA").await, ANON); }
+    assert_eq!(from("198.51.100.201", &codes[1]).await, StatusCode::TOO_MANY_REQUESTS, "dieselbe Sperre wie bei Passwörtern");
+    // Ein neues Passwort hebt die Sperre des Kontos auf
+    p.user("chef", Role::Admin);
+    assert_eq!(p.post("/api/users", &p.session("chef"), json!({ "name": "rate", "role": "admin", "password": "ganz-neues-1" })).await.0, OK);
+    assert_eq!(enter(&p, "rate", "ganz-neues-1", "").await.1, json!({ "code": true }), "ein neues Passwort lässt sie an");
+    assert!(enter(&p, "rate", "ganz-neues-1", &twofactor::code(&key, step())).await.2);
+}
+
+#[tokio::test]
+async fn admins_turn_off_two_factors_but_not_for_the_main_account() {
+    let p = Panel::new();
+    create_first_admin(&p.state, Some(PASSWORD.into())).await.unwrap();
+    for (name, role) in [("eva", Role::Admin), ("max", Role::Admin), ("kim", Role::User)] { p.user(name, role); }
+    let (eva, kim, max) = (p.session("eva"), p.session("kim"), p.session("max"));
+    for cookie in [&p.session("admin"), &eva, &kim, &max] { turn_on(&p, cookie).await; }
+    p.state.db.lock().execute("INSERT INTO curseforge VALUES ('max', 'schlüssel')", []).unwrap();
+    let off = async |cookie: &str, name: &str| p.post("/api/users/twofactor", cookie, json!({ "name": name })).await;
+    let on = async || p.get("/api/users", &eva).await.1.as_array().unwrap().iter().filter(|u| u["twofactor"] == true).map(|u| u["name"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    assert_eq!(on().await, ["admin", "eva", "max", "kim"]);
+    assert_eq!(off(&eva, "admin").await, (DENIED, json!({ "error": "Das Hauptkonto kann nur sein Besitzer ändern" })));
+    assert_eq!(off(&eva, "eva").await.0, BAD, "das eigene nur mit Passwort und Code");
+    assert_eq!(off(&kim, "max").await, (DENIED, json!({ "error": "Dafür brauchst du Admin-Rechte" })));
+    assert_eq!(off(&eva, "niemand").await.0, BAD);
+    assert_eq!(on().await.len(), 4);
+    for name in ["kim", "max"] { assert_eq!(off(&eva, name).await, (OK, json!({}))); }
+    assert_eq!(on().await, ["admin", "eva"]);
+    assert_eq!(off(&eva, "kim").await.0, BAD, "schon aus");
+    assert_eq!((p.get("/api/me", &kim).await.0, p.get("/api/me", &max).await.0), (ANON, ANON));
+    assert!(!p.state.db.lock().query_row("SELECT EXISTS (SELECT 1 FROM curseforge)", [], |r| r.get::<_, bool>(0)).unwrap(), "wie bei einem neuen Passwort");
+    assert!(enter(&p, "kim", PASSWORD, "").await.2);
+    assert!(p.audit().contains(&("eva".into(), "Zwei-Faktor-Anmeldung von admin ausgeschaltet".into(), "Das Hauptkonto kann nur sein Besitzer ändern".into())));
+    // Ein gelöschtes Konto hinterlässt dem nächsten gleichen Namens nichts
+    let kim = p.session("kim"); turn_on(&p, &kim).await;
+    p.post("/api/users", &eva, json!({ "name": "kim", "delete": true })).await;
+    let rest: i64 = p.state.db.lock().query_row("SELECT (SELECT count(*) FROM twofactor WHERE user = 'kim') + (SELECT count(*) FROM recovery WHERE user = 'kim')", [], |r| r.get(0)).unwrap();
+    assert_eq!(rest, 0);
 }

@@ -8,11 +8,11 @@ tests/run.py --thema config --nur whitelist      only a part (topic, filter)
 tests/run.py --echt                              real Minecraft servers from the internet, several minutes
 ```
 
-`tests/installer.sh` checks that `install.sh` and `https.sh`, which run as root, do not follow anything a compromised panel leaves in its data folder. It runs in a throwaway container without network.
+`tests/installer.sh` checks that `install.sh`, `https.sh` and `befehl.sh`, which run as root, do not follow anything a compromised panel leaves in its data folder. It runs in a throwaway container without network.
 
 You need Docker, the images from `images/README.md`, Python 3.11 or newer and `openssl`. Ports: 28200 to 28299 (`--ports`). At most two Java servers run at the same time (`--java`).
 
-`--thema oberflaeche` drives the interface in a real browser. It needs Playwright for Python with Chromium (`pip install playwright && playwright install chromium`) and is skipped without it.
+`--thema oberflaeche` drives the interface in a real browser. It needs Playwright for Python with Chromium (`pip install playwright && playwright install chromium`) and is skipped without it. With `pip install zxing-cpp pillow` it also reads the QR code for two-factor sign-in back from the screen.
 
 ## Layout
 - Each topic (`tests/http/test_*.py`) gets its own panel with a fresh data folder and runs alongside the others. Every test creates its own users and servers and cleans them up.

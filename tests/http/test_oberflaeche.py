@@ -1,10 +1,12 @@
 """Oberfläche im echten Browser: Fremder Text bleibt Text. Braucht Playwright für Python mit Chromium, sonst wird übersprungen."""
-import http.server, json, os, re, threading, time, unittest
+import http.server, io, json, os, re, threading, time, unittest
 import basis
 from basis import PanelTest
-from panel import ADMIN_PASSWORT, Client
+from panel import ADMIN_PASSWORT, Client, app_code
 try: from playwright.sync_api import sync_playwright
 except ImportError: sync_playwright = None
+try: import zxingcpp, PIL.Image
+except ImportError: zxingcpp = None
 
 HTML = '<img src=x onerror=window.boese=1><script>window.boese=1</script><a href="javascript:window.boese=1">x</a>'
 DREH = "\u202e"  # kehrt die Anzeige des Rests um
@@ -23,7 +25,7 @@ class Oberflaeche(PanelTest):
         except Exception as e: raise unittest.SkipTest(f"Chromium startet nicht: {str(e).splitlines()[0]}")
         cls.addClassCleanup(cls.browser.close)
 
-    def seite(self, sprache="de-DE", ersatz={}):
+    def seite(self, sprache="de-DE", ersatz={}, name="admin", passwort=ADMIN_PASSWORT, code=None):
         """Angemeldeter Browser. ersatz: Teil der Adresse -> Antwort als JSON. Nichts davon verlässt den Rechner."""
         c = self.browser.new_context(locale=sprache, viewport={"width": 1200, "height": 800})
         self.addCleanup(c.close)
@@ -41,7 +43,8 @@ class Oberflaeche(PanelTest):
         c.add_init_script("window.csp=[];addEventListener('securitypolicyviolation',e=>csp.push(e.violatedDirective+' '+e.blockedURI))")
         s.on("pageerror", lambda e: s.fehler.append(str(e)))
         s.goto(s.wurzel)
-        s.fill("[name=name]", "admin"); s.fill("[name=password]", ADMIN_PASSWORT); s.click("#login button")
+        s.fill("[name=name]", name); s.fill("[name=password]", passwort); s.click("#login button")
+        if code: s.fill("[name=code]", code); s.click("#login button")
         s.wait_for_selector("#app:not([hidden])")
         return s
 
@@ -196,3 +199,56 @@ class Oberflaeche(PanelTest):
         s = self.seite(); s.goto(f"{s.wurzel}/#/server/{srv.name}/backups")
         with s.expect_download() as d: s.get_by_role("button", name="Herunterladen").first.click()
         self.assertTrue(d.value.suggested_filename.endswith(".tar.gz")); self.assertGreater(os.path.getsize(d.value.path()), 0)
+
+    def test_zwei_faktor(self):
+        """Einschalten, abmelden, mit Code und Notfallcode anmelden, ausschalten"""
+        u = self.benutzer("admin", anmelden=False)
+        s = self.seite(name=u.name, passwort=u.passwort)
+        self.geh(s, "/konto", "text=Zwei-Faktor-Anmeldung")
+        teil = s.locator("section.panel", has=s.get_by_role("heading", name="Zwei-Faktor-Anmeldung"))
+        bild = lambda n: (o := os.environ.get("BILDER")) and s.screenshot(path=f"{o}/{n}.png", full_page=True)
+        bild("aus")
+        teil.locator("input").fill(u.passwort); teil.get_by_role("button", name="Einrichten").click()
+        schluessel = teil.locator(".key").inner_text()
+        bild("einrichten")
+        if zxingcpp:  # unabhängig zurückgelesen, so wie der Browser ihn zeichnet
+            gelesen = zxingcpp.read_barcodes(PIL.Image.open(io.BytesIO(teil.locator("svg.qr").screenshot())))
+            self.assertEqual([x.text for x in gelesen], [f"otpauth://totp/InstanceForge:{u.name}?secret={schluessel.replace(' ', '')}&issuer=InstanceForge"])
+        teil.get_by_label("Code aus der App").fill("12"); teil.get_by_role("button", name="Einschalten").click()
+        s.wait_for_selector(".toast:has-text('falsch oder abgelaufen')")
+        teil.get_by_label("Code aus der App").fill(app_code(schluessel, -1)); teil.get_by_role("button", name="Einschalten").click()
+        codes = teil.locator(".codes").inner_text().split()
+        self.assertEqual(len(codes), 10)
+        bild("codes")
+        with s.expect_download() as d: teil.get_by_role("button", name="Als Datei speichern").click()
+        with open(d.value.path()) as f: self.assertEqual(f.read().split(), codes)
+        teil.get_by_role("button", name="Ich habe sie gesichert").click()
+        teil.get_by_text("Noch 10 Notfallcodes übrig.").wait_for()
+        bild("an")
+
+        def anmelden(code, uhr=0):
+            s.get_by_role("button", name="Abmelden").click(); s.wait_for_selector("#login:not([hidden])")
+            self.assertFalse(s.locator("[name=code]").is_visible())
+            s.fill("[name=name]", u.name); s.fill("[name=password]", u.passwort); s.click("#login button")
+            s.wait_for_selector("[name=code]"); self.assertTrue(s.evaluate("document.activeElement.name=='code'"))
+            if uhr: s.evaluate("ms=>{const f=Date.now;Date.now=()=>f()+ms}", uhr)
+            s.keyboard.type("abc"); s.keyboard.press("Enter"); s.wait_for_selector("#login .error:not([hidden])")
+            fehler = s.inner_text("#login .error"); bild(f"anmelden{uhr}")
+            s.keyboard.type(code); s.keyboard.press("Enter"); s.wait_for_selector("#app:not([hidden])")
+            return fehler
+        self.assertEqual(anmelden(app_code(schluessel)), "Der Code ist falsch oder abgelaufen.")
+        self.assertIn("Die Uhren gehen auseinander", anmelden(codes[0].lower(), 600000))
+        self.geh(s, "/konto", "text=Noch 9 Notfallcodes übrig.")
+        chef = self.seite()
+        self.geh(chef, "/einstellungen/benutzer", ".tag.on")
+        if o := os.environ.get("BILDER"): chef.screenshot(path=o + "/benutzer.png")
+        chef.get_by_role("button", name="Zwei-Faktor ausschalten").click(); self.assertIn(u.name, chef.inner_text("#ask")); chef.keyboard.press("Escape")
+
+        teil.get_by_label("Passwort").fill(u.passwort); teil.locator("input").nth(1).fill(app_code(schluessel, 1)); teil.get_by_role("button", name="Neue Notfallcodes").click()
+        neu = teil.locator(".codes").inner_text().split(); self.assertFalse(set(neu) & set(codes))
+        teil.get_by_role("button", name="Ich habe sie gesichert").click()
+        teil.get_by_label("Passwort").fill(u.passwort); teil.locator("input").nth(1).fill(neu[0]); teil.get_by_role("button", name="Ausschalten").click()
+        s.locator("#ask").get_by_role("button", name="Ausschalten").click()
+        teil.get_by_role("button", name="Einrichten").wait_for()
+        self.seite(name=u.name, passwort=u.passwort)
+        self.sauber(s); self.sauber(chef)

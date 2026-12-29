@@ -16,6 +16,18 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires INTEGER NOT NULL,
   key_hash TEXT NOT NULL DEFAULT ''       -- SHA-256 des zweiten Schlüssels, siehe auth/session.rs
 ) STRICT;
+CREATE TABLE IF NOT EXISTS twofactor (    -- nur Konten, die sie eingeschaltet haben, siehe auth/twofactor.rs
+  user TEXT PRIMARY KEY REFERENCES users(name) ON DELETE CASCADE,
+  secret BLOB NOT NULL,                   -- Schlüssel der App, muss lesbar sein. Nie ausgeben
+  step INTEGER NOT NULL,                  -- letzter benutzter Zeitschritt, jeder gilt nur einmal
+  failed INTEGER NOT NULL DEFAULT 0,      -- falsche Codes, bestimmen die nächste Sperre
+  locked INTEGER NOT NULL DEFAULT 0       -- bis dahin gelten nur Notfallcodes
+) STRICT;
+CREATE TABLE IF NOT EXISTS recovery (
+  user TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE,
+  hash TEXT NOT NULL,                     -- SHA-256 eines Notfallcodes, nach Gebrauch gelöscht
+  PRIMARY KEY (user, hash)
+) STRICT;
 CREATE TABLE IF NOT EXISTS servers (
   name TEXT PRIMARY KEY,
   spec TEXT NOT NULL                      -- model::ServerSpec als JSON

@@ -23,7 +23,9 @@ The server answers with German texts; the web interface translates them. German 
 | POST `/api/login`, `/api/logout` | anyone / all | sign in, sign out |
 | GET, POST `/api/me` | all | own account, choose appearance and language |
 | POST `/api/password` | all | change own password |
+| GET, POST `/api/twofactor` | all | own two-factor sign-in |
 | GET, POST `/api/users` | admin | list, create, change, delete users |
+| POST `/api/users/twofactor` | admin | turn off two-factor sign-in for someone else |
 | POST `/api/access` | admin | assign servers (**Rust:** removed, 404) |
 | GET, POST `/api/servers/{n}/users` | admin | **Rust:** access and rights per user |
 | GET `/api/audit` | admin | activity log |
@@ -54,7 +56,7 @@ The server answers with German texts; the web interface translates them. German 
 | GET, POST `/api/steam`, POST `/api/steam/code`, `cancel`, `logout` | admin | own Steam account |
 
 ## Sign-in and users
-**POST `/api/login`** `{name, password}`. Wrong: after a 2 s delay 401 `Name oder Passwort falsch` (wrong name or password), the same for unknown names. Sets a session cookie (`HttpOnly`, `SameSite=Strict`) and answers `{key}`, the second secret of the session.
+**POST `/api/login`** `{name, password, code?}`. Wrong: after a 2 s delay 401 `Name oder Passwort falsch` (wrong name or password), the same for unknown names. Sets a session cookie (`HttpOnly`, `SameSite=Strict`) and answers `{key}`, the second secret of the session. If the account uses two-factor sign-in and `code` is missing or empty, a correct password gives 200 `{code: true}` without cookie or key: ask for the code and send all three together. Wrong code: 401 `Der Code ist falsch oder abgelaufen` (wrong or expired) or `Dieser Code wurde schon benutzt. …` (already used). Too many wrong codes: 429, see below.
 
 **POST `/api/logout`**. **Rust:** the session ends on the server; the old version only deletes the cookie.
 
@@ -62,12 +64,24 @@ The server answers with German texts; the web interface translates them. German 
 
 **POST `/api/password`** `{old, new}`. 400 `Altes Passwort falsch` (old password wrong), 400 `Passwort: mindestens 8 Zeichen` (at least 8 characters). The own session stays, all others of this account end. After 10 wrong passwords, here and at sign-in together, the address gets 429 for 15 minutes; attempts still running count too.
 
-**GET `/api/users`** → `[{name, role, main, password, servers: [name…]}]`. **Rust:** `main` marks the main account created during installation. `password` is always `null`; passwords are only stored as Argon2id hashes.
+**GET `/api/twofactor`** → `{on, left}`, `left`: unused recovery codes.
+
+**POST `/api/twofactor`** `{do, …}`, unknown `do` 400. Wrong password 400 `Passwort falsch`, wrong code 400.
+- `begin` `{password}` → `{secret, qr}`: key in Base32 and the QR code as rows of `0` and `1` like for Steam. The only answer that ever contains the key. Nothing is turned on yet; it is valid for 15 minutes in this session. 409 if already on.
+- `confirm` `{code}` → `{codes: [10 recovery codes]}`. Turns it on and ends all other sessions of the account. The recovery codes are shown only here.
+- `codes` `{password, code}` → `{codes}`: new recovery codes, the old ones become invalid. Needs a code from the app.
+- `off` `{password, code}`: a code from the app or a recovery code.
+
+Codes follow RFC 6238 (SHA-1, 6 digits, 30 seconds). One step before and after the current one is accepted, each step only once. Recovery codes work once; spaces, dashes and capitals do not matter. Wrong codes count like wrong passwords for the address. In addition, after every 5 wrong codes the account accepts no codes from the app for 15 minutes, then 30 and so on up to a day (429); recovery codes still work. A new password lifts this lock.
+
+**POST `/api/users/twofactor`** `{name}` turns it off for another account and ends its sessions. The same protection as for a new password: 403 for the main account, 400 for the own one, and the profile's Steam sign-in and CurseForge key are removed (409 while in use). 400 if it is not on.
+
+**GET `/api/users`** → `[{name, role, main, twofactor, password, servers: [name…]}]`. **Rust:** `main` marks the main account created during installation. `password` is always `null`; passwords are only stored as Argon2id hashes.
 
 **POST `/api/users`** `{name, role, password?, delete?}` creates or changes.
 - 400: name not `[A-Za-z0-9_.-]{2,32}`, unknown role, new account without a password or with fewer than 8 characters, own account.
 - 403: the main account. Only its owner can change its password (`/api/password`); nobody can demote or delete it.
-- Without `password`, existing accounts keep the old one. A new role takes effect immediately (**Rust:** and ends all sessions of the account); a new password or deletion ends all sessions of the account.
+- Without `password`, existing accounts keep the old one. A new role takes effect immediately (**Rust:** and ends all sessions of the account); a new password or deletion ends all sessions of the account. Two-factor sign-in stays on with a new password.
 - Deleting, demoting, creating again and a new password set by someone else remove the profile's Steam sign-in and CurseForge key. If the Steam account is in use: 409.
 - Deleting and changing to `admin` drop the server assignment. Steam servers of a deleted profile stay locked until an admin takes them over.
 
@@ -102,7 +116,7 @@ Everything else is reserved for admins, including `settings` for backups.
 ## Activity log
 **GET `/api/audit?server=&user=&offset=`** → `{rows: [{t, user, server, what, error}], next, total, servers, users}`. Newest first, 100 per page; `next` is the next `offset` or `null`; `servers` and `users` are the values for the filters (unfiltered). `t` in seconds, `error` empty on success.
 
-Every `POST` by a signed-in user and every backup download is recorded with its result, including rejected ones. Sign-in attempts with an unknown name are listed under `unbekannt` (unknown), without the text typed in. Passwords, codes, keys and the Steam account name never get in. Entries outlive deleted users and servers. The texts are German, for example `Server gestartet` (server started), `Konsolenbefehl: say hallo` (console command) or `Config geändert: max-players: 20 → 7` (config changed).
+Every `POST` by a signed-in user and every backup download is recorded with its result, including rejected ones. Sign-in attempts with an unknown name are listed under `unbekannt` (unknown), without the text typed in. Passwords, codes, keys and the Steam account name never get in. `reset-password` on the machine is listed under `(Panel)`. Entries outlive deleted users and servers. The texts are German, for example `Server gestartet` (server started), `Konsolenbefehl: say hallo` (console command) or `Config geändert: max-players: 20 → 7` (config changed).
 
 ## Machine and versions
 **GET `/api/stats`** → `{cpu: percent, cores, ram: [used, total], disk: [used, total]}` in bytes.

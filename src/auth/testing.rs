@@ -65,7 +65,7 @@ impl Panel {
     /// Sitzung ohne Anmeldung öffnen. Rückgabe: Cookie-Header.
     pub fn session(&self, name: &str) -> String {
         let hash: String = self.state.db.lock().query_row("SELECT hash FROM users WHERE name = ?1", [name], |r| r.get(0)).unwrap();
-        let new = session::open(&self.state, name, &hash).unwrap().unwrap();
+        let new = session::open(&self.state.db.lock(), name, &hash).unwrap().unwrap();
         self.keep(&new.token, &new.key)
     }
     fn keep(&self, token: &str, key: &str) -> String {

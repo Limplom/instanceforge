@@ -1,5 +1,5 @@
 """Startet ein Panel in einem eigenen Ordner und spricht mit ihm über HTTP."""
-import http.client, json, os, random, shutil, signal, socket, subprocess, time, unittest, urllib.parse, uuid
+import base64, hashlib, hmac, http.client, json, os, random, shutil, signal, socket, subprocess, time, unittest, urllib.parse, uuid
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 WURZEL = os.path.dirname(os.path.dirname(HIER))
@@ -47,7 +47,7 @@ class Client:
             k, v = x.split(";")[0].split("=", 1)
             if v.strip('"') and "max-age=0" not in x.lower(): self.cookies[k.strip()] = v
             else: self.cookies.pop(k.strip(), None)
-        if pfad == "/api/login" and a.status == 200: self.schluessel = a["key"]
+        if pfad == "/api/login" and a.status == 200: self.schluessel = a.json.get("key", "")  # fehlt, solange ein Code nötig ist
         # Eigene Fehler des Panels haben immer {"error": …}. Eine leere 404 oder 405 kommt vom Rahmenwerk: den Weg gibt es nicht.
         if not roh and (a.status == 501 or a.status in (404, 405) and not a.fehler):
             raise FehltNoch(f"{methode} {self.panel.muster(pfad)}")
@@ -62,9 +62,17 @@ class Client:
         teile.append(f'--{g}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode() + daten + b"\r\n")
         return self.anfrage("POST", pfad, b"".join(teile) + f"--{g}--\r\n".encode(), {"Content-Type": f"multipart/form-data; boundary={g}"})
 
-    def anmelden(self, name, passwort):
+    def anmelden(self, name, passwort, code=""):
         self.name, self.passwort = name, passwort
-        return self.post("/api/login", {"name": name, "password": passwort})
+        return self.post("/api/login", {"name": name, "password": passwort, "code": code})
+
+
+def app_code(schluessel, versatz=0):
+    """Was eine App zu diesem Schlüssel zeigt (RFC 6238), auf Wunsch einige Zeitschritte daneben."""
+    schluessel = schluessel.replace(" ", "")
+    mac = hmac.new(base64.b32decode(schluessel), (int(time.time()) // 30 + versatz).to_bytes(8, "big"), hashlib.sha1).digest()
+    ab = mac[-1] & 15
+    return f"{(int.from_bytes(mac[ab:ab + 4], 'big') & 0x7fffffff) % 1000000:06}"
 
 
 def frei(port):

@@ -1,5 +1,5 @@
 //! Benutzer verwalten.
-use super::{Client, Input, User, detached, password, session};
+use super::{Client, Input, User, detached, password, session, twofactor};
 use crate::{audit, auth::Admin, error::{Error, Result}, state::AppState, steam};
 use axum::{Json, extract::State, http::HeaderMap};
 use rand::distr::{Alphanumeric, SampleString};
@@ -13,7 +13,7 @@ pub fn valid_name(n: &str) -> bool {
     (2..=32).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
 }
 
-fn role_of(c: &Connection, name: &str) -> rusqlite::Result<Option<String>> {
+pub fn role_of(c: &Connection, name: &str) -> rusqlite::Result<Option<String>> {
     c.query_row("SELECT role FROM users WHERE name = ?1", [name], |r| r.get(0)).optional()
 }
 
@@ -57,6 +57,7 @@ async fn replace_password(state: &AppState, user: &User, address: Option<IpAddr>
     if tx.execute("UPDATE users SET hash = ?1 WHERE name = ?2 AND hash = ?3", params![new, user.name, old])? == 0 {
         return Err(wrong()); // inzwischen von anderer Stelle geändert
     }
+    twofactor::forgive(&tx, &user.name)?;
     let current = session::token_hash(headers).unwrap_or_default();
     tx.execute("DELETE FROM sessions WHERE user = ?1 AND token_hash <> ?2", params![user.name, current])?;
     tx.commit()?;
@@ -66,13 +67,13 @@ async fn replace_password(state: &AppState, user: &User, address: Option<IpAddr>
 pub async fn list(State(state): State<AppState>, _: Admin) -> Answer {
     let c = state.db.lock();
     let users = c
-        .prepare("SELECT name, role, main FROM users ORDER BY rowid")?
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-        .collect::<rusqlite::Result<Vec<(String, String, bool)>>>()?;
+        .prepare("SELECT name, role, main, EXISTS (SELECT 1 FROM twofactor WHERE user = name) FROM users ORDER BY rowid")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+        .collect::<rusqlite::Result<Vec<(String, String, bool, bool)>>>()?;
     let mut out = Vec::new();
-    for (name, role, main) in users {
+    for (name, role, main, twofactor) in users {
         // `password` bleibt für die Oberfläche im Format, Passwörter sind aber nicht mehr lesbar
-        out.push(json!({ "servers": servers_of(&c, &name)?, "name": name, "role": role, "main": main, "password": null }));
+        out.push(json!({ "servers": servers_of(&c, &name)?, "name": name, "role": role, "main": main, "twofactor": twofactor, "password": null }));
     }
     Ok(Json(out.into()))
 }
@@ -97,10 +98,8 @@ pub async fn save(State(state): State<AppState>, user: User, input: Input) -> An
     audit::record_result(&state, &user.name, "", &what, result)
 }
 
-async fn save_user(state: &AppState, user: &User, input: &Input) -> Answer {
-    user.require_admin()?;
-    input.check()?;
-    let (name, role, delete) = (input.text("name"), input.text("role"), input.flag("delete"));
+/// Welche Konten ein Admin überhaupt ändern darf.
+pub fn may_change(state: &AppState, user: &User, name: &str) -> Result<()> {
     if !valid_name(name) {
         return Err(Error::bad("Name: 2 bis 32 Zeichen, ohne Leerzeichen"));
     }
@@ -111,6 +110,16 @@ async fn save_user(state: &AppState, user: &User, input: &Input) -> Answer {
     if state.db.lock().query_row("SELECT EXISTS (SELECT 1 FROM users WHERE name = ?1 AND main = 1)", [name], |r| r.get(0))? {
         return Err(Error::forbidden("Das Hauptkonto kann nur sein Besitzer ändern"));
     }
+    Ok(())
+}
+
+pub fn steam_busy() -> Error { Error::conflict("Das Steam-Konto dieses Profils wird gerade benutzt. Bitte kurz warten") }
+
+async fn save_user(state: &AppState, user: &User, input: &Input) -> Answer {
+    user.require_admin()?;
+    input.check()?;
+    let (name, role, delete) = (input.text("name"), input.text("role"), input.flag("delete"));
+    may_change(state, user, name)?;
     let hash = match input.get("password") {
         _ if delete => None,
         _ if !["admin", "user"].contains(&role) => return Err(Error::bad("Unbekannte Rolle")),
@@ -122,7 +131,7 @@ async fn save_user(state: &AppState, user: &User, input: &Input) -> Answer {
 
     // Wer gelöscht oder herabgestuft wird oder von anderen ein neues Passwort bekommt, verliert die Steam-Anmeldung.
     // Sonst käme ein anderer Admin so an das Konto. Belegt wird es, bevor sich am Benutzer etwas ändert.
-    let account = steam::claim(state, name).ok_or_else(|| Error::conflict("Das Steam-Konto dieses Profils wird gerade benutzt. Bitte kurz warten"))?;
+    let account = steam::claim(state, name).ok_or_else(steam_busy)?;
     let mut c = state.db.lock();
     let tx = c.transaction()?;
     // Während der Hash berechnet wurde, kann der Aufrufer seine Rechte verloren haben. Weil er hier sicher Admin
@@ -143,6 +152,7 @@ async fn save_user(state: &AppState, user: &User, input: &Input) -> Answer {
         if hash.is_some() || old.as_deref() != Some(role) {
             tx.execute("DELETE FROM sessions WHERE user = ?1", [name])?;
         }
+        if hash.is_some() { twofactor::forgive(&tx, name)?; }
         if hash.is_some() || role != "admin" {
             // Sonst käme ein anderer Admin über das neue Passwort an den Schlüssel
             tx.execute("DELETE FROM curseforge WHERE user = ?1", [name])?;

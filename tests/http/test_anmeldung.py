@@ -1,8 +1,9 @@
 """Anmeldung und Benutzer"""
+import os, re, subprocess, threading
 from concurrent.futures import ThreadPoolExecutor
 import basis
 from basis import PanelTest
-from panel import ADMIN_PASSWORT, Client
+from panel import ADMIN_PASSWORT, Client, app_code
 
 
 class Anmeldung(PanelTest):
@@ -183,3 +184,85 @@ class Benutzer(PanelTest):
         self.fehler(u.get("/img/gibtsnicht"), 404)
         for p in ("/img/..%2fprobe", "/img/..%2f..%2findex", "/img/%2e%2e"): self.assertIn(u.get(p, roh=True).status, (400, 403, 404), p)
         self.assertIn(b"PNG", self.gut(u.get("/img/probe")).body)
+
+
+class ZweiFaktor(PanelTest):
+    def einschalten(self, c):
+        """Mit dem Code des vorigen Zeitschritts, dann bleiben die nächsten beiden für die Tests."""
+        s = self.gut(c.post("/api/twofactor", {"do": "begin", "password": c.passwort}))["secret"]
+        return s, self.gut(c.post("/api/twofactor", {"do": "confirm", "code": app_code(s, -1)}))["codes"]
+
+    def test_anmelden_mit_code(self):
+        u = self.benutzer()
+        zweite = Client(basis.panel); self.gut(zweite.anmelden(u.name, u.passwort))
+        s, codes = self.einschalten(u)
+        self.assertEqual((u.get("/api/me").status, zweite.get("/api/me").status), (200, 401))
+        c = Client(basis.panel)
+        self.assertEqual(self.gut(c.anmelden(u.name, u.passwort)).json, {"code": True})
+        self.assertEqual((c.cookies, c.get("/api/me").status), ({}, 401), "ohne Code keine Sitzung")
+        self.fehler(c.anmelden(u.name, u.passwort, app_code(s, 9)), 401, "Der Code ist falsch oder abgelaufen")
+        code = app_code(s)
+        self.gut(c.anmelden(u.name, u.passwort, code[:3] + " " + code[3:])); self.gut(c.get("/api/me"))
+        self.fehler(Client(basis.panel).anmelden(u.name, u.passwort, code), 401, "schon benutzt")
+        self.gut(c.anmelden(u.name, u.passwort, codes[3])); self.gut(c.get("/api/me"))
+        self.assertEqual(self.gut(c.get("/api/twofactor")).json, {"on": True, "left": 9})
+        self.assertEqual([x["twofactor"] for x in self.admin.get("/api/users").json if x["name"] in ("admin", u.name)], [False, True])
+        for x in (s, codes[0], codes[0].replace("-", "")): self.assertEqual(self.auf_platte(x), [], "steht lesbar auf der Platte")
+        self.gut(c.post("/api/twofactor", {"do": "off", "password": u.passwort, "code": codes[0]}))
+        self.gut(c.anmelden(u.name, u.passwort)); self.gut(c.get("/api/me"))
+
+    def test_gleichzeitig_geraten(self):
+        u = self.benutzer(); s, _ = self.einschalten(u)
+        falsch = next(x for x in ("000000", "111111", "222222", "333333") if x not in [app_code(s, i) for i in range(-2, 4)])
+        with ThreadPoolExecutor(5) as pool: codes = list(pool.map(lambda _: Client(basis.panel).anmelden(u.name, u.passwort, falsch).status, range(15)))
+        self.assertEqual((codes.count(401), codes.count(429)), (5, 10))
+        self.fehler(Client(basis.panel).anmelden(u.name, u.passwort, app_code(s)), 429, "Zu viele falsche Codes. Bitte in 15 Minuten")
+
+    def test_admin_schaltet_aus(self):
+        u = self.benutzer(); self.einschalten(u)
+        self.fehler(u.post("/api/users/twofactor", {"name": "admin"}), 403)
+        self.fehler(self.benutzer("admin").post("/api/users/twofactor", {"name": "admin"}), 403, "Hauptkonto")
+        self.gut(self.admin.post("/api/users/twofactor", {"name": u.name}))
+        self.gut(Client(basis.panel).anmelden(u.name, u.passwort)); self.assertEqual(u.get("/api/me").status, 401)
+
+
+class Rettung(PanelTest):
+    """Der Befehl am Rechner, während das Panel läuft"""
+    def befehl(self, *a, sprache="de_DE.UTF-8", daten=None):
+        return subprocess.run([basis.panel.opt["programm"], *a], env={"INSTANCEFORGE_DATA": daten or basis.panel.daten, "LANG": sprache}, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+
+    def rechte(self): return {n: (os.stat(f"{basis.panel.daten}/{n}").st_mode, os.stat(f"{basis.panel.daten}/{n}").st_uid) for n in ("", "panel.db", "panel.db-wal", "panel.db-shm")}
+
+    def test_neues_passwort(self):
+        u = self.benutzer(); vorher = self.rechte()
+        s = self.gut(u.post("/api/twofactor", {"do": "begin", "password": u.passwort}))["secret"]
+        self.gut(u.post("/api/twofactor", {"do": "confirm", "code": app_code(s, -1)}))
+        # Das Panel schreibt dabei die ganze Zeit
+        halt, antworten = threading.Event(), []
+        def schreiben():
+            while not halt.is_set(): antworten.append(self.admin.post("/api/me", {"mode": "", "color": "", "lang": ""}).status)
+        t = threading.Thread(target=schreiben); t.start()
+        try: laeufe = [self.befehl("reset-password", u.name) for _ in range(3)]
+        finally: halt.set(); t.join()
+        self.assertEqual([(r.returncode, r.stderr) for r in laeufe], [(0, "")] * 3)
+        self.assertEqual(set(antworten), {200})
+        self.assertEqual(self.rechte(), vorher)
+        self.assertEqual(u.get("/api/me").status, 401)
+        neu = [re.search(r"Passwort:  (\w{16})\n", r.stdout)[1] for r in laeufe]
+        self.assertIn("--remove-2fa", laeufe[-1].stdout)
+        self.fehler(Client(basis.panel).anmelden(u.name, neu[0]), 401)
+        self.assertEqual(self.gut(Client(basis.panel).anmelden(u.name, neu[2])).json, {"code": True})
+        r = self.befehl("reset-password", "--remove-2fa", u.name, sprache="en_US.UTF-8")
+        neu.append(re.search(r"Password:  (\w{16})\n", r.stdout)[1])
+        self.gut(Client(basis.panel).anmelden(u.name, neu[3]))
+        for x in neu: self.assertEqual(self.auf_platte(x), []); self.assertNotIn(x, basis.panel.logtext())
+        zeilen = [x["what"] for x in self.admin.get("/api/audit").json["rows"] if u.name in x["what"] and x["user"] == "(Panel)"]
+        self.assertEqual(zeilen, [f"Passwort von {u.name} am Rechner zurückgesetzt und Zwei-Faktor-Anmeldung ausgeschaltet"] + [f"Passwort von {u.name} am Rechner zurückgesetzt"] * 3)
+
+    def test_hilfe_und_falsche_namen(self):
+        r = self.befehl("reset-password", "gibtsnicht")
+        self.assertEqual(r.returncode, 1); self.assertIn("admin (Hauptkonto)", r.stderr)
+        for a, code in ((["--help"], 0), (["reset-password", "-h"], 0), (["quatsch"], 2), (["reset-password", "a", "b"], 2)):
+            r = self.befehl(*a, sprache="C"); self.assertEqual(r.returncode, code, a); self.assertIn("Usage: sudo instanceforge", r.stdout + r.stderr)
+        leer = basis.panel.opt["ordner"] + "/leer"; os.mkdir(leer)
+        self.assertEqual((self.befehl("reset-password", daten=leer).returncode, os.listdir(leer)), (1, []))
