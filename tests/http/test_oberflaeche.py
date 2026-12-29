@@ -1,8 +1,8 @@
 """Oberfläche im echten Browser: Fremder Text bleibt Text. Braucht Playwright für Python mit Chromium, sonst wird übersprungen."""
-import json, os, re, time, unittest
+import http.server, json, os, re, threading, time, unittest
 import basis
 from basis import PanelTest
-from panel import ADMIN_PASSWORT
+from panel import ADMIN_PASSWORT, Client
 try: from playwright.sync_api import sync_playwright
 except ImportError: sync_playwright = None
 
@@ -157,3 +157,33 @@ class Oberflaeche(PanelTest):
         for u in ("https://fremd.example/zaehler.png?wer=admin", "https://thunderstore.io.fremd.example/a.png"): self.assertFalse(b.evaluate(laden, u), u)
         self.assertFalse(any("fremd.example" in u for u, _ in b.fremd))
         self.assertEqual(b.evaluate("(()=>{const e=document.createElement('p');e.innerHTML='<b style=\"position:fixed\">x</b>';document.body.append(e);return getComputedStyle(e.firstChild).position})()"), "static")
+
+    def test_webseite_eines_spielservers(self):
+        """Dieselbe Adresse, anderer Port: Sie bekommt das Cookie, kommt damit aber nicht ins Panel"""
+        gesehen = []
+        class Fremd(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                gesehen.append(self.headers.get("Cookie") or "")
+                self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
+                self.wfile.write(b"<script>document.title=JSON.stringify(Object.keys(localStorage))</script>")
+            def log_message(self, *_): pass
+        fremd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fremd)
+        self.addCleanup(fremd.server_close); self.addCleanup(fremd.shutdown)
+        threading.Thread(target=fremd.serve_forever, daemon=True).start()
+        s = self.seite()
+        s.context.unroute("**/*")
+        s.goto(f"http://127.0.0.1:{fremd.server_port}/")
+        self.assertEqual(s.title(), "[]", "der zweite Schlüssel ist dort nicht zu sehen")
+        self.assertIn("instanceforge_session=", gesehen[0])
+        c = Client(basis.panel); c.cookies = dict(x.split("=", 1) for x in gesehen[0].split("; "))
+        self.assertEqual(c.get("/api/me").status, 401)
+        s.goto(s.wurzel); s.wait_for_selector("#app:not([hidden])")
+        self.assertEqual(s.fehler, [])
+
+    def test_backup_herunterladen(self):
+        srv = self.server("vanilla")
+        self.gut(self.admin.hochladen(srv.pfad + "/upload", "welt.txt", b"x")); self.gut(srv.post("/backups", {"do": "settings", "path": "", "src": "welt.txt"}))
+        self.assertTrue(srv.backup({"do": "run"})["ok"])
+        s = self.seite(); s.goto(f"{s.wurzel}/#/server/{srv.name}/backups")
+        with s.expect_download() as d: s.get_by_role("button", name="Herunterladen").first.click()
+        self.assertTrue(d.value.suggested_filename.endswith(".tar.gz")); self.assertGreater(os.path.getsize(d.value.path()), 0)

@@ -38,6 +38,37 @@ async fn login_me_logout() {
     assert_eq!(p.post("/api/logout", cookie, json!({})).await.0, ANON);
 }
 
+/// Das Cookie bekommt jede Webseite auf einem anderen Port derselben Adresse. Allein darf es nichts wert sein.
+#[tokio::test]
+async fn cookie_alone_is_worthless() {
+    let p = Panel::new();
+    p.user("chef", Role::Admin);
+    p.server("mc");
+    let (chef, other) = (p.session("chef"), p.session("chef"));
+    let get = |path: &str, cookie: &str, key: Option<&str>| {
+        let mut r = Request::get(path).header(COOKIE, cookie);
+        if let Some(k) = key { r = r.header("x-key", k); }
+        r.body(Body::empty()).unwrap()
+    };
+    for key in [None, Some(""), Some("falsch"), Some(chef.split('=').nth(1).unwrap())] {
+        for path in ["/api/me", "/api/users", "/probe/mc", "/api/servers/mc/backups/x", "/api/servers/mc/backups/x/link"] { assert_eq!(p.send_plain(get(path, &chef, key)).await.0, ANON, "{path} {key:?}"); }
+    }
+    assert_eq!(p.send_plain(super::testing::post("/api/users", &chef, "{}".into())).await.0, ANON);
+    assert_eq!(p.send_plain(super::testing::post("/api/logout", &chef, "{}".into())).await.0, ANON);
+    assert_eq!(p.send_plain(get("/img/x", &chef, None)).await.0, MISSING, "Bilder ruft der Browser selbst ab");
+    assert_eq!(p.send_plain(get("/img/x", "", None)).await.0, ANON);
+
+    // Ein Link gilt nur für diesen Pfad und diese Sitzung
+    let path = "/api/servers/mc/backups/mc_2020-01-01_00-00-00.tar.gz";
+    let link = p.get(&format!("{path}/link"), &chef).await.1["link"].as_str().unwrap().to_owned();
+    let with = |path: &str| format!("{path}?link={link}");
+    assert_eq!(p.send_plain(get(&with(path), &chef, None)).await.0, MISSING, "angemeldet, nur die Datei fehlt");
+    for (path, cookie) in [(with(path), other.as_str()), (with(path), ""), (with("/api/users"), &chef), (with("/api/servers/mc/backups"), &chef), (format!("{path}?link="), &chef), (path.to_owned(), &chef)] {
+        assert_eq!(p.send_plain(get(&path, cookie, None)).await.0, ANON, "{path}");
+    }
+    assert_eq!(p.get("/api/me", &chef).await.0, OK);
+}
+
 #[tokio::test]
 async fn sessions_per_user_are_limited() {
     let p = Panel::new();

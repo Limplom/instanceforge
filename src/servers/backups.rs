@@ -44,7 +44,7 @@ const AUTO: &str = "_vor-wiederherstellung";
 const SAVE_TIME: Duration = Duration::from_secs(120);
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/api/servers/{n}/backups", get(list).post(post)).route("/api/servers/{n}/backups/{file}", get(download))
+    Router::new().route("/api/servers/{n}/backups", get(list).post(post)).route("/api/servers/{n}/backups/{file}", get(download)).route("/api/servers/{n}/backups/{file}/link", get(link))
 }
 
 async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
@@ -238,6 +238,13 @@ async fn list(State(state): State<AppState>, a: Access) -> Answer {
             "list": found.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         })))
     }).await
+}
+
+/// Link für `download`: Den Download startet der Browser selbst und kann dabei keinen Header mitschicken.
+async fn link(a: Access, UrlPath(path): UrlPath<HashMap<String, String>>) -> Answer {
+    a.require(Right::Backup)?;
+    let file = path.get("file").map(String::as_str).unwrap_or_default();
+    Ok(Json(json!({ "link": a.link(format!("/api/servers/{}/backups/{file}", a.server)) })))
 }
 
 async fn download(State(state): State<AppState>, a: Access, UrlPath(path): UrlPath<HashMap<String, String>>) -> Result<Response> {

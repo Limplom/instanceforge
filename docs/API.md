@@ -8,6 +8,7 @@ The server answers with German texts; the web interface translates them. German 
 - Requests and responses are JSON (UTF-8), uploads use `multipart/form-data`. Success is always **200**; where no response is given below, it is `{}`.
 - Errors: a fitting status code and `{"error": "<German text>"}`. The interface shows this text, translated.
 - Order of checks: `X-Panel` (403), sign-in (401 `Bitte anmelden`, please sign in), someone else's server (404), role (403 `Dafür brauchst du Admin-Rechte`, admin rights needed) or right on the server (**Rust:** 403 `Dafür fehlt dir auf diesem Server die Berechtigung`, no permission on this server), then the call itself.
+- After signing in, every request needs the session cookie **and** `X-Key: <key from the sign-in>`, otherwise 401. Exceptions: `/img/{key}` and downloads with `?link=`.
 - Every `POST` needs `X-Panel: 1`, including sign-in. Only the interface's own files and `POST /api/login` work without being signed in.
 - Every response carries `x-web`, an identifier of the built-in interface. If it changes, an open tab reloads on the next page change.
 - `{n}` is a server name: `[A-Za-z0-9_-]{1,32}`, otherwise 400 `Ungültiger Name` (invalid name). Unknown: 404 `Server nicht gefunden` (server not found). For normal users, other people's servers answer the same way.
@@ -49,10 +50,11 @@ The server answers with German texts; the web interface translates them. German 
 | GET, POST `/api/https` | admin | access from outside: `{domain}`, empty turns it off. GET: `available` (only with `install.sh`), `domain`, `state` (`off`, `busy`, `waiting`, `ready`, `error`), `error`, `detail` (message from Let's Encrypt), `points` (addresses behind the name), `local`, `port` |
 | GET, POST `/api/servers/{n}/backups` | `backup`, `restore`, admin | backups |
 | GET `/api/servers/{n}/backups/{file}` | `backup` | download a backup |
+| GET `/api/servers/{n}/backups/{file}/link` | `backup` | `{link}`: append as `?link=` to download without `X-Key`, valid for 60 s in this session |
 | GET, POST `/api/steam`, POST `/api/steam/code`, `cancel`, `logout` | admin | own Steam account |
 
 ## Sign-in and users
-**POST `/api/login`** `{name, password}`. Wrong: after a 2 s delay 401 `Name oder Passwort falsch` (wrong name or password), the same for unknown names. Sets a session cookie (`HttpOnly`, `SameSite=Strict`).
+**POST `/api/login`** `{name, password}`. Wrong: after a 2 s delay 401 `Name oder Passwort falsch` (wrong name or password), the same for unknown names. Sets a session cookie (`HttpOnly`, `SameSite=Strict`) and answers `{key}`, the second secret of the session.
 
 **POST `/api/logout`**. **Rust:** the session ends on the server; the old version only deletes the cookie.
 

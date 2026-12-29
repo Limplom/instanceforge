@@ -18,6 +18,8 @@ pub struct Panel {
     pub state: AppState,
     app: Router,
     data: PathBuf,
+    /// Zweiter Schlüssel je Cookie. `send` schickt ihn mit wie die Oberfläche.
+    keys: std::sync::Mutex<std::collections::HashMap<String, String>>,
 }
 
 impl Drop for Panel {
@@ -40,7 +42,7 @@ impl Panel {
         let state = AppState::new(Config { data: data.clone(), listen: listen.parse().unwrap(), https: Some(data.join("https-status")) }, runtime).unwrap();
         // Probe für den Extraktor `Access`, unabhängig vom Modul `servers`
         let probe = Router::new().route("/probe/{n}", get(async |a: Access| a.server)).with_state(state.clone());
-        Self { app: crate::app(state.clone()).merge(probe), state, data }
+        Self { app: crate::app(state.clone()).merge(probe), state, data, keys: Default::default() }
     }
 
     pub fn user(&self, name: &str, role: Role) {
@@ -63,10 +65,27 @@ impl Panel {
     /// Sitzung ohne Anmeldung öffnen. Rückgabe: Cookie-Header.
     pub fn session(&self, name: &str) -> String {
         let hash: String = self.state.db.lock().query_row("SELECT hash FROM users WHERE name = ?1", [name], |r| r.get(0)).unwrap();
-        format!("instanceforge_session={}", session::open(&self.state, name, &hash).unwrap().unwrap())
+        let new = session::open(&self.state, name, &hash).unwrap().unwrap();
+        self.keep(&new.token, &new.key)
+    }
+    fn keep(&self, token: &str, key: &str) -> String {
+        let cookie = format!("instanceforge_session={token}");
+        self.keys.lock().unwrap().insert(cookie.clone(), key.into());
+        cookie
     }
 
-    pub async fn send(&self, request: Request<Body>) -> (StatusCode, HeaderMap, Vec<u8>) {
+    pub async fn send(&self, mut request: Request<Body>) -> (StatusCode, HeaderMap, Vec<u8>) {
+        let cookies = request.headers().get(COOKIE).and_then(|v| v.to_str().ok()).unwrap_or_default();
+        let key = cookies.split("; ").find_map(|c| self.keys.lock().unwrap().get(c).cloned());
+        if let Some(key) = key { request.headers_mut().insert("x-key", key.parse().unwrap()); }
+        self.send_plain(request).await
+    }
+
+    /// Zweiter Schlüssel zu einem Cookie, für Anfragen an `send` vorbei.
+    pub fn key(&self, cookie: &str) -> String { self.keys.lock().unwrap()[cookie].clone() }
+
+    /// Ohne zweiten Schlüssel, wie jemand, der nur das Cookie hat.
+    pub async fn send_plain(&self, request: Request<Body>) -> (StatusCode, HeaderMap, Vec<u8>) {
         let r = self.app.clone().oneshot(request).await.unwrap();
         (r.status(), r.headers().clone(), to_bytes(r.into_body(), usize::MAX).await.unwrap().to_vec())
     }
@@ -83,7 +102,9 @@ impl Panel {
 
     /// Echte Anmeldung. Rückgabe: Status und Set-Cookie.
     pub async fn login(&self, name: &str, password: &str) -> (StatusCode, String) {
-        let (code, headers, _) = self.send(post("/api/login", "", json!({ "name": name, "password": password }).to_string())).await;
+        let (code, headers, body) = self.send(post("/api/login", "", json!({ "name": name, "password": password }).to_string())).await;
+        let answer: Value = serde_json::from_slice(&body).unwrap_or_default();
+        if let (Some(key), Some(set)) = (answer["key"].as_str(), headers.get(SET_COOKIE)) { self.keep(set.to_str().unwrap().split(['=', ';']).nth(1).unwrap(), key); }
         (code, headers.get(SET_COOKIE).map(|v| v.to_str().unwrap().to_owned()).unwrap_or_default())
     }
 

@@ -22,6 +22,10 @@ impl Db {
                 UPDATE users SET main = 1, role = 'admin' WHERE name = 'admin' AND rowid = (SELECT min(rowid) FROM users);
                 UPDATE users SET main = 1 WHERE NOT EXISTS (SELECT 1 FROM users WHERE main = 1) AND rowid = (SELECT min(rowid) FROM users WHERE role = 'admin'); COMMIT;")?;
         }
+        // Sitzungen von früher haben keinen zweiten Schlüssel: einmal neu anmelden
+        if !c.column_exists(None, "sessions", "key_hash")? {
+            c.execute_batch("BEGIN; DELETE FROM sessions; ALTER TABLE sessions ADD COLUMN key_hash TEXT NOT NULL DEFAULT ''; COMMIT;")?;
+        }
         Ok(Self(Mutex::new(c)))
     }
     pub fn lock(&self) -> MutexGuard<'_, Connection> { self.0.lock().unwrap_or_else(|e| e.into_inner()) }

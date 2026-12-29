@@ -58,7 +58,7 @@ fn signed_out() -> Error { Error::User(StatusCode::UNAUTHORIZED, "Bitte anmelden
 impl FromRequestParts<AppState> for User {
     type Rejection = Error;
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self> {
-        session::user(state, &parts.headers)?.ok_or_else(signed_out)
+        session::user_of(state, parts)?.ok_or_else(signed_out)
     }
 }
 
@@ -88,6 +88,9 @@ pub struct Access {
 }
 
 impl Access {
+    /// Zusatz `?link=…`, mit dem der Browser `path` gleich selbst abrufen darf.
+    pub fn link(&self, path: String) -> String { session::link(&self.session, path) }
+
     /// Stand von jetzt: Ist er Admin, und was darf er? 404, wenn er den Server nicht (mehr) sieht. 401, wenn die Sitzung
     /// inzwischen zu Ende ist, etwa durch ein neues Passwort: Ein Auftrag kann lange auf einen anderen gewartet haben.
     fn load(&self) -> Result<(bool, Rights)> {

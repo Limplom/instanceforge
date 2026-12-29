@@ -81,7 +81,7 @@ ZUSAMMEN = {"an", "aus", "{0} → {1}", "{0}: {1}", "ganze Zahl von {0} bis {1}"
             "Datei hochgeladen: {0}", "Eigenen CurseForge-Schlüssel hinterlegt", "Eigenen CurseForge-Schlüssel entfernt", "Einstellungen geändert: {0}", "Passwort geändert", "Serverdateien hochgeladen: {0}",
             "{0} steht nicht auf der Liste", "{0} steht schon auf der Liste", "{0} wird noch gebraucht von: {1}"}
 KLEIN = {"automatisch", "unbegrenzt"}
-KEINE = {"Content-Type", "X-Panel", "Enter", "InstanceForge", "CPU", "RAM", "Fabric", "Forge", "NeoForge", "Paper", "Vanilla", "Minecraft", "NFD", "CurseForge", "Java", "Java 21", "Java 25", "Code", "Modpack", "Modpacks", "Mod", "Mods", "Plugin", "Plugins", "Port", "Admin", "BitteAendern", "{PORT}"}
+KEINE = {"Content-Type", "X-Panel", "X-Key", "Enter", "InstanceForge", "CPU", "RAM", "Fabric", "Forge", "NeoForge", "Paper", "Vanilla", "Minecraft", "NFD", "CurseForge", "Java", "Java 21", "Java 25", "Code", "Modpack", "Modpacks", "Mod", "Mods", "Plugin", "Plugins", "Port", "Admin", "BitteAendern", "{PORT}"}
 
 
 def ui():

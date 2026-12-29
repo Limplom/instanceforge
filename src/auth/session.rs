@@ -1,16 +1,21 @@
 //! Sitzungen: zufälliges Token im Cookie, in der Datenbank nur dessen SHA-256.
+//!
+//! Cookies gelten für alle Ports eines Rechners. Öffnet jemand die Webseite eines Spielservers unter derselben Adresse,
+//! bekommt dieser Server das Cookie des Panels. Deshalb gehört zu jeder Sitzung ein zweiter Schlüssel: Die Oberfläche
+//! bewahrt ihn im `localStorage` auf, das nur ihr Port lesen kann, und schickt ihn als `X-Key` mit.
 use super::{Client, Input, User, detached, password};
 use crate::{audit, error::{Error, Result}, model::Role, state::AppState};
 use axum::{
     Json,
     extract::State,
-    http::{HeaderMap, StatusCode, header::{COOKIE, SET_COOKIE}},
+    http::{HeaderMap, Method, StatusCode, header::{COOKIE, SET_COOKIE}, request::Parts},
     response::{AppendHeaders, IntoResponse},
 };
 use rand::distr::{Alphanumeric, SampleString};
 use rusqlite::{OptionalExtension, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::{collections::HashMap, sync::{LazyLock, Mutex}, time::{Duration, Instant}};
 
 const COOKIE_NAME: &str = "instanceforge_session";
 const LIFETIME: i64 = 30 * 24 * 3600;
@@ -37,14 +42,45 @@ pub fn token_hash(headers: &HeaderMap) -> Option<String> {
 fn digest(token: &str) -> String { Sha256::digest(token).iter().map(|b| format!("{b:02x}")).collect() }
 
 /// Benutzer zur Sitzung der Anfrage. Die Rolle kommt bei jeder Anfrage frisch aus der Datenbank.
-pub fn user(state: &AppState, headers: &HeaderMap) -> Result<Option<User>> {
+pub fn user(state: &AppState, headers: &HeaderMap) -> Result<Option<User>> { find(state, headers, false) }
+
+/// Wie `user`. Spielbilder und Downloads ruft der Browser selbst ab, dort fehlt `X-Key`: Bilder sind harmlos, für
+/// Downloads holt die Oberfläche vorher einen Link.
+pub fn user_of(state: &AppState, parts: &Parts) -> Result<Option<User>> {
+    let path = parts.uri.path();
+    let without_key = parts.method == Method::GET && (path.starts_with("/img/") || link_fits(&parts.headers, path, parts.uri.query().unwrap_or_default()));
+    find(state, &parts.headers, without_key)
+}
+
+/// Link: Sitzung, Pfad und wann er entstand.
+static LINKS: LazyLock<Mutex<HashMap<String, (String, String, Instant)>>> = LazyLock::new(Mutex::default);
+const LINK_TIME: Duration = Duration::from_secs(60);
+
+/// Zusatz für eine Adresse, die der Browser dieser Sitzung kurze Zeit ohne `X-Key` abrufen darf.
+pub fn link(session: &str, path: String) -> String {
+    let link = Alphanumeric.sample_string(&mut rand::rng(), 43);
+    let mut all = LINKS.lock().unwrap_or_else(|e| e.into_inner());
+    all.retain(|_, (_, _, at)| at.elapsed() < LINK_TIME);
+    if all.len() >= 1000 { all.clear(); }
+    all.insert(link.clone(), (session.into(), path, Instant::now()));
+    link
+}
+
+fn link_fits(headers: &HeaderMap, path: &str, query: &str) -> bool {
+    let (Some(link), Some(session)) = (query.strip_prefix("link="), token_hash(headers)) else { return false };
+    let all = LINKS.lock().unwrap_or_else(|e| e.into_inner());
+    all.get(link).is_some_and(|(s, p, at)| *s == session && p == path && at.elapsed() < LINK_TIME)
+}
+
+fn find(state: &AppState, headers: &HeaderMap, without_key: bool) -> Result<Option<User>> {
     let Some(hash) = token_hash(headers) else { return Ok(None) };
+    let key = digest(headers.get("x-key").and_then(|v| v.to_str().ok()).unwrap_or_default());
     Ok(state
         .db
         .lock()
         .query_row(
-            "SELECT u.name, u.role FROM sessions s JOIN users u ON u.name = s.user WHERE s.token_hash = ?1 AND s.expires > ?2",
-            params![hash, audit::now()],
+            "SELECT u.name, u.role FROM sessions s JOIN users u ON u.name = s.user WHERE s.token_hash = ?1 AND s.expires > ?2 AND (?3 OR s.key_hash = ?4)",
+            params![hash, audit::now(), without_key, key],
             |r| Ok(User { name: r.get(0)?, role: if r.get::<_, String>(1)? == "admin" { Role::Admin } else { Role::User } }),
         )
         .optional()?)
@@ -55,18 +91,21 @@ pub fn valid(state: &AppState, hash: &str) -> Result<bool> {
     Ok(state.db.lock().query_row("SELECT EXISTS (SELECT 1 FROM sessions WHERE token_hash = ?1 AND expires > ?2)", params![hash, audit::now()], |r| r.get(0))?)
 }
 
-/// Sitzung anlegen und das Token liefern. `None`, wenn sich das Passwort seit der Prüfung geändert hat.
-pub fn open(state: &AppState, name: &str, password_hash: &str) -> Result<Option<String>> {
-    let token = Alphanumeric.sample_string(&mut rand::rng(), 43); // 256 Bit
+/// Neue Sitzung: Token für das Cookie und zweiter Schlüssel.
+pub struct Opened { pub token: String, pub key: String }
+
+/// Sitzung anlegen. `None`, wenn sich das Passwort seit der Prüfung geändert hat.
+pub fn open(state: &AppState, name: &str, password_hash: &str) -> Result<Option<Opened>> {
+    let [token, key] = [(); 2].map(|()| Alphanumeric.sample_string(&mut rand::rng(), 43)); // je 256 Bit
     let c = state.db.lock();
     c.execute("DELETE FROM sessions WHERE expires <= ?1", [audit::now()])?;
     let added = c.execute(
-        "INSERT INTO sessions (token_hash, user, expires) SELECT ?1, name, ?2 FROM users WHERE name = ?3 AND hash = ?4",
-        params![digest(&token), audit::now() + LIFETIME, name, password_hash],
+        "INSERT INTO sessions (token_hash, user, expires, key_hash) SELECT ?1, name, ?2, ?5 FROM users WHERE name = ?3 AND hash = ?4",
+        params![digest(&token), audit::now() + LIFETIME, name, password_hash, digest(&key)],
     )?;
     // Mit einem einzigen Konto ließe sich die Tabelle sonst endlos füllen
     c.execute("DELETE FROM sessions WHERE user = ?1 AND rowid NOT IN (SELECT rowid FROM sessions WHERE user = ?1 ORDER BY expires DESC, rowid DESC LIMIT ?2)", params![name, PER_USER])?;
-    Ok((added == 1).then_some(token))
+    Ok((added == 1).then_some(Opened { token, key }))
 }
 
 fn close(state: &AppState, headers: &HeaderMap) -> Result<()> {
@@ -79,7 +118,7 @@ fn close(state: &AppState, headers: &HeaderMap) -> Result<()> {
 pub async fn login(State(state): State<AppState>, Client(address): Client, headers: HeaderMap, input: Input) -> Result<impl IntoResponse> {
     let cookie = |token: &str| cookie(&headers, token, LIFETIME);
     let old = headers.clone();
-    let token = detached(async move {
+    let new = detached(async move {
         let attempt = password::check_address(address)?;
         let name = input.text("name");
         let result = match password::verify(&state, name, input.text("password")).await {
@@ -104,7 +143,7 @@ pub async fn login(State(state): State<AppState>, Client(address): Client, heade
         result
     })
     .await?;
-    Ok((cookie(&token), Json(json!({}))))
+    Ok((cookie(&new.token), Json(json!({ "key": new.key }))))
 }
 
 pub async fn logout(State(state): State<AppState>, user: User, headers: HeaderMap) -> Result<impl IntoResponse> {

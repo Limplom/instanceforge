@@ -31,7 +31,10 @@ export class ApiError extends Error{constructor(status,text){super(text);this.st
 /// Nach einem Update des Panels passt ein offener Tab nicht mehr zum Server. Neu geladen wird erst beim Seitenwechsel, damit nichts Getipptes verloren geht
 export const web={old:false};let seen;
 function checkWeb(r){const v=r.headers.get('x-web');if(!v||web.old)return;seen??=v;if(v!=seen){web.old=true;toast('Das Panel wurde aktualisiert. Bitte lade die Seite neu.')}}
-export async function api(url,body,{quiet}={}){const o={headers:{'X-Panel':'1'}};
+/// Zweiter Schlüssel der Sitzung. Das Cookie bekämen auch Webseiten auf anderen Ports dieses Rechners, den Speicher nicht
+let held='';const key=()=>{try{return localStorage.getItem('key')||held}catch{return held}};
+export const setKey=k=>{held=k;try{k?localStorage.setItem('key',k):localStorage.removeItem('key')}catch{}};
+export async function api(url,body,{quiet}={}){const o={headers:{'X-Panel':'1','X-Key':key()}};
 if(body){o.method='POST';if(body instanceof FormData)o.body=body;else{o.body=JSON.stringify(body);o.headers['Content-Type']='application/json'}}
 let r;try{r=await fetch(url,o)}catch{if(!quiet)toast('Das Panel ist nicht erreichbar. Prüfe die Verbindung und versuch es noch einmal.',true);throw new ApiError(0,'nicht erreichbar')}
 checkWeb(r);const j=await r.json().catch(()=>({}));

@@ -1,6 +1,6 @@
 // Einstieg: Anmeldung, Menü, Seitenwechsel, regelmäßiges Aktualisieren
 import{tr,setLang,setLook}from'./i18n.js';
-import{web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
+import{setKey,web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
 import{serverPage}from'./server.js';
 import{addPage}from'./add.js';
 import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,settingsPage}from'./admin.js';
@@ -17,7 +17,7 @@ function menu(){const [a,b]=parts(),side=$('side'),link=(path,on,...kids)=>h('a'
 const items=[link('/',false,'InstanceForge'),link('/',a=='','Übersicht'),
 session.servers.length>0&&h('p',{},'Server'),...session.servers.map(s=>link(serverPath(s.name),a=='server'&&b==s.name,h('span',{class:'dot '+stateClass(s.state)}),h('span',{class:'name'},raw(s.name)))),
 isAdmin()&&link('/neu',a=='neu',icon('plus'),'Neuer Server'),h('span',{class:'rest'}),
-h('p',{},raw(session.me.name)),isAdmin()&&link('/einstellungen',a=='einstellungen','Einstellungen'),link('/konto',a=='konto','Mein Konto'),h('button',{onclick:async()=>{await api('/api/logout',{});location.replace('/')}},'Abmelden')].filter(Boolean);
+h('p',{},raw(session.me.name)),isAdmin()&&link('/einstellungen',a=='einstellungen','Einstellungen'),link('/konto',a=='konto','Mein Konto'),h('button',{onclick:async()=>{await api('/api/logout',{});setKey('');location.replace('/')}},'Abmelden')].filter(Boolean);
 items[0].className='brand';
 const key=JSON.stringify([a,b,session.servers.map(s=>[s.name,stateClass(s.state)])]);if(side.dataset.key!=key){const old=side.scrollTop,f=side.contains(document.activeElement)?[...side.children].indexOf(document.activeElement):-1;side.dataset.key=key;side.replaceChildren(...items);side.scrollTop=old;if(f>=0)side.children[f]?.focus()}}
 function drawer(on){$('side').classList.toggle('open',on);$('burger').setAttribute('aria-expanded',on)}
@@ -53,7 +53,7 @@ async function start(){const me=await api('/api/me',null,{quiet:true});setLook(m
 for(const e of $('login').querySelectorAll('h1,label,button'))e.firstChild.data=tr(e.firstChild.data);$('burger').ariaLabel=tr('Menü');$('side').ariaLabel=tr('Hauptmenü');
 $('burger').append(icon('menu'));$('burger').onclick=()=>drawer(!$('side').classList.contains('open'));
 $('login').onsubmit=async e=>{e.preventDefault();const f=e.target,err=f.querySelector('.error'),b=f.querySelector('button');b.disabled=true;err.hidden=true;
-try{await api('/api/login',{name:f.elements.name.value,password:f.elements.password.value},{quiet:true});f.reset();await start()}catch(x){err.textContent=x.status?tr(x.message)+'.':tr('Das Panel ist nicht erreichbar.');err.hidden=false}finally{b.disabled=false}};
+try{setKey((await api('/api/login',{name:f.elements.name.value,password:f.elements.password.value},{quiet:true})).key);f.reset();await start()}catch(x){err.textContent=x.status?tr(x.message)+'.':tr('Das Panel ist nicht erreichbar.');err.hidden=false}finally{b.disabled=false}};
 addEventListener('hashchange',()=>session.me&&route());addEventListener('visibilitychange',poll);
 setInterval(poll,2500);
 start().catch(()=>{$('login').hidden=false;$('login').elements.name.focus()});

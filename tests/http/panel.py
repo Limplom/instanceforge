@@ -25,13 +25,14 @@ class Client:
     """Ein Browser mit eigenem Cookie. Pfade gehen unverändert auf die Leitung, auch mit .. darin."""
     def __init__(self, panel):
         self.panel, self.cookies, self.name, self.passwort = panel, {}, None, None
-        self.set_cookie = ""
+        self.set_cookie, self.schluessel = "", ""
         # Jeder Browser hat eine eigene Adresse, sonst sperrt das Panel nach den falschen Anmeldungen alle Tests aus
         self.adresse = f"2001:db8:{random.randrange(65536):x}:{random.randrange(65536):x}::1"
 
     def anfrage(self, methode, pfad, body=None, header=None, roh=False, x_panel=True, timeout=60):
         h = {"Cookie": "; ".join(f"{k}={v}" for k, v in self.cookies.items())} if self.cookies else {}
         h["X-Forwarded-For"] = self.adresse
+        if self.schluessel: h["X-Key"] = self.schluessel
         if methode != "GET" and x_panel: h["X-Panel"] = "1"
         if body is not None and not isinstance(body, bytes):
             body, h["Content-Type"] = json.dumps(body).encode(), "application/json"
@@ -46,6 +47,7 @@ class Client:
             k, v = x.split(";")[0].split("=", 1)
             if v.strip('"') and "max-age=0" not in x.lower(): self.cookies[k.strip()] = v
             else: self.cookies.pop(k.strip(), None)
+        if pfad == "/api/login" and a.status == 200: self.schluessel = a["key"]
         # Eigene Fehler des Panels haben immer {"error": …}. Eine leere 404 oder 405 kommt vom Rahmenwerk: den Weg gibt es nicht.
         if not roh and (a.status == 501 or a.status in (404, 405) and not a.fehler):
             raise FehltNoch(f"{methode} {self.panel.muster(pfad)}")

@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS looks (
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,            -- SHA-256 des Cookies, nie das Cookie selbst
   user TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE,
-  expires INTEGER NOT NULL
+  expires INTEGER NOT NULL,
+  key_hash TEXT NOT NULL DEFAULT ''       -- SHA-256 des zweiten Schlüssels, siehe auth/session.rs
 ) STRICT;
 CREATE TABLE IF NOT EXISTS servers (
   name TEXT PRIMARY KEY,

@@ -291,7 +291,7 @@ mod tests {
         use tower::ServiceExt;
         let t = Test::new().await;
         let small = axum::Router::new().route("/{n}", axum::routing::post(super::upload)).layer(axum::extract::DefaultBodyLimit::max(100_000)).with_state(t.p.state.clone());
-        let r = Request::post("/mc").header(COOKIE, &t.chef).header("content-type", "multipart/form-data; boundary=GRENZE").body(Body::from(form(&[("file", Some("x"), &[0; 200_000])]))).unwrap();
+        let r = Request::post("/mc").header(COOKIE, &t.chef).header("x-key", t.p.key(&t.chef)).header("content-type", "multipart/form-data; boundary=GRENZE").body(Body::from(form(&[("file", Some("x"), &[0; 200_000])]))).unwrap();
         assert_eq!(small.oneshot(r).await.unwrap().status(), StatusCode::PAYLOAD_TOO_LARGE);
         assert_eq!(files(&t, "").await.1, json!({"dir": ["eula.txt", "server.jar"]}), "kein Rest");
     }

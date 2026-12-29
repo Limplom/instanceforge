@@ -42,6 +42,14 @@ class Anmeldung(PanelTest):
         self.assertIn("httponly", c.set_cookie.lower())
         self.assertIn("samesite=strict", c.set_cookie.lower())
 
+    def test_cookie_allein_reicht_nicht(self):
+        c = self.neu(); self.gut(c.anmelden("admin", ADMIN_PASSWORT)); schluessel = c.schluessel
+        for falsch in ("", "x" * 43):
+            c.schluessel = falsch
+            for p in ("/api/me", "/api/users"): self.assertEqual(c.get(p).status, 401)
+            self.assertEqual(c.post("/api/users", {"name": "boese", "password": "12345678", "role": "admin"}).status, 401)
+        c.schluessel = schluessel; self.gut(c.get("/api/me"))
+
     def test_schreiben_nur_mit_x_panel(self):
         u = self.benutzer("admin")
         self.assertEqual(self.neu().anfrage("POST", "/api/login", {"name": u.name, "password": u.passwort}, x_panel=False, roh=True).status, 403)
