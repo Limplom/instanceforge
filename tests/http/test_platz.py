@@ -5,12 +5,13 @@ from basis import PanelTest
 
 class Platz(PanelTest):
     def test_grenze(self):
-        s = self.server("steam", disk="1", autoupdate=False, cmd="bash -c 'fallocate -l 950M a; sleep 4; fallocate -l 200M b; sleep 60'")
+        s = self.server("steam", disk="1", autoupdate=False, cmd="bash -c 'fallocate -l 950M a; until [ -e weiter ]; do sleep .1; done; fallocate -l 200M b; sleep 60'")
         self.assertEqual(s.eintrag()["disk"], 1)
         self.gut(s.post("/port", {"port": s.eintrag()["port"], "ram": "", "cores": "", "disk": "1", "autoupdate": False}))
         s.start()
         s.warte_log("Speicherplatz dieses Servers ist zu 9", 10)
         self.assertIn("% voll", s.info()["warning"])
+        s.schreib("weiter", "")
         s.warte("stopped", sek=20)
         j = s.info()
         self.assertTrue(j["no_room"]); self.assertIn("erlaubt sind 1 GB", j["problem"]); self.assertGreater(j["stored"], j["stored_limit"])
