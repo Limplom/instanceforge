@@ -32,10 +32,12 @@ impl Panel {
         (Self::on(runtime.clone()), runtime)
     }
 
-    pub fn on(runtime: std::sync::Arc<dyn crate::runtime::Runtime>) -> Self {
+    pub fn on(runtime: std::sync::Arc<dyn crate::runtime::Runtime>) -> Self { Self::listening(runtime, "127.0.0.1:0") }
+
+    pub fn listening(runtime: std::sync::Arc<dyn crate::runtime::Runtime>, listen: &str) -> Self {
         let data = std::env::temp_dir().join(format!("instanceforge-test-{:016x}", rand::random::<u64>()));
         std::fs::create_dir(&data).unwrap();
-        let state = AppState::new(Config { data: data.clone(), listen: "127.0.0.1:0".parse().unwrap(), https: Some(data.join("https-status")) }, runtime).unwrap();
+        let state = AppState::new(Config { data: data.clone(), listen: listen.parse().unwrap(), https: Some(data.join("https-status")) }, runtime).unwrap();
         // Probe für den Extraktor `Access`, unabhängig vom Modul `servers`
         let probe = Router::new().route("/probe/{n}", get(async |a: Access| a.server)).with_state(state.clone());
         Self { app: crate::app(state.clone()).merge(probe), state, data }

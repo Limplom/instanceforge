@@ -341,3 +341,74 @@ async fn behind_https_proxy() {
     // Wer nicht vom selben Rechner kommt, kann sich keine Adresse aussuchen
     assert_eq!(login("203.0.113.7", "192.0.2.10", "https", PASSWORD).await.0, StatusCode::TOO_MANY_REQUESTS);
 }
+
+/// Eine vorher begonnene Anfrage darf nach dem Ende der Sitzung nichts mehr bewirken.
+#[tokio::test]
+async fn held_back_requests_end_with_the_session() {
+    use futures_util::{StreamExt, stream};
+    let p = Panel::new();
+    p.user("chef", Role::Admin);
+    let ends = ["UPDATE users SET role = role", "DELETE FROM sessions", "DELETE FROM users WHERE name = 'vize'"];
+    for (i, end) in ends.into_iter().enumerate() {
+        if i < 2 { p.state.db.lock().execute("DELETE FROM users WHERE name = 'vize'", []).unwrap(); p.user("vize", Role::Admin); }
+        let vize = p.session("vize");
+        for (path, body) in [
+            ("/api/users", json!({ "name": format!("neu{i}"), "role": "admin", "password": "12345678" })),
+            ("/api/servers", json!({ "name": format!("neu{i}"), "type": "manual", "ram": "1", "eula": true, "cmd": "id" })),
+        ] {
+            let mut r = post(path, &vize, String::new());
+            let (state, text) = (p.state.clone(), body.to_string());
+            let (first, rest) = (text[..5].to_owned(), text[5..].to_owned());
+            *r.body_mut() = Body::from_stream(stream::iter([first]).chain(stream::once(async move {
+                state.db.lock().execute(end, []).unwrap();
+                rest
+            })).map(Ok::<_, std::convert::Infallible>));
+            assert_eq!(p.send(r).await.0 == OK, i == 0, "{path} {end}");
+        }
+        let c = p.state.db.lock();
+        for table in ["users", "servers"] {
+            let there: bool = c.query_row(&format!("SELECT EXISTS (SELECT 1 FROM {table} WHERE name = ?1)"), [format!("neu{i}")], |r| r.get(0)).unwrap();
+            assert_eq!(there, i == 0, "{table} {end}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn wrong_old_passwords_lock_the_address() {
+    let p = Panel::new();
+    p.user("ute", Role::Admin);
+    let ute = p.session("ute");
+    let change = async |old: &str| {
+        let mut r = post("/api/password", &ute, json!({ "old": old, "new": "ganz-neues-1" }).to_string());
+        r.extensions_mut().insert(axum::extract::ConnectInfo("198.51.100.44:1".parse::<std::net::SocketAddr>().unwrap()));
+        p.send(r).await.0
+    };
+    for _ in 0..10 { assert_eq!(change("falsch-geraten").await, BAD); }
+    assert_eq!(change(PASSWORD).await, StatusCode::TOO_MANY_REQUESTS);
+}
+
+/// Caddy verbindet sich dann mit der Adresse des Panels als Absender. Sonst sperrte ein Fremder alle von außen aus.
+#[tokio::test]
+async fn proxy_reaches_a_panel_on_its_lan_address() {
+    let p = Panel::listening(std::sync::Arc::new(crate::servers::tests::Fake::default()), "10.77.0.1:8080");
+    p.user("lan", Role::Admin);
+    let login = async |peer: &str, forwarded: &str, password: &str| {
+        let mut r = post("/api/login", "", json!({ "name": "lan", "password": password }).to_string());
+        r.headers_mut().insert("x-forwarded-for", forwarded.parse().unwrap());
+        r.extensions_mut().insert(axum::extract::ConnectInfo(format!("{peer}:1").parse::<std::net::SocketAddr>().unwrap()));
+        p.send(r).await.0
+    };
+    for _ in 0..10 { assert_eq!(login("10.77.0.1", "198.51.100.61", "falsch-geraten").await, ANON); }
+    assert_eq!(login("10.77.0.1", "198.51.100.61", PASSWORD).await, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(login("10.77.0.1", "198.51.100.62", PASSWORD).await, OK, "andere Adresse hinter demselben Proxy");
+    assert_eq!(login("10.77.0.2", "198.51.100.61", PASSWORD).await, OK, "anderen Rechnern glaubt das Panel nicht");
+}
+
+#[tokio::test]
+async fn unfinished_logins_are_dropped() {
+    let p = Panel::new();
+    let mut r = post("/api/login", "", String::new());
+    *r.body_mut() = Body::from_stream(futures_util::stream::pending::<Result<String, std::convert::Infallible>>());
+    let answer = tokio::time::timeout(Duration::from_secs(10), p.send(r)).await.expect("wartet ewig");
+    assert_eq!(answer.0, ANON);
+}

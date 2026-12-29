@@ -1,11 +1,11 @@
 //! Benutzer verwalten.
-use super::{Input, User, detached, password, session};
+use super::{Client, Input, User, detached, password, session};
 use crate::{audit, auth::Admin, error::{Error, Result}, state::AppState, steam};
 use axum::{Json, extract::State, http::HeaderMap};
 use rand::distr::{Alphanumeric, SampleString};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, net::IpAddr};
 
 type Answer = Result<Json<Value>>;
 
@@ -33,19 +33,24 @@ pub async fn create_first_admin(state: &AppState, given: Option<String>) -> Resu
     Ok(generated.then_some(password))
 }
 
-pub async fn change_password(State(state): State<AppState>, user: User, headers: HeaderMap, input: Input) -> Answer {
+pub async fn change_password(State(state): State<AppState>, user: User, Client(address): Client, headers: HeaderMap, input: Input) -> Answer {
     detached(async move {
         let what = input.describe(|| "Eigenes Panel-Passwort geändert".into());
-        let result = replace_password(&state, &user, &headers, &input).await;
+        let result = replace_password(&state, &user, address, &headers, &input).await;
         audit::record_result(&state, &user.name, "", &what, result)
     })
     .await
 }
 
-async fn replace_password(state: &AppState, user: &User, headers: &HeaderMap, input: &Input) -> Answer {
+async fn replace_password(state: &AppState, user: &User, address: Option<IpAddr>, headers: &HeaderMap, input: &Input) -> Answer {
     input.check()?;
     let wrong = || Error::bad("Altes Passwort falsch");
-    let old = password::verify(state, &user.name, input.text("old")).await?.ok_or_else(wrong)?;
+    // Sonst ließe sich das Passwort mit einer fremden Sitzung hier durchprobieren
+    let attempt = password::check_address(address)?;
+    let Some(old) = password::verify(state, &user.name, input.text("old")).await? else {
+        attempt.failed();
+        return Err(wrong());
+    };
     let new = password::hash(input.text("new")).await?;
     let mut c = state.db.lock();
     let tx = c.transaction()?;

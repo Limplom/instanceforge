@@ -14,16 +14,17 @@ pub use rights::{Right, Rights, of_user};
 use crate::{error::{Error, Result}, model::Role, state::AppState};
 use axum::{
     Router,
-    body::Bytes,
-    extract::{ConnectInfo, DefaultBodyLimit, FromRequest, FromRequestParts, Path, Request},
+    body::{Body, Bytes, HttpBody},
+    extract::{ConnectInfo, DefaultBodyLimit, FromRequest, FromRequestParts, Path, Request, State},
     http::{HeaderValue, Method, StatusCode, request::Parts},
     middleware::Next,
     response::Response,
     routing::{get, post},
 };
+use futures_util::{StreamExt, stream};
 use rusqlite::{OptionalExtension, params};
 use serde_json::{Map, Value};
-use std::{collections::HashMap, convert::Infallible, net::{IpAddr, SocketAddr}};
+use std::{collections::HashMap, convert::Infallible, net::{IpAddr, SocketAddr}, time::{Duration, Instant}};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -127,12 +128,14 @@ async fn access_moved(_: User) -> Result<()> { Err(Error::not_found("Zugriff wir
 /// Rechner kommt. Es zählt der letzte Eintrag, den dieser selbst angehängt hat.
 struct Client(Option<IpAddr>);
 
-impl<S: Sync> FromRequestParts<S> for Client {
+impl FromRequestParts<AppState> for Client {
     type Rejection = Infallible;
-    async fn from_request_parts(parts: &mut Parts, _: &S) -> std::result::Result<Self, Infallible> {
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> std::result::Result<Self, Infallible> {
         let peer = parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip());
         let named = || parts.headers.get_all("x-forwarded-for").iter().next_back()?.to_str().ok()?.rsplit(',').next()?.trim().parse().ok();
-        Ok(Self(if peer.is_some_and(|p| p.is_loopback()) { named().or(peer) } else { peer }))
+        // Lauscht das Panel nur auf einer Adresse im Heimnetz, kommt auch Caddy von dieser
+        let own = |p: IpAddr| p.is_loopback() || p == state.config.listen.ip();
+        Ok(Self(if peer.is_some_and(own) { named().or(peer) } else { peer }))
     }
 }
 
@@ -155,6 +158,25 @@ pub async fn require_panel_header(request: Request, next: Next) -> Result<Respon
     Ok(next.run(request).await)
 }
 
+/// Middleware: Endet die Sitzung, während der Inhalt noch ankommt, bricht er ab. Die Extraktoren prüfen sie vorher, sonst
+/// ließe sich eine Anfrage beginnen und erst nach einem Passwortwechsel oder dem Löschen des Kontos zu Ende schicken.
+pub async fn recheck_session(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    // Bei der Anmeldung darf ein altes Cookie dabei sein
+    if request.method() == Method::GET || request.uri().path() == "/api/login" || request.body().is_end_stream() { return next.run(request).await; }
+    let (parts, body) = request.into_parts();
+    let headers = parts.headers.clone();
+    let check = move || match session::user(&state, &headers) {
+        Ok(Some(_)) => Ok(()),
+        _ => Err(axum::Error::new(std::io::Error::other("Sitzung beendet"))),
+    };
+    let (at_end, mut last) = (check.clone(), Instant::now());
+    let body = body.into_data_stream().map(move |part| {
+        if last.elapsed() > Duration::from_secs(1) { check()?; last = Instant::now(); }
+        part
+    }).chain(stream::once(async move { at_end().map(|()| Bytes::new()) }));
+    next.run(Request::from_parts(parts, Body::from_stream(body))).await
+}
+
 /// Beim ersten Start den Admin anlegen.
 pub async fn ensure_admin(state: &AppState) -> Result<()> {
     let given = std::env::var("INSTANCEFORGE_ADMIN_PASSWORD").ok().filter(|p| !p.is_empty());
@@ -164,14 +186,18 @@ pub async fn ensure_admin(state: &AppState) -> Result<()> {
     Ok(())
 }
 
+/// So lange darf der Inhalt einer kleinen Anfrage brauchen.
+const BODY_TIME: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 20_000 });
+
 /// JSON-Objekt der Anfrage. Der Extraktor schlägt nie fehl, damit auch ungültige Versuche ins Protokoll kommen.
 struct Input(Option<Map<String, Value>>);
 
 impl FromRequest<AppState> for Input {
     type Rejection = Infallible;
     async fn from_request(request: Request, state: &AppState) -> std::result::Result<Self, Infallible> {
-        let body = Bytes::from_request(request, state).await.ok();
-        Ok(Self(body.and_then(|b| serde_json::from_slice(&b).ok())))
+        // Ohne Frist hielte jeder ohne Konto beliebig viele Verbindungen offen, auch durch Caddy hindurch
+        let body = tokio::time::timeout(BODY_TIME, Bytes::from_request(request, state)).await.ok();
+        Ok(Self(body.and_then(|b| b.ok()).and_then(|b| serde_json::from_slice(&b).ok())))
     }
 }
 
