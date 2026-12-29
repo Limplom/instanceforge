@@ -10,6 +10,8 @@ tests/run.py --echt                              real Minecraft servers from the
 
 You need Docker, the images from `images/README.md`, Python 3.11 or newer and `openssl`. Ports: 28200 to 28299 (`--ports`). At most two Java servers run at the same time (`--java`).
 
+`--thema oberflaeche` drives the interface in a real browser. It needs Playwright for Python with Chromium (`pip install playwright && playwright install chromium`) and is skipped without it.
+
 ## Layout
 - Each topic (`tests/http/test_*.py`) gets its own panel with a fresh data folder and runs alongside the others. Every test creates its own users and servers and cleans them up.
 - `quelle.py` imitates PaperMC, Mojang, Fabric, Forge, NeoForge, Modrinth and CurseForge. The panel is sent there through `HTTPS_PROXY`, `HTTP_PROXY` and `SSL_CERT_FILE`. The panel's HTTP client has to respect these variables; `reqwest` with `rustls` does so by itself.

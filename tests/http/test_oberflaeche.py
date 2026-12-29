@@ -1,0 +1,96 @@
+"""Oberfläche im echten Browser: Fremder Text bleibt Text. Braucht Playwright für Python mit Chromium, sonst wird übersprungen."""
+import json, os, re, time, unittest
+import basis
+from basis import PanelTest
+from panel import ADMIN_PASSWORT
+try: from playwright.sync_api import sync_playwright
+except ImportError: sync_playwright = None
+
+HTML = '<img src=x onerror=window.boese=1><script>window.boese=1</script><a href="javascript:window.boese=1">x</a>'
+DREH = "\u202e"  # kehrt die Anzeige des Rests um
+PIXEL = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082")
+BILDER = ["https://cdn.modrinth.com/a.png", "https://oxidemodusercontent.com/a.png", "https://ccdn.thunderstore.io/a.png", "https://images.steamusercontent.com/a.png",
+          "https://steamuserimages-a.akamaihd.net/a.png", "https://cdn.cloudflare.steamstatic.com/a.jpg", "https://shared.akamai.steamstatic.com/a.jpg"]
+
+
+class Oberflaeche(PanelTest):
+    @classmethod
+    def setUpClass(cls):
+        if not sync_playwright: raise unittest.SkipTest("Playwright für Python fehlt")
+        cls.pw = sync_playwright().start()
+        cls.addClassCleanup(cls.pw.stop)
+        try: cls.browser = cls.pw.chromium.launch()
+        except Exception as e: raise unittest.SkipTest(f"Chromium startet nicht: {str(e).splitlines()[0]}")
+        cls.addClassCleanup(cls.browser.close)
+
+    def seite(self, sprache="de-DE", ersatz={}):
+        """Angemeldeter Browser. ersatz: Teil der Adresse -> Antwort als JSON. Nichts davon verlässt den Rechner."""
+        c = self.browser.new_context(locale=sprache, viewport={"width": 1200, "height": 800})
+        self.addCleanup(c.close)
+        s = c.new_page()
+        s.set_default_timeout(15000)
+        s.fremd, s.fehler, s.wurzel = [], [], f"http://127.0.0.1:{basis.panel.port}"
+        def weg(route):
+            url = route.request.url
+            for k, v in ersatz.items():
+                if "/api/" in url and k in url: return route.fulfill(json=v)
+            if url.startswith((s.wurzel, "data:")): return route.continue_()
+            s.fremd.append((url, route.request.headers.get("referer")))
+            route.fulfill(body=PIXEL, content_type="image/png")
+        c.route("**/*", weg)
+        c.add_init_script("window.csp=[];addEventListener('securitypolicyviolation',e=>csp.push(e.violatedDirective+' '+e.blockedURI))")
+        s.on("pageerror", lambda e: s.fehler.append(str(e)))
+        s.goto(s.wurzel)
+        s.fill("[name=name]", "admin"); s.fill("[name=password]", ADMIN_PASSWORT); s.click("#login button")
+        s.wait_for_selector("#app:not([hidden])")
+        return s
+
+    def geh(self, s, pfad, warte="#page > *"):
+        s.evaluate("p=>{location.hash=p}", pfad)
+        s.wait_for_selector(warte, state="attached")
+        s.wait_for_load_state("networkidle")
+
+    def sauber(self, s, csp=()):
+        self.assertIsNone(s.evaluate("window.boese ?? null"), "fremder Code lief")
+        self.assertEqual(s.evaluate("document.querySelectorAll('script:not([src=\"/app.js\"]),[onerror],a[href^=\"javascript:\"]').length"), 0, "fremdes HTML in der Seite")
+        self.assertEqual((s.evaluate("csp"), s.fehler), (list(csp), []))
+
+    def test_fremder_text_bleibt_text(self):
+        """Modrinth, Dateinamen und -inhalte, Konsole, Protokoll, Gründe von Sperren: auch auf Englisch mit Übersetzung"""
+        p = basis.quelle.projekt("OBERFL", HTML, spiele=["26.4.1"])
+        self.addCleanup(basis.quelle.projekte.pop, p)
+        s = self.server("fabric", version="26.4.1")
+        with open(f"{s.ordner}/{HTML.replace('/', '')}", "w") as f: f.write(HTML)
+        with open(s.ordner + "/banned-players.json", "w") as f: json.dump([{"uuid": "x", "name": HTML, "reason": HTML}], f)
+        s.post("/save", {"path": HTML.replace("/", ""), "text": HTML})
+        st = self.server("steam", cmd="echo '[Panel] " + HTML + "'; sleep 60")
+        self.gut(st.post("/start")); st.warte_log("onerror")
+        for sprache in ("de-DE", "en-US"):
+            b = self.seite(sprache)
+            self.geh(b, f"/server/{s.name}/mods", ".hit"); b.fill(".finder input", "onerror"); b.wait_for_selector(".hit:has-text('onerror')"); self.assertIn(HTML, b.inner_text(".hit"))
+            self.geh(b, f"/server/{s.name}/dateien", ".entry"); b.click(".entry:has-text('onerror')"); self.assertEqual(b.input_value("textarea"), HTML)
+            self.geh(b, f"/server/{s.name}/spieler", ".line"); self.assertIn(HTML, b.inner_text("#page"))
+            self.geh(b, f"/server/{st.name}/konsole", ".console"); b.wait_for_selector(".console:has-text('onerror')")
+            self.geh(b, "/einstellungen/protokoll", "tbody tr"); self.assertIn("onerror", b.inner_text("tbody"))
+            self.sauber(b)
+
+    def test_konsole_haelt_den_browser_nicht_an(self):
+        """Jede Zeile mit [Panel] geht durch die Übersetzung, auch wenn ein Plugin sie schreibt"""
+        st = self.server("steam", cmd="head -c 4000 /dev/zero | tr '\\0' . | sed 's/^/[Panel] /'; echo; echo fertig; sleep 60")
+        self.gut(st.post("/start")); st.warte_log("fertig")
+        b = self.seite("en-US")
+        start = time.monotonic()
+        self.geh(b, f"/server/{st.name}/konsole", ".console"); b.wait_for_selector(".console:has-text('fertig')")
+        self.assertLess(time.monotonic() - start, 4)
+
+    def test_uebersetzung_mit_eingesetzten_werten(self):
+        b = self.seite("en-US")
+        tr = lambda x: b.evaluate("async x=>(await import('/i18n.js')).tr(x)", x)
+        for de, en in {"Zugriff für a.b eingerichtet: Starten, Stoppen": "Access set up for a.b: Start, Stop", "02.03.2026, 14:05 Uhr": "2026-03-02, 14:05", "3 von 20 Spielern": "3 of 20 players",
+                       "  Starten ": "  Start ", "Version geändert: 1 → 2 → 3": "Version changed: 1 → 2 → 3", "„$& {0} {1}“ entfernen?": None, "von  bis ": None}.items():
+            if en: self.assertEqual(tr(de), en)
+            else: self.assertNotIn("undefined", tr(de))
+        self.assertIn("$& {0} {1}", tr("„$& {0} {1}“ entfernen?"))
+        for boese in ("." * 8000 + ", ", "[Panel] " + "." * 8000, "a: " * 2700, "a: b, " * 1500 + "x", "a → " * 2500, "constructor", "__proto__"):
+            ms = b.evaluate("async x=>{const{tr}=await import('/i18n.js'),t=performance.now();tr(x);return performance.now()-t}", boese)
+            self.assertLess(ms, 400, boese[:20])
