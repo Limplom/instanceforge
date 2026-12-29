@@ -3,7 +3,9 @@ import os, re, subprocess, threading
 from concurrent.futures import ThreadPoolExecutor
 import basis
 from basis import PanelTest
-from panel import ADMIN_PASSWORT, Client, app_code
+from panel import ADMIN_PASSWORT, WURZEL, Client, app_code
+
+with open(os.path.join(WURZEL, "Cargo.toml")) as f: VERSION = re.search(r'^version = "(.+)"', f.read(), re.M)[1]
 
 
 class Anmeldung(PanelTest):
@@ -33,9 +35,9 @@ class Anmeldung(PanelTest):
     def test_anmelden_und_me(self):
         c = self.neu()
         self.gut(c.anmelden("admin", ADMIN_PASSWORT))
-        self.assertEqual(self.gut(c.get("/api/me")).json, {"name": "admin", "role": "admin", "mode": "", "color": "", "lang": ""})
+        self.assertEqual(self.gut(c.get("/api/me")).json, {"name": "admin", "role": "admin", "mode": "", "color": "", "lang": "", "version": VERSION})
         u = self.benutzer()
-        self.assertEqual(self.gut(u.get("/api/me")).json, {"name": u.name, "role": "user", "mode": "", "color": "", "lang": ""})
+        self.assertEqual(self.gut(u.get("/api/me")).json, {"name": u.name, "role": "user", "mode": "", "color": "", "lang": "", "version": VERSION})
 
     def test_cookie_ist_geschuetzt(self):
         c = self.neu()

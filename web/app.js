@@ -17,7 +17,7 @@ function menu(){const [a,b]=parts(),side=$('side'),link=(path,on,...kids)=>h('a'
 const items=[link('/',false,'InstanceForge'),link('/',a=='','Übersicht'),
 session.servers.length>0&&h('p',{},'Server'),...session.servers.map(s=>link(serverPath(s.name),a=='server'&&b==s.name,h('span',{class:'dot '+stateClass(s.state)}),h('span',{class:'name'},raw(s.name)))),
 isAdmin()&&link('/neu',a=='neu',icon('plus'),'Neuer Server'),h('span',{class:'rest'}),
-h('p',{},raw(session.me.name)),isAdmin()&&link('/einstellungen',a=='einstellungen','Einstellungen'),link('/konto',a=='konto','Mein Konto'),h('button',{onclick:async()=>{await api('/api/logout',{});setKey('');location.replace('/')}},'Abmelden')].filter(Boolean);
+h('p',{},raw(session.me.name)),isAdmin()&&link('/einstellungen',a=='einstellungen','Einstellungen'),link('/konto',a=='konto','Mein Konto'),h('button',{onclick:async()=>{await api('/api/logout',{});setKey('');location.replace('/')}},'Abmelden'),h('small',{class:'version'},`Version ${session.me.version}`)].filter(Boolean);
 items[0].className='brand';
 const key=JSON.stringify([a,b,session.servers.map(s=>[s.name,stateClass(s.state)])]);if(side.dataset.key!=key){const old=side.scrollTop,f=side.contains(document.activeElement)?[...side.children].indexOf(document.activeElement):-1;side.dataset.key=key;side.replaceChildren(...items);side.scrollTop=old;if(f>=0)side.children[f]?.focus()}}
 function drawer(on){$('side').classList.toggle('open',on);$('burger').setAttribute('aria-expanded',on)}

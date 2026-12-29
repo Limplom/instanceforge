@@ -23,7 +23,7 @@ async fn login_me_logout() {
         assert!(set.contains(part), "{part} fehlt in {set}");
     }
     let cookie = set.split(';').next().unwrap();
-    assert_eq!(p.get("/api/me", &format!("a=b; {cookie}")).await, (OK, json!({ "name": "lena", "role": "user", "mode": "", "color": "", "lang": "" })));
+    assert_eq!(p.get("/api/me", &format!("a=b; {cookie}")).await, (OK, json!({ "name": "lena", "role": "user", "mode": "", "color": "", "lang": "", "version": env!("CARGO_PKG_VERSION") })));
 
     // In der Datenbank steht nicht das Token selbst, und der Ablauf liegt 30 Tage voraus
     let (stored, expires): (String, i64) =

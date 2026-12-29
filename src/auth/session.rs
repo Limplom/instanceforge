@@ -181,7 +181,7 @@ pub async fn logout(State(state): State<AppState>, user: User, headers: HeaderMa
 pub async fn me(State(state): State<AppState>, user: User) -> Result<Json<Value>> {
     let look = state.db.lock().query_row("SELECT mode, color, lang FROM looks WHERE user = ?1", [&user.name], |r| Ok([r.get(0)?, r.get(1)?, r.get(2)?])).optional()?;
     let [mode, color, lang]: [String; 3] = look.unwrap_or_default();
-    Ok(Json(json!({ "name": user.name, "role": user.role, "mode": mode, "color": color, "lang": lang })))
+    Ok(Json(json!({ "name": user.name, "role": user.role, "mode": mode, "color": color, "lang": lang, "version": env!("CARGO_PKG_VERSION") })))
 }
 
 /// Die Oberfläche kennt die Auswahl, hier zählt nur die Form. Unbekanntes behandelt sie wie „nicht gewählt“.

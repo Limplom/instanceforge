@@ -63,7 +63,7 @@ The server answers with German texts; the web interface translates them. German 
 
 **POST `/api/logout`**. **Rust:** the session ends on the server; the old version only deletes the cookie.
 
-**GET `/api/me`** → `{name, role, mode, color, lang}`, `role` is `admin` or `user`. **POST** `{mode, color, lang}` saves appearance and language for the own profile, empty means automatic.
+**GET `/api/me`** → `{name, role, mode, color, lang, version}`, `role` is `admin` or `user`, `version` is that of the panel. **POST** `{mode, color, lang}` saves appearance and language for the own profile, empty means automatic.
 
 **POST `/api/password`** `{old, new}`. 400 `Altes Passwort falsch` (old password wrong), 400 `Passwort: mindestens 8 Zeichen` (at least 8 characters). The own session stays, all others of this account end. After 10 wrong passwords, here and at sign-in together, the address gets 429 for 15 minutes; attempts still running count too.
 

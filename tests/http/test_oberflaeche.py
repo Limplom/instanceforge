@@ -292,6 +292,14 @@ class Oberflaeche(PanelTest):
         s.wait_for_selector("text=Noch kein Schlüssel hinterlegt."); s.wait_for_selector("#page input[type=password]")
         self.sauber(s)
 
+    def test_version(self):
+        """Steht unten im Menü, auch auf dem Handy"""
+        s = self.seite(); v = s.locator("#side .version")
+        self.assertEqual(v.inner_text(), "Version " + self.admin.get("/api/me")["version"]); self.assertTrue(v.is_visible())
+        if os.environ.get("BILDER"): s.screenshot(path=os.environ["BILDER"] + "/version.png")
+        s.set_viewport_size({"width": 390, "height": 800}); s.click("#burger"); v.scroll_into_view_if_needed(); self.assertTrue(v.is_visible())
+        self.sauber(s)
+
     def test_server_loeschen(self):
         """Erst der eingetippte Name gibt den Knopf frei, auch die Eingabetaste umgeht das nicht"""
         srv = self.server("vanilla"); s = self.seite()
