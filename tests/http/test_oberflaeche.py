@@ -306,6 +306,20 @@ class Oberflaeche(PanelTest):
         s.wait_for_selector("h1:text-is('Server')"); self.assertFalse(da())
         self.sauber(s)
 
+    def test_modpack_bild(self):
+        """Mehrere Loader: Das Bild zeigt den, der wirklich installiert wird. RAM ist leer und Pflicht"""
+        t = self.kennung("Mehrere")
+        p = basis.quelle.projekt(t.upper(), t, "modpack", ["forge", "neoforge"], ["1.21.1"], fassungen=[{"nummer": "1", "loader": ["neoforge"], "daten": b"x", "dateiname": "a.mrpack"}])
+        self.addCleanup(basis.quelle.projekte.pop, p)
+        s = self.seite(); self.geh(s, "/neu", ".game"); s.click(".tabs button:has-text('Minecraft-Modpacks')")
+        s.fill("input[type=search]", t); s.wait_for_selector("text=1 Modpacks auf Modrinth"); s.click(".hit button")
+        s.wait_for_selector(".new .cover img"); s.wait_for_load_state("networkidle")
+        self.assertEqual(s.locator(".new .cover img").get_attribute("src"), s.evaluate("async()=>(await import('/games.js')).art('neoforge')"))
+        ram = s.get_by_label("RAM in GB"); self.assertEqual(ram.input_value(), "")
+        s.check(".new input[type=checkbox]"); s.click("button:has-text('Server erstellen')")
+        self.assertTrue(ram.evaluate("e=>e.validity.valueMissing")); self.assertIn("/neu", s.url)
+        self.sauber(s)
+
     def test_curseforge_suche(self):
         """Quelle wechseln: ohne Schlüssel ein Hinweis, mit Schlüssel Treffer bis zur Einrichtung"""
         a, t = self.benutzer("admin"), self.kennung("Cfs").lower()
@@ -323,6 +337,9 @@ class Oberflaeche(PanelTest):
         self.assertEqual(s.locator(".hit button").count(), 1); self.assertEqual(s.locator(".hit .need").count(), 1)
         if os.environ.get("BILDER"): s.screenshot(path=os.environ["BILDER"] + "/cf-suche.png")
         s.click(".hit button"); s.wait_for_selector("h1:has-text('Himmel')"); s.wait_for_selector("text=Das Modpack nutzt Forge für Minecraft 1.20.1.")
+        s.wait_for_load_state("networkidle"); bild = s.locator(".new .cover img").get_attribute("src")
+        self.assertEqual(bild, s.evaluate("async()=>(await import('/games.js')).art('forge')"))  # nicht das von Fabric
+        if os.environ.get("BILDER"): s.screenshot(path=os.environ["BILDER"] + "/cf-setup.png")
         srv = self.server("forge", version="1.20.1")
         self.geh(s, f"/server/{srv.name}/mods", ".tabs"); s.click("#page button:text-is('Modpacks')")
         s.fill("input[type=search]", t); s.wait_for_selector("text=2 Modpacks für Forge 1.20.1")

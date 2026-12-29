@@ -37,6 +37,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         // Die Größe zählt `receive` selbst mit
         .route("/api/modpacks", get(search).post(provide).layer(DefaultBodyLimit::disable()))
+        .route("/api/modpacks/loader", get(which))
         .route("/api/servers/{n}/modpack", post(add))
 }
 
@@ -53,6 +54,13 @@ async fn search(State(state): State<AppState>, user: User, Query(q): Query<HashM
     let mut facets = vec![vec!["project_type:modpack".into()], categories, vec!["server_side:required".into(), "server_side:optional".into()]];
     if let Some(v) = q.get("version").filter(|v| !v.is_empty()) { facets.push(vec![format!("versions:{v}")]); }
     modrinth::search(&Fetch::new()?, &q, facets).await.map(Json)
+}
+
+/// Womit ein Modpack laufen wird, wenn die Suche mehrere Loader nennt.
+async fn which(State(state): State<AppState>, user: User, Query(q): Query<HashMap<String, String>>) -> Result<Json<Value>> {
+    user.require_admin()?;
+    let choice = choose(&state, q.get("id").map_or("", String::as_str), None).await?;
+    Ok(Json(json!({ "loader": slug(choice.kind) })))
 }
 
 /// Datei im Ordner `uploads`, die verschwindet, wenn sie nicht behalten wird.
