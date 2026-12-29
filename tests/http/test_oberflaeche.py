@@ -74,6 +74,24 @@ class Oberflaeche(PanelTest):
             self.geh(b, "/einstellungen/protokoll", "tbody tr"); self.assertIn("onerror", b.inner_text("tbody"))
             self.sauber(b)
 
+    def test_fremder_text_bei_mods_fuer_steam(self):
+        lang = "W" * 300
+        mod = {"id": "1", "title": HTML, "author": HTML, "url": "https://steamcommunity.com/x", "icon": BILDER[3], "version": HTML, "missing": False, "update": True, "needs": [HTML], "note": HTML, "parts": [{"id": "a", "name": HTML, "on": False}, {"id": "b", "name": lang, "on": False}]}
+        treffer = {"id": "2", "title": HTML, "desc": HTML, "author": HTML, "icon": BILDER[2], "url": "https://thunderstore.io/x", "downloads": 1, "players": True}
+        st = self.server("steam")
+        b = self.seite(ersatz={"/addons/search": {"hits": [treffer], "total": 1, "next": None}, "/addons": {"items": [mod, mod | {"title": lang}]}, f"/{st.name}/game": {"mods": "thunderstore"}})
+        self.geh(b, f"/server/{st.name}/mods", ".hit")
+        self.assertIn(HTML, b.inner_text(".addon")); self.assertIn(HTML, b.inner_text(".hit"))
+        b.click(".addon button"); self.assertIn(HTML, b.inner_text("#ask"))
+        b.keyboard.press("Escape")
+        b.locator(".addon button").nth(1).click()
+        self.assertTrue(b.evaluate("(d=>d.scrollWidth<=d.clientWidth)(document.querySelector('#ask'))"), "ein langer Name schiebt die Rückfrage auseinander")
+        b.keyboard.press("Escape")
+        b.evaluate("async x=>(await import('/ui.js')).toast(x,true)", lang)
+        self.assertLessEqual(b.evaluate("document.querySelector('.toast').getBoundingClientRect().width"), 420)
+        self.assertEqual({r for _, r in b.fremd}, {None}, "fremde Rechner erfahren die Adresse des Panels")
+        self.sauber(b)
+
     def test_richtungszeichen_sind_sichtbar(self):
         """Sonst zeigt die Liste „Pluginsj.exe“ an, wo etwas anderes liegt"""
         s = self.server("fabric", version="26.4.1")
