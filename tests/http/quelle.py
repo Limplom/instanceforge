@@ -200,12 +200,22 @@ class Quelle:
         url = self.datei(f"https://edge.forgecdn.net/files/{datei}/{name}.jar", daten)
         if bekannt: self.cf_dateien[datei] = {"id": datei, "modId": mod, "fileName": name + ".jar", "downloadUrl": None if gesperrt else url, "hashes": [{"algo": 1, "value": sha("sha1", daten).upper()}, {"algo": 2, "value": "x"}]}
 
+    def cf_paket(self, mod, datei, name, daten, spiel="1.20.1", loader=1, gesperrt=False):
+        self.cf_mod(mod, datei, name, klasse=4471, daten=daten, gesperrt=gesperrt)
+        self.cf_mods[mod] |= {"summary": "Beschreibung", "downloadCount": 1234, "authors": [{"name": "tester"}], "logo": None, "allowModDistribution": not gesperrt,
+                              "latestFilesIndexes": [{"gameVersion": spiel, "fileId": datei, "releaseType": 1, "modLoader": loader}]}
+
     def h_api_curseforge_com(self, m, pfad, q, h, b):
         if h.get("x-api-key") != CF_SCHLUESSEL: return 403, {}, b"{}"
         j = json.loads(b) if b else {}
         if pfad == "/v1/games/432": return {"data": {"id": 432, "name": "Minecraft"}}
         if pfad == "/v1/mods/files": return {"data": [self.cf_dateien[x] for x in j["fileIds"] if x in self.cf_dateien]}
         if pfad == "/v1/mods": return {"data": [self.cf_mods[x] for x in j["modIds"] if x in self.cf_mods]}
+        if pfad == "/v1/mods/search" and "slug" not in q:
+            l = [x for x in self.cf_mods.values() if x["classId"] == int(q["classId"]) and q.get("searchFilter", "").lower() in x["name"].lower()
+                 and ("gameVersion" not in q or any(f["gameVersion"] == q["gameVersion"] and str(f["modLoader"]) == q.get("modLoaderType", str(f["modLoader"])) for f in x["latestFilesIndexes"]))]
+            o, n = int(q["index"]), int(q["pageSize"])
+            return {"data": l[o:o + n], "pagination": {"index": o, "pageSize": n, "resultCount": len(l[o:o + n]), "totalCount": len(l)}}
         if pfad == "/v1/mods/search": return {"data": [x for x in self.cf_mods.values() if x["slug"] == q.get("slug")]}
         x = re.fullmatch(r"/v1/mods/(\d+)/files/(\d+)", pfad)
         return {"data": self.cf_dateien[int(x[2])]}

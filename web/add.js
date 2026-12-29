@@ -2,18 +2,18 @@
 import{tr}from'./i18n.js';
 import{h,say,option,api,work,field,check,form,panel,cover,beta,go,ramHint,serverPath,upload,toast}from'./ui.js';
 import{games,alias,MC,NATIVE}from'./games.js';
-import{results,ownPack}from'./mods.js';
+import{packSearch,ownPack}from'./mods.js';
 
 const plain=x=>x.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,'');
 export function addPage(){const root=h('div');choose(root,false);return{e:root}}
 
-function choose(root,packs){let timer;const q=h('input',{type:'search',placeholder:packs?'Modpack suchen, z. B. Cobblemon':'Spiel suchen, z. B. Rust oder CS2'});q.ariaLabel=tr(packs?'Modpack suchen':'Spiel suchen');
+function choose(root,packs){let sources;const q=h('input',{type:'search',placeholder:packs?'Modpack suchen, z. B. Cobblemon':'Spiel suchen, z. B. Rust oder CS2'});q.ariaLabel=tr(packs?'Modpack suchen':'Spiel suchen');
 const tabs=h('nav',{class:'tabs','aria-label':'Spiele oder Modpacks'},['Spiele','Minecraft-Modpacks'].map((t,i)=>h('button',{'aria-current':packs==!!i?'true':null,onclick:()=>choose(root,!!i)},t))),body=h('div');
-if(packs){const pick=m=>setup(root,'fabric',m),r=results({kind:'modpack',label:'Server damit erstellen',pick,loader:true,found:n=>`${n} Modpacks auf Modrinth`}),find=()=>r.load('/api/modpacks?q='+encodeURIComponent(q.value));q.oninput=()=>{clearTimeout(timer);timer=setTimeout(find,350)};find();body.append(r.e,Object.assign(panel('Eigenes Modpack',ownPack(pick)),{style:'margin-top:24px'}))}
+if(packs){const pick=m=>setup(root,'fabric',m),r=packSearch({q,pick,label:'Server damit erstellen'});sources=r.sources;r.find();body.append(r.e,Object.assign(panel('Eigenes Modpack',ownPack(pick)),{style:'margin-top:24px'}))}
 else{const note=h('p',{class:'note muted',role:'status'}),tiles=Object.keys(games).map(k=>({k,n:plain(games[k].n),e:h('button',{class:'game',onclick:()=>setup(root,k)},cover(k),h('span',{},games[k].n,beta(k)))}));
 q.oninput=()=>{const w=plain(q.value).split(' ').filter(Boolean);let c=0;for(const t of tiles){const text=`${t.n} ${t.n.replace(/ /g,'')} ${t.k} ${alias[t.k]||''}`,hit=w.every(x=>text.includes(x));t.e.hidden=!hit&&t.k!='steam';if(hit&&t.k!='steam')c++}
 say(note,c?c==1?'1 Spiel':`${c} Spiele`:'Nichts gefunden. Über „Anderes Steam-Spiel“ geht es mit einer eigenen App-ID.')};q.oninput();body.append(note,h('div',{class:'catalog'},tiles.map(t=>t.e)))}
-root.replaceChildren(h('div',{class:'head'},h('h1',{},'Neuer Server')),tabs,h('div',{class:'finder'},q),body);q.focus({preventScroll:true})}
+root.replaceChildren(h('div',{class:'head'},h('h1',{},'Neuer Server')),tabs,...sources?[sources]:[],h('div',{class:'finder'},q),body);q.focus({preventScroll:true})}
 
 function setup(root,k,pack){const g=games[k],steam=g.t=='steam',own=g.t=='manual',native=NATIVE.includes(g.t),pumpkin=k=='pumpkin',other=k=='steam';
 const f={name:h('input',{required:true,maxLength:32,pattern:'[A-Za-z0-9_\\-]+',title:'Buchstaben, Ziffern, _ und -',value:pack?pack.slug.replace(/[^A-Za-z0-9_-]/g,'').slice(0,32):''}),port:h('input',{value:g.port||'',inputMode:'numeric'}),ram:h('input',{type:'number',min:1,value:pack?6:steam?'':native?2:4}),cores:h('input',{type:'number',min:1}),disk:h('input',{type:'number',min:1}),

@@ -2,6 +2,7 @@
 mod index;
 mod install;
 mod link;
+mod search;
 #[cfg(test)]
 mod tests;
 pub use install::{forget, info, start};
@@ -39,10 +40,15 @@ pub fn routes() -> Router<AppState> {
         .route("/api/servers/{n}/modpack", post(add))
 }
 
-async fn search(user: User, Query(q): Query<HashMap<String, String>>) -> Result<Json<Value>> {
+async fn search(State(state): State<AppState>, user: User, Query(q): Query<HashMap<String, String>>) -> Result<Json<Value>> {
     user.require_admin()?;
     let wanted = q.get("loader");
     let one = LOADERS.into_iter().find(|k| wanted == Some(&slug(*k)));
+    match q.get("source").map_or("", String::as_str) {
+        "" | "modrinth" => {}
+        "curseforge" => return search::curseforge(&Key::of(&state, &user.name)?, &Fetch::new()?, &q, one).await.map(Json),
+        _ => return Err(Error::bad("Unbekannte Quelle")),
+    }
     let categories = one.map_or(LOADERS.to_vec(), |k| vec![k]).into_iter().map(|k| format!("categories:{}", slug(k))).collect();
     let mut facets = vec![vec!["project_type:modpack".into()], categories, vec!["server_side:required".into(), "server_side:optional".into()]];
     if let Some(v) = q.get("version").filter(|v| !v.is_empty()) { facets.push(vec![format!("versions:{v}")]); }

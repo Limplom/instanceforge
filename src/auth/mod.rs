@@ -167,7 +167,7 @@ impl FromRequestParts<AppState> for Client {
 pub async fn protect(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
     for (name, value) in [
-        ("content-security-policy", "default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://*.thunderstore.io https://umod.org https://*.umod.org https://oxidemodusercontent.com https://*.steamstatic.com https://*.steamusercontent.com https://steamuserimages-a.akamaihd.net; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),
+        ("content-security-policy", "default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://media.forgecdn.net https://*.thunderstore.io https://umod.org https://*.umod.org https://oxidemodusercontent.com https://*.steamstatic.com https://*.steamusercontent.com https://steamuserimages-a.akamaihd.net; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),
         ("x-content-type-options", "nosniff"),
         ("referrer-policy", "same-origin"),
     ] { response.headers_mut().insert(name, HeaderValue::from_static(value)); }

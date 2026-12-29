@@ -172,6 +172,24 @@ class CurseForge(Hilfen):
         self.gut(a.anmelden(a.name, "uebernommen-1"))
         self.assertEqual(a.get("/api/curseforge").json, {"set": False, "end": ""})
 
+    def test_suche(self):
+        q, t, a = basis.quelle, self.kennung("Cfp").lower(), self.benutzer("admin")
+        self.fehler(a.get("/api/modpacks?source=curseforge"), 400, "API-Schlüssel")
+        self.fehler(a.get("/api/modpacks?source=x"), 400, "Unbekannte Quelle")
+        self.gut(a.post("/api/curseforge", {"key": CF_SCHLUESSEL}))
+        manifest = {"name": "Gefunden", "version": "2", "minecraft": {"version": "1.20.1", "modLoaders": [{"id": "forge-47.4.0", "primary": True}]}, "files": [], "overrides": "overrides"}
+        q.cf_paket(7001, 7101, t + "-a", packe({"manifest.json": manifest, "overrides/mods/a.jar": "x"})); q.cf_paket(7002, 7102, t + "-b", b"x", "1.21.1", 6, gesperrt=True)
+        for i in range(25): q.cf_paket(7100 + i, 7200 + i, f"{t}-viele{i}", b"x", "1.21.1", 4)
+        suche = lambda mehr: self.gut(a.get(f"/api/modpacks?source=curseforge&q={t}{mehr}")).json
+        self.assertEqual([x["title"] for x in suche("&loader=forge&version=1.20.1")["hits"]], [t + "-a"])
+        self.assertEqual([(x["blocked"], x["link"]) for x in suche("-b")["hits"]], [(True, None)])
+        j = suche(""); self.assertEqual((len(j["hits"]), j["total"], j["next"]), (24, 27, 24))
+        j = suche("&offset=24"); self.assertEqual((len(j["hits"]), j["next"]), (3, None))
+        self.fehler(a.get("/api/modpacks?source=curseforge&offset=9990"), 400, "Ungültige Seite")
+        x = suche("-a")["hits"][0]
+        self.assertEqual((x["loaders"], x["url"]), (["Forge"], f"https://www.curseforge.com/minecraft/modpacks/{t}-a"))
+        self.assertEqual(self.gut(a.post("/api/modpacks", {"url": x["link"]}))["title"], "Gefunden")
+
     def test_paket(self):
         q = basis.quelle
         q.cf_mod(1, 11, "gut mod[1]"); q.cf_mod(2, 12, "gesperrt", gesperrt=True); q.cf_mod(3, 13, "textur", klasse=12); q.cf_mod(4, 14, "weg", bekannt=False)

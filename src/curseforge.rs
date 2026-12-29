@@ -31,12 +31,17 @@ impl Key {
 
     /// `path` mit führendem Schrägstrich. Rückgabe: Feld `data`.
     pub async fn call(&self, fetch: &Fetch, path: &str, query: &[(&str, &str)], body: Option<Value>) -> Result<Value> {
+        Ok(self.answer(fetch, path, query, body).await?["data"].take())
+    }
+
+    /// Wie `call`, aber die ganze Antwort, bei Listen also mit `pagination`.
+    pub async fn answer(&self, fetch: &Fetch, path: &str, query: &[(&str, &str)], body: Option<Value>) -> Result<Value> {
         let mut url = Url::parse(&format!("https://{HOST}{path}")).map_err(Error::internal)?;
         if !query.is_empty() { url.query_pairs_mut().extend_pairs(query); }
         let request = match &body { Some(b) => fetch.request(Method::POST, url).json(b), None => fetch.request(Method::GET, url) };
-        let (status, mut j) = fetch.json(HOST, request.header("x-api-key", self.0.clone()).header("accept", "application/json")).await?;
+        let (status, j) = fetch.json(HOST, request.header("x-api-key", self.0.clone()).header("accept", "application/json")).await?;
         match status {
-            s if s.is_success() => Ok(j["data"].take()),
+            s if s.is_success() => Ok(j),
             StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Err(Error::bad("CurseForge lehnt den API-Schlüssel ab")),
             StatusCode::NOT_FOUND => Err(Error::bad("Bei CurseForge nicht gefunden")),
             s => Err(gateway(format!("CurseForge antwortet mit Fehler {}", s.as_u16()))),

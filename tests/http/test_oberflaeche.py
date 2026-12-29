@@ -13,7 +13,7 @@ HTML = '<img src=x onerror=window.boese=1><script>window.boese=1</script><a href
 DREH = "\u202e"  # kehrt die Anzeige des Rests um
 PIXEL = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082")
 BILDER = ["https://cdn.modrinth.com/a.png", "https://oxidemodusercontent.com/a.png", "https://ccdn.thunderstore.io/a.png", "https://images.steamusercontent.com/a.png",
-          "https://steamuserimages-a.akamaihd.net/a.png", "https://cdn.cloudflare.steamstatic.com/a.jpg", "https://shared.akamai.steamstatic.com/a.jpg"]
+          "https://steamuserimages-a.akamaihd.net/a.png", "https://cdn.cloudflare.steamstatic.com/a.jpg", "https://shared.akamai.steamstatic.com/a.jpg", "https://media.forgecdn.net/a.png"]
 
 
 class Oberflaeche(PanelTest):
@@ -290,6 +290,30 @@ class Oberflaeche(PanelTest):
         if os.environ.get("BILDER"): s.screenshot(path=os.environ["BILDER"] + "/curseforge.png")
         s.click("#page button:has-text('Entfernen')"); s.click("dialog button:has-text('Entfernen')")
         s.wait_for_selector("text=Noch kein Schlüssel hinterlegt."); s.wait_for_selector("#page input[type=password]")
+        self.sauber(s)
+
+    def test_curseforge_suche(self):
+        """Quelle wechseln: ohne Schlüssel ein Hinweis, mit Schlüssel Treffer bis zur Einrichtung"""
+        a, t = self.benutzer("admin"), self.kennung("Cfs").lower()
+        manifest = {"name": "Himmel", "version": "1", "minecraft": {"version": "1.20.1", "modLoaders": [{"id": "forge-47.4.0", "primary": True}]}, "files": [], "overrides": "overrides"}
+        z = io.BytesIO()
+        with zipfile.ZipFile(z, "w") as f: f.writestr("manifest.json", json.dumps(manifest)); f.writestr("overrides/mods/a.jar", "x")
+        basis.quelle.cf_paket(8001, 8101, t + "-gut", z.getvalue()); basis.quelle.cf_paket(8002, 8102, t + "-zu", b"x", gesperrt=True)
+        s = self.seite(name=a.name, passwort=a.passwort)
+        def auf():
+            self.geh(s, "/neu", ".game"); s.click(".tabs button:has-text('Minecraft-Modpacks')"); s.click(".sources button:has-text('CurseForge')")
+        auf(); s.wait_for_selector("text=Für die Suche bei CurseForge brauchst du")
+        self.gut(a.post("/api/curseforge", {"key": CF_SCHLUESSEL}))
+        self.geh(s, "/konto"); auf()
+        s.fill("input[type=search]", t); s.wait_for_selector("text=2 Modpacks auf CurseForge")
+        self.assertEqual(s.locator(".hit button").count(), 1); self.assertEqual(s.locator(".hit .need").count(), 1)
+        if os.environ.get("BILDER"): s.screenshot(path=os.environ["BILDER"] + "/cf-suche.png")
+        s.click(".hit button"); s.wait_for_selector("h1:has-text('Himmel')"); s.wait_for_selector("text=Das Modpack nutzt Forge für Minecraft 1.20.1.")
+        srv = self.server("forge", version="1.20.1")
+        self.geh(s, f"/server/{srv.name}/mods", ".tabs"); s.click("#page button:text-is('Modpacks')")
+        s.fill("input[type=search]", t); s.wait_for_selector("text=2 Modpacks für Forge 1.20.1")
+        s.click(".hit button"); s.wait_for_selector("dialog:has-text('Himmel')"); s.click("dialog button:has-text('Abbrechen')")
+        s.click(".sources button:has-text('Modrinth')"); s.wait_for_selector("text=Nichts Passendes gefunden.")
         self.sauber(s)
 
     def test_zwei_faktor(self):

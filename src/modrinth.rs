@@ -7,7 +7,8 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 
 const HOST: &str = "api.modrinth.com";
-const PAGE: u64 = 24;
+/// Treffer je Seite.
+pub const PAGE: u64 = 24;
 /// Serverarten, die Mods laden.
 pub const LOADERS: [Kind; 3] = [Kind::Fabric, Kind::Forge, Kind::Neoforge];
 
@@ -57,10 +58,15 @@ async fn call(fetch: &Fetch, path: &str, params: &[(&str, String)], body: Option
 }
 fn unreadable() -> Error { gateway("Die Antwort von Modrinth ist nicht lesbar") }
 
+/// Ab welchem Treffer die Seite beginnt.
+pub fn offset(q: &HashMap<String, String>) -> Result<u64> {
+    match q.get("offset").map_or("", String::as_str) { "" => Ok(0), o => Ok(o.parse::<i64>().map_err(|_| Error::bad("Ungültige Seite"))?.max(0) as u64) }
+}
+
 /// Suche. `facets`: innen „oder“, außen „und“. Antwort im Format der Oberfläche.
 pub async fn search(fetch: &Fetch, q: &HashMap<String, String>, facets: Vec<Vec<String>>) -> Result<Value> {
     let get = |k: &str| q.get(k).map_or("", String::as_str);
-    let offset: u64 = match get("offset") { "" => 0, o => o.parse::<i64>().map_err(|_| Error::bad("Ungültige Seite"))?.max(0) as u64 };
+    let offset = offset(q)?;
     let plugins = facets[0] == ["project_type:plugin"];
     let params = [("query", get("q").to_owned()), ("facets", json!(facets).to_string()), ("limit", PAGE.to_string()), ("offset", offset.to_string())];
     let j = call(fetch, "search", &params, None).await?.ok_or_else(unreadable)?;

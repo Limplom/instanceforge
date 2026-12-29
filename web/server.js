@@ -2,7 +2,7 @@
 import{tr,lang}from'./i18n.js';
 import{h,raw,plain,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,secret,ramHint,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER,isJava,beta}from'./ui.js';
 import{MC,NATIVE,games}from'./games.js';
-import{results,ownPack}from'./mods.js';
+import{results,packSearch,ownPack}from'./mods.js';
 import{addons}from'./addons.js';
 
 const RIGHTS=[
@@ -87,13 +87,13 @@ panel('Blacklist',h('div',{class:'stack'},h('p',{class:'lead'},'Gebannte Spieler
 function mods({s,url,body,game}){if(game.mods)return addons({s,url,body,game});const loader=LOADER[s.type],box=h('div'),q=h('input',{type:'search'});let packs=false,timer;const both=check('Auch Mods zeigen, die alle Mitspieler selbst installieren müssen'),all=both.input;
 const install=async(m,b,note)=>work(b,'Installiert …',()=>api(url('mods'),{id:m.id,title:m.title})).then(j=>{b.disabled=true;say(b,'Installiert, gilt ab Neustart');if(j.missing.length)note(`Braucht zusätzlich ${j.missing.join(', ')}. Das gibt es auf Modrinth nicht passend, bitte von Hand unter „Dateien“ hochladen.`)});
 const putPack=async m=>{if(!await ask(`„${m.title}“ installieren?`,'Die bisherigen Mods werden in einen Ordner „vor-modpack-…“ verschoben, die Welt bleibt. Am besten vorher ein Backup machen.','Modpack installieren'))return;await api(url('modpack'),{id:m.id,title:m.title});go(serverPath(s.name,'konsole'))};
-function show(){const r=packs?results({kind:'modpack',label:'Modpack installieren',pick:putPack,found:n=>`${n} Modpacks für ${loader} ${s.version}`}):results({kind:loader?'mod':'plugin',label:loader?'Mod installieren':'Plugin installieren',pick:install,found:n=>loader?`${n} Mods für diesen Server`:`${n} Plugins für diesen Server`});
-const find=()=>r.load(packs?`/api/modpacks?loader=${s.type}&version=${encodeURIComponent(s.version)}&q=${encodeURIComponent(q.value)}`:url(`mods?q=${encodeURIComponent(q.value)}${all.checked?'&all=1':''}`));
-q.value='';q.placeholder=tr(packs?'Modpack auf Modrinth suchen':loader?'Mod auf Modrinth suchen':'Plugin auf Modrinth suchen');q.ariaLabel=q.placeholder;all.onchange=find;q.oninput=()=>{clearTimeout(timer);timer=setTimeout(find,350)};
+function show(){const r=packs?packSearch({q,label:'Modpack installieren',pick:putPack,found:n=>`${n} Modpacks für ${loader} ${s.version}`,filter:`&loader=${s.type}&version=${encodeURIComponent(s.version)}`}):results({kind:loader?'mod':'plugin',label:loader?'Mod installieren':'Plugin installieren',pick:install,found:n=>loader?`${n} Mods für diesen Server`:`${n} Plugins für diesen Server`});
+const find=packs?r.find:()=>r.load(url(`mods?q=${encodeURIComponent(q.value)}${all.checked?'&all=1':''}`));
+q.value='';q.placeholder=tr(packs?'Modpack suchen':loader?'Mod auf Modrinth suchen':'Plugin auf Modrinth suchen');q.ariaLabel=q.placeholder;all.onchange=find;if(!packs)q.oninput=()=>{clearTimeout(timer);timer=setTimeout(find,350)};
 const miss=s.pack?.missing?.length&&`Diese Mods fehlen noch, bitte von Hand in den Ordner „mods“ laden: ${s.pack.missing.map(x=>x.name).join(', ')}. Die Links stehen in der Konsole.`;
 box.replaceChildren(...[loader&&isAdmin()&&h('nav',{class:'tabs','aria-label':'Mods oder Modpacks'},['Mods','Modpacks'].map((t,i)=>h('button',{'aria-current':packs==!!i?'true':null,onclick:()=>{packs=!!i;show()}},t))),
 packs&&s.pack&&h('p',{class:'note'},tr(`Installiert: ${(s.pack.title+' '+s.pack.version).trim()}.`)+' ',miss),
-h('div',{class:'finder'},q),h('p',{class:'lead'},packs?'Ein Modpack ersetzt die bisherigen Mods, die Welt bleibt. Mitspieler brauchen meist dasselbe Modpack.':loader?'Hier stehen nur Mods, die auf dem Server reichen. Mitspieler müssen dafür nichts installieren.':'Paper lädt Plugins, keine Mods.'),loader&&!packs&&both,r.e,
+packs&&r.sources,h('div',{class:'finder'},q),h('p',{class:'lead'},packs?'Ein Modpack ersetzt die bisherigen Mods, die Welt bleibt. Mitspieler brauchen meist dasselbe Modpack.':loader?'Hier stehen nur Mods, die auf dem Server reichen. Mitspieler müssen dafür nichts installieren.':'Paper lädt Plugins, keine Mods.'),loader&&!packs&&both,r.e,
 packs&&Object.assign(panel('Eigenes Modpack',ownPack(putPack)),{style:'margin-top:24px'})].filter(Boolean));find()}
 body.append(box);show()}
 
