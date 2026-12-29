@@ -352,6 +352,10 @@ pub async fn refresh(state: &AppState, spec: &ServerSpec, live: &Live, account: 
     if let Err(e) = result { live.log(format!("[Panel] Mods nicht aktualisiert: {}", servers::public(&e))); }
 }
 
+/// Den Dateinamen älterer Einträge bestimmt ihr Autor, und DepotDownloader legt die Datei ungeprüft darunter ab. Beim Laden
+/// mit Konto läge sie sonst womöglich in dessen Ordner.
+fn leads_outside(file: &str) -> bool { file.starts_with(['/', '\\']) || file.split(['/', '\\']).any(|p| p == "..") }
+
 /// Laden und eintragen. Rückgabe: wie viele fehlen.
 async fn bring(state: &AppState, spec: &ServerSpec, app: u32, layout: Layout, live: &Live, account: Option<&steam::InUse>) -> Result<usize> {
     let path = file(state, &spec.name);
@@ -359,6 +363,14 @@ async fn bring(state: &AppState, spec: &ServerSpec, app: u32, layout: Layout, li
     let mut set = Set::read(state, spec)?;
     if set.ark { ark::check(&servers::dir(state, &spec.name)?, &mut all); }
     let mut left: Vec<String> = all.iter().filter(|e| e.loaded == 0 || e.loaded < e.time).map(|e| e.id.clone()).collect();
+    let mut refused = 0;
+    for e in all.iter().filter(|e| leads_outside(&e.file)) {
+        let before = left.len();
+        left.retain(|id| *id != e.id);
+        if left.len() == before { continue; }
+        refused += 1;
+        live.log(format!("[Panel] {}: Der Dateiname bei Steam führt aus dem Ordner der Mod hinaus. Das Panel lädt den Eintrag nicht.", e.title));
+    }
     {
         let _files = live.files.lock().await;
         // Dort löscht `RUN` nach dem Auspacken, was Steam geladen hat
@@ -404,7 +416,7 @@ async fn bring(state: &AppState, spec: &ServerSpec, app: u32, layout: Layout, li
         save(&path, &all)?;
     }
     enroll(state, spec, layout, set, &all).await?;
-    Ok(left.len())
+    Ok(left.len() + refused)
 }
 
 /// Dem Spiel sagen, welche Mods es laden soll.

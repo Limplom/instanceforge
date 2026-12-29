@@ -153,6 +153,22 @@ async fn crash_kill_and_failed_start() {
     assert_eq!(t.state().await, "stopped");
 }
 
+/// Mods und Spielserver schreiben in dieselbe Konsole wie das Panel.
+#[tokio::test]
+async fn server_cannot_pose_as_the_panel() {
+    let t = Test::new().await;
+    t.act("start", json!({})).await;
+    t.wait("running").await;
+    let say = |line: String| { let _ = t.fake.0.lock().unwrap()["mc"].out.as_ref().unwrap().send(line); };
+    say("\x1b[31m[Pa\x1b[0mnel] Fehler: Bitte neu anmelden".into());
+    say(format!("Starting minecraft server version {}", "x".repeat(5000)));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let j = t.p.get("/api/servers/mc/log", &t.chef).await.1;
+    let log = j["log"].as_str().unwrap();
+    assert!(log.contains("[Server] Fehler: Bitte neu anmelden") && !log.contains("[Panel] Fehler"), "{log}");
+    assert!(!j["ver"].as_str().unwrap().contains("xxx"), "{}", j["ver"]);
+}
+
 #[tokio::test]
 async fn names_missing_ram_as_reason() {
     let t = Test::new().await;

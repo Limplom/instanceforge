@@ -355,7 +355,7 @@ async fn follow(state: AppState, name: String, live: Arc<Live>, mut tail: usize)
     let count = tokio::spawn(count_players(state.clone(), name.clone(), live.clone()));
     let code = loop {
         match state.runtime.output(&name, tail).await {
-            Ok(mut lines) => while let Some(line) = lines.next().await { let line = steam::plain(&line); seen(&live, &line); live.log(line); },
+            Ok(mut lines) => while let Some(line) = lines.next().await { let line = steam::plain(&line); seen(&live, &line); live.log(foreign(&line)); },
             Err(e) => tracing::warn!("{name}: Ausgabe nicht lesbar: {e}"),
         }
         // Reißt nur die Verbindung zur Laufzeit ab, läuft der Server weiter: neu verbinden
@@ -407,10 +407,14 @@ fn ram_text(ram: Option<u32>) -> String {
     }
 }
 
+/// Zeile des Servers für die Konsole. `[Panel]` gehört dem Panel: Sonst könnte eine Mod in seinem Namen etwa nach einem
+/// Passwort fragen, und die Oberfläche übersetzte das sogar.
+fn foreign(line: &str) -> String { line.replace("[Panel]", "[Server]") }
+
 /// Meldungen des Servers auswerten.
 fn seen(live: &Live, line: &str) {
     let mut i = live.lock();
-    if i.version.is_none() { i.version = version_text::live_version(line).or_else(|| steam::install::live_version(line)).map(Into::into); }
+    if i.version.is_none() { i.version = version_text::live_version(line).or_else(|| steam::install::live_version(line)).filter(|v| v.len() <= 60).map(Into::into); }
     if line.contains("java.lang.OutOfMemoryError") { i.heap_full = true; }
     if stored(line) { i.saved = true; }
     if i.state == State::Starting && started(line) { i.state = State::Running; }
