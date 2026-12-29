@@ -1,0 +1,159 @@
+"""Oberfläche im echten Browser: Fremder Text bleibt Text. Braucht Playwright für Python mit Chromium, sonst wird übersprungen."""
+import json, os, re, time, unittest
+import basis
+from basis import PanelTest
+from panel import ADMIN_PASSWORT
+try: from playwright.sync_api import sync_playwright
+except ImportError: sync_playwright = None
+
+HTML = '<img src=x onerror=window.boese=1><script>window.boese=1</script><a href="javascript:window.boese=1">x</a>'
+DREH = "\u202e"  # kehrt die Anzeige des Rests um
+PIXEL = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082")
+BILDER = ["https://cdn.modrinth.com/a.png", "https://oxidemodusercontent.com/a.png", "https://ccdn.thunderstore.io/a.png", "https://images.steamusercontent.com/a.png",
+          "https://steamuserimages-a.akamaihd.net/a.png", "https://cdn.cloudflare.steamstatic.com/a.jpg", "https://shared.akamai.steamstatic.com/a.jpg"]
+
+
+class Oberflaeche(PanelTest):
+    @classmethod
+    def setUpClass(cls):
+        if not sync_playwright: raise unittest.SkipTest("Playwright für Python fehlt")
+        cls.pw = sync_playwright().start()
+        cls.addClassCleanup(cls.pw.stop)
+        try: cls.browser = cls.pw.chromium.launch()
+        except Exception as e: raise unittest.SkipTest(f"Chromium startet nicht: {str(e).splitlines()[0]}")
+        cls.addClassCleanup(cls.browser.close)
+
+    def seite(self, sprache="de-DE", ersatz={}):
+        """Angemeldeter Browser. ersatz: Teil der Adresse -> Antwort als JSON. Nichts davon verlässt den Rechner."""
+        c = self.browser.new_context(locale=sprache, viewport={"width": 1200, "height": 800})
+        self.addCleanup(c.close)
+        s = c.new_page()
+        s.set_default_timeout(15000)
+        s.fremd, s.fehler, s.wurzel = [], [], f"http://127.0.0.1:{basis.panel.port}"
+        def weg(route):
+            url = route.request.url
+            for k, v in ersatz.items():
+                if "/api/" in url and k in url: return route.fulfill(json=v)
+            if url.startswith((s.wurzel, "data:")): return route.continue_()
+            s.fremd.append((url, route.request.headers.get("referer")))
+            route.fulfill(body=PIXEL, content_type="image/png")
+        c.route("**/*", weg)
+        c.add_init_script("window.csp=[];addEventListener('securitypolicyviolation',e=>csp.push(e.violatedDirective+' '+e.blockedURI))")
+        s.on("pageerror", lambda e: s.fehler.append(str(e)))
+        s.goto(s.wurzel)
+        s.fill("[name=name]", "admin"); s.fill("[name=password]", ADMIN_PASSWORT); s.click("#login button")
+        s.wait_for_selector("#app:not([hidden])")
+        return s
+
+    def geh(self, s, pfad, warte="#page > *"):
+        s.evaluate("p=>{location.hash=p}", pfad)
+        s.wait_for_selector(warte, state="attached")
+        s.wait_for_load_state("networkidle")
+
+    def sauber(self, s, csp=()):
+        self.assertIsNone(s.evaluate("window.boese ?? null"), "fremder Code lief")
+        self.assertEqual(s.evaluate("document.querySelectorAll('script:not([src=\"/app.js\"]),[onerror],a[href^=\"javascript:\"]').length"), 0, "fremdes HTML in der Seite")
+        self.assertEqual((s.evaluate("csp"), s.fehler), (list(csp), []))
+
+    def test_fremder_text_bleibt_text(self):
+        """Modrinth, Dateinamen und -inhalte, Konsole, Protokoll, Gründe von Sperren: auch auf Englisch mit Übersetzung"""
+        p = basis.quelle.projekt("OBERFL", HTML, spiele=["26.4.1"])
+        self.addCleanup(basis.quelle.projekte.pop, p)
+        s = self.server("fabric", version="26.4.1")
+        with open(f"{s.ordner}/{HTML.replace('/', '')}", "w") as f: f.write(HTML)
+        with open(s.ordner + "/banned-players.json", "w") as f: json.dump([{"uuid": "x", "name": HTML, "reason": HTML}], f)
+        s.post("/save", {"path": HTML.replace("/", ""), "text": HTML})
+        st = self.server("steam", cmd="echo '[Panel] " + HTML + "'; sleep 60")
+        self.gut(st.post("/start")); st.warte_log("onerror")
+        for sprache in ("de-DE", "en-US"):
+            b = self.seite(sprache)
+            self.geh(b, f"/server/{s.name}/mods", ".hit"); b.fill(".finder input", "onerror"); b.wait_for_selector(".hit:has-text('onerror')"); self.assertIn(HTML, b.inner_text(".hit"))
+            self.geh(b, f"/server/{s.name}/dateien", ".entry"); b.click(".entry:has-text('onerror')"); self.assertEqual(b.input_value("textarea"), HTML)
+            self.geh(b, f"/server/{s.name}/spieler", ".line"); self.assertIn(HTML, b.inner_text("#page"))
+            self.geh(b, f"/server/{st.name}/konsole", ".console"); b.wait_for_selector(".console:has-text('onerror')")
+            self.geh(b, "/einstellungen/protokoll", "tbody tr"); self.assertIn("onerror", b.inner_text("tbody"))
+            self.sauber(b)
+
+    def test_fremder_text_bei_mods_fuer_steam(self):
+        lang = "W" * 300
+        mod = {"id": "1", "title": HTML, "author": HTML, "url": "https://steamcommunity.com/x", "icon": BILDER[3], "version": HTML, "missing": False, "update": True, "needs": [HTML], "note": HTML, "parts": [{"id": "a", "name": HTML, "on": False}, {"id": "b", "name": lang, "on": False}]}
+        treffer = {"id": "2", "title": HTML, "desc": HTML, "author": HTML, "icon": BILDER[2], "url": "https://thunderstore.io/x", "downloads": 1, "players": True}
+        st = self.server("steam")
+        b = self.seite(ersatz={"/addons/search": {"hits": [treffer], "total": 1, "next": None}, "/addons": {"items": [mod, mod | {"title": lang}]}, f"/{st.name}/game": {"mods": "thunderstore"}})
+        self.geh(b, f"/server/{st.name}/mods", ".hit")
+        self.assertIn(HTML, b.inner_text(".addon")); self.assertIn(HTML, b.inner_text(".hit"))
+        b.click(".addon button"); self.assertIn(HTML, b.inner_text("#ask"))
+        b.keyboard.press("Escape")
+        b.locator(".addon button").nth(1).click()
+        self.assertTrue(b.evaluate("(d=>d.scrollWidth<=d.clientWidth)(document.querySelector('#ask'))"), "ein langer Name schiebt die Rückfrage auseinander")
+        b.keyboard.press("Escape")
+        b.evaluate("async x=>(await import('/ui.js')).toast(x,true)", lang)
+        self.assertLessEqual(b.evaluate("document.querySelector('.toast').getBoundingClientRect().width"), 420)
+        self.assertEqual({r for _, r in b.fremd}, {None}, "fremde Rechner erfahren die Adresse des Panels")
+        self.sauber(b)
+
+    def test_richtungszeichen_sind_sichtbar(self):
+        """Sonst zeigt die Liste „Pluginsj.exe“ an, wo etwas anderes liegt"""
+        s = self.server("fabric", version="26.4.1")
+        name = f"Bild{DREH}gnp.jar"
+        with open(f"{s.ordner}/{name}", "w") as f: f.write("x")
+        s.post("/save", {"path": name, "text": "y"})
+        p = basis.quelle.projekt("DREH", "Mod" + DREH + "dom", spiele=["26.4.1"])
+        self.addCleanup(basis.quelle.projekte.pop, p)
+        b = self.seite()
+        self.geh(b, f"/server/{s.name}/dateien", ".entry")
+        eintrag = b.locator(".entry", has_text="gnp.jar")
+        self.assertEqual(eintrag.inner_text(), "Bild\ufffdgnp.jar")
+        eintrag.click(); self.assertEqual(b.input_value("textarea"), "y", "geöffnet wird trotzdem die richtige Datei")
+        self.geh(b, "/einstellungen/protokoll", "tbody tr")
+        self.assertNotIn(DREH, b.inner_text("tbody"))
+        self.geh(b, f"/server/{s.name}/mods", ".hit"); b.fill(".finder input", DREH); b.wait_for_selector(".hit:has-text('dom')"); self.assertNotIn(DREH, b.evaluate("document.querySelector('#page').innerHTML"))
+
+    def test_konsole_haelt_den_browser_nicht_an(self):
+        """Jede Zeile mit [Panel] geht durch die Übersetzung, auch wenn ein Plugin sie schreibt"""
+        st = self.server("steam", cmd="head -c 4000 /dev/zero | tr '\\0' . | sed 's/^/[Panel] /'; echo; echo fertig; sleep 60")
+        self.gut(st.post("/start")); st.warte_log("fertig")
+        b = self.seite("en-US")
+        start = time.monotonic()
+        self.geh(b, f"/server/{st.name}/konsole", ".console"); b.wait_for_selector(".console:has-text('fertig')")
+        self.assertLess(time.monotonic() - start, 4)
+
+    def test_uebersetzung_mit_eingesetzten_werten(self):
+        b = self.seite("en-US")
+        tr = lambda x: b.evaluate("async x=>(await import('/i18n.js')).tr(x)", x)
+        for de, en in {"Zugriff für a.b eingerichtet: Starten, Stoppen": "Access set up for a.b: Start, Stop", "02.03.2026, 14:05 Uhr": "2026-03-02, 14:05", "3 von 20 Spielern": "3 of 20 players",
+                       "  Starten ": "  Start ", "Version geändert: 1 → 2 → 3": "Version changed: 1 → 2 → 3", "„$& {0} {1}“ entfernen?": None, "von  bis ": None}.items():
+            if en: self.assertEqual(tr(de), en)
+            else: self.assertNotIn("undefined", tr(de))
+        self.assertIn("$& {0} {1}", tr("„$& {0} {1}“ entfernen?"))
+        for boese in ("." * 8000 + ", ", "[Panel] " + "." * 8000, "a: " * 2700, "a: b, " * 1500 + "x", "a → " * 2500, "constructor", "__proto__"):
+            ms = b.evaluate("async x=>{const{tr}=await import('/i18n.js'),t=performance.now();tr(x);return performance.now()-t}", boese)
+            self.assertLess(ms, 400, boese[:20])
+
+    def test_namen_aus_javascript(self):
+        """Ein Server darf heißen wie eine eingebaute Eigenschaft, und Adressen damit führen nirgends hin"""
+        for name in ("constructor", "__proto__"):
+            st = self.server("steam", name=name, game="test", appid="999999")
+            erwartet = self.gut(st.get("/game")).json
+            b = self.seite(ersatz={f"/{name}/game": erwartet | {"mods": "thunderstore"}, "/addons/search": {"hits": [], "total": 0, "next": None}, "/addons": {"items": []}})
+            self.geh(b, f"/server/{name}/mods", ".hero"); self.assertIn("Mods", b.inner_text(".tabs")); self.sauber(b)
+            for ziel in (f"/{name}", f"/einstellungen/{name}"): self.geh(b, ziel); self.sauber(b)
+
+    def test_richtlinie(self):
+        """Ohne unsafe-inline und nur mit Bildern bekannter Quellen: keine Seite verstößt dagegen, der Rest wird abgewiesen"""
+        s = self.server("fabric", version="26.4.1"); st = self.server("steam")
+        csp = self.admin.get("/").header["content-security-policy"]
+        self.assertNotIn("unsafe", csp); self.assertNotRegex(csp, r"https:(;| )")
+        b = self.seite()
+        for pfad in ("/", "/neu", "/konto", *("/einstellungen/" + x for x in ("benutzer", "zugriff", "steam", "curseforge", "protokoll")),
+                     *(f"/server/{s.name}/{x}" for x in ("konsole", "config", "spieler", "mods", "backups", "dateien", "einstellungen")), f"/server/{st.name}/einstellungen"): self.geh(b, pfad)
+        self.geh(b, "/neu", ".game"); b.click(".game:has-text('Paper')"); b.wait_for_selector(".new")
+        self.geh(b, "/einstellungen/benutzer", ".panel")
+        self.assertEqual(b.evaluate("getComputedStyle(document.querySelector('.panel form')).marginTop"), "14px", "Abstände aus style gelten weiter")
+        self.sauber(b)
+        laden = "u=>new Promise(r=>{const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);i.src=u})"
+        for u in BILDER: self.assertTrue(b.evaluate(laden, u), u)
+        self.sauber(b)
+        for u in ("https://fremd.example/zaehler.png?wer=admin", "https://thunderstore.io.fremd.example/a.png"): self.assertFalse(b.evaluate(laden, u), u)
+        self.assertFalse(any("fremd.example" in u for u, _ in b.fremd))
+        self.assertEqual(b.evaluate("(()=>{const e=document.createElement('p');e.innerHTML='<b style=\"position:fixed\">x</b>';document.body.append(e);return getComputedStyle(e.firstChild).position})()"), "static")

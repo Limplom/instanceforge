@@ -7,11 +7,11 @@ import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,settingsPag
 
 addEventListener('unhandledrejection',e=>{if(e.reason instanceof ApiError)e.preventDefault()}); // Meldung steht schon da
 
-const settings={benutzer:[usersPage,'Benutzer'],zugriff:[httpsPage,'Zugriff von außen'],steam:[steamPage,'Steam-Konto'],curseforge:[cursePage,'CurseForge'],protokoll:[auditPage,'Protokoll']};
-const adminPages={neu:[addPage,'Neuer Server'],einstellungen:[tab=>settingsPage(settings,tab),'Einstellungen']};
-const pages={konto:[accountPage,'Mein Konto']};
+const settings={__proto__:null,benutzer:[usersPage,'Benutzer'],zugriff:[httpsPage,'Zugriff von außen'],steam:[steamPage,'Steam-Konto'],curseforge:[cursePage,'CurseForge'],protokoll:[auditPage,'Protokoll']};
+const adminPages={__proto__:null,neu:[addPage,'Neuer Server'],einstellungen:[tab=>settingsPage(settings,tab),'Einstellungen']};
+const pages={__proto__:null,konto:[accountPage,'Mein Konto']};
 const parts=()=>location.hash.replace(/^#\/?/,'').split('/').map(x=>{try{return decodeURIComponent(x)}catch{return x}});
-let page={},shown='';const games={};
+let page={},shown='';const games=Object.create(null);
 
 function menu(){const [a,b]=parts(),side=$('side'),link=(path,on,...kids)=>h('a',{href:'#'+path,'aria-current':on?'page':null},...kids);
 const items=[link('/',false,'InstanceForge'),link('/',a=='','Übersicht'),

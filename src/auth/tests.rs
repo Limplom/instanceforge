@@ -343,6 +343,7 @@ async fn behind_https_proxy() {
         assert_eq!(headers["x-content-type-options"], "nosniff");
         assert!(!headers["x-web"].is_empty(), "daran merkt ein offener Tab, dass das Panel neu ist");
         assert!(headers["content-security-policy"].to_str().unwrap().contains("frame-ancestors 'none'"));
+        assert!(!headers["content-security-policy"].to_str().unwrap().split([' ', ';']).any(|w| w == "'unsafe-inline'" || w == "https:"), "nur bekannte Quellen");
         (code, headers.get(SET_COOKIE).map(|v| v.to_str().unwrap().to_owned()).unwrap_or_default())
     };
     assert!(login("127.0.0.1", "203.0.113.7", "https", PASSWORD).await.1.ends_with("; Secure"));
