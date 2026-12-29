@@ -781,7 +781,7 @@ mod tests {
         let t = Test::new().await;
         put(&t.p, "world/level.dat", "alt");
         let size = ServerDir::open(&root(&t.p)).unwrap().capacity().unwrap();
-        fs::File::create(root(&t.p).join("world/a")).unwrap().set_len(size).unwrap();
+        fs::File::create(root(&t.p).join("world/a")).unwrap().set_len(size + 1).unwrap();
         let (ok, text) = job(&t, json!({"do": "run"})).await;
         assert!(!ok && text.contains("größer aus"), "{text}");
         assert!(names(&t).is_empty(), "kein Rest");
