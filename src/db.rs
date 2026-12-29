@@ -9,7 +9,7 @@ impl Db {
     pub fn open(path: &Path) -> rusqlite::Result<Self> { Self::init(Connection::open(path)?) }
     /// Legt keine neue an. Das Panel darf dabei laufen.
     pub fn open_existing(path: &Path) -> rusqlite::Result<Self> { Self::init(Connection::open_with_flags(path, OpenFlags::default() & !OpenFlags::SQLITE_OPEN_CREATE)?) }
-    fn init(c: Connection) -> rusqlite::Result<Self> {
+    fn init(mut c: Connection) -> rusqlite::Result<Self> {
         c.pragma_update(None, "journal_mode", "WAL")?;
         c.pragma_update(None, "foreign_keys", true)?;
         c.execute_batch(include_str!("schema.sql"))?;
@@ -28,6 +28,7 @@ impl Db {
         if !c.column_exists(None, "sessions", "key_hash")? {
             c.execute_batch("BEGIN; DELETE FROM sessions; ALTER TABLE sessions ADD COLUMN key_hash TEXT NOT NULL DEFAULT ''; COMMIT;")?;
         }
+        crate::audit::prepare(&mut c)?;
         Ok(Self(Mutex::new(c)))
     }
     pub fn lock(&self) -> MutexGuard<'_, Connection> { self.0.lock().unwrap_or_else(|e| e.into_inner()) }
@@ -53,6 +54,23 @@ mod tests {
                 assert_eq!(main, [(want.to_owned(), "admin".to_owned())]);
                 assert_eq!(c.query_row("SELECT role FROM users WHERE name = 'admin'", [], |r| r.get::<_, String>(0)).unwrap(), if want == "admin" { "admin" } else { "user" });
             }
+        }
+    }
+
+    #[test]
+    fn old_activity_logs_survive() {
+        let dir = crate::files::TestDir::new();
+        let path = dir.0.join("panel.db");
+        Connection::open(&path).unwrap().execute_batch(
+            "CREATE TABLE audit (id INTEGER PRIMARY KEY, t INTEGER NOT NULL, user TEXT NOT NULL, server TEXT NOT NULL DEFAULT '', what TEXT NOT NULL, error TEXT NOT NULL DEFAULT '') STRICT;
+             INSERT INTO audit (id, t, user, what, error) VALUES (7, 5, 'kim', 'Server gestartet', ''), (8, 6, 'kim', 'Server gelöscht', ''), (9, 7, 'kim', 'Server gelöscht', 'Nein'), (10, 8, 'kim', 'Am Panel angemeldet', 'falsch');",
+        ).unwrap();
+        for _ in 0..2 {
+            let db = Db::open(&path).unwrap();
+            let c = db.lock();
+            let rows: Vec<(i64, i64, i64)> = c.prepare("SELECT id, n, kind FROM audit ORDER BY id").unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap().collect::<rusqlite::Result<_>>().unwrap();
+            assert_eq!(rows, [(7, 1, 0), (8, 1, 1), (9, 1, 3), (10, 1, 2)]);
+            assert_eq!(c.query_row("SELECT sum(n) FROM audit_days", [], |r| r.get::<_, i64>(0)).unwrap(), 4);
         }
     }
 

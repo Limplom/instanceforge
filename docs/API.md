@@ -116,9 +116,13 @@ Everything else is reserved for admins, including `settings` for backups.
 **POST `/api/servers/{n}/users`** `{name, rights: [key…]}` assigns or replaces the rights; prerequisites are added automatically. `{name, remove: true}` revokes access, even if there is none. Response as for GET. 400: unknown right, unknown user, admin, wrong format. The server's activity log records granting, changing (with the added and removed rights) and revoking access.
 
 ## Activity log
-**GET `/api/audit?server=&user=&offset=`** → `{rows: [{t, user, server, what, error}], next, total, servers, users}`. Newest first, 100 per page; `next` is the next `offset` or `null`; `servers` and `users` are the values for the filters (unfiltered). `t` in seconds, `error` empty on success.
+**GET `/api/audit?server=&user=&offset=`** → `{rows: [{t, user, server, what, error, n, last}], next, total, servers, users}`. Newest first, 100 per page; `next` is the next `offset` or `null`; `servers` and `users` are the values for the filters (unfiltered). `t` in seconds, `error` empty on success. `n`: how often the entry occurred, `last`: time of the last occurrence. `total` counts rows.
+
+If a user causes the same entry more than five times within ten minutes, the fifth one counts the rest. The log counts as full at 200,000 rows. From then on, users with more than 20,000 rows replace one of their own with each new row; others may still add theirs. Only at 400,000 rows, the absolute limit, does the user with the most rows give way. What goes is a random row from the user’s fullest day, everyday actions and failed attempts well before important ones. A row `Protokoll voll: …` (log full) in its place says how many are missing. Failed sign-ins count separately, because strangers can cause them under any name. Texts longer than 500 bytes (errors: 250) end in `…`.
 
 Every `POST` by a signed-in user and every backup download is recorded with its result, including rejected ones. Sign-in attempts with an unknown name are listed under `unbekannt` (unknown), without the text typed in. Passwords, codes, keys and the Steam account name never get in. `reset-password` on the machine is listed under `(Panel)`. Entries outlive deleted users and servers. The texts are German, for example `Server gestartet` (server started), `Konsolenbefehl: say hallo` (console command) or `Config geändert: max-players: 20 → 7` (config changed).
+
+Everything except viewing is limited per user: 1,000 actions at once, then five per second. Beyond that a request waits up to 10 seconds; only when more are waiting is it rejected with 429. The log notes that the panel is slowing someone down.
 
 ## Machine and versions
 **GET `/api/stats`** → `{cpu: percent, cores, ram: [used, total], disk: [used, total]}` in bytes.

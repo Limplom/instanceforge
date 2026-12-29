@@ -1,4 +1,5 @@
 //! Anmeldung, Sitzungen, Benutzer und ihre Rechte auf den Servern.
+mod pace;
 mod password;
 mod rights;
 #[cfg(test)]
@@ -10,10 +11,11 @@ pub mod testing;
 mod tests;
 pub mod twofactor;
 mod users;
+pub use pace::Pace;
 pub use password::{hash, random as random_password};
 pub use rights::{Right, Rights, of_user};
 
-use crate::{error::{Error, Result}, model::Role, state::AppState};
+use crate::{audit, error::{Error, Result}, model::Role, state::AppState};
 use axum::{
     Router,
     body::{Body, Bytes, HttpBody},
@@ -62,7 +64,15 @@ fn signed_out() -> Error { Error::User(StatusCode::UNAUTHORIZED, "Bitte anmelden
 impl FromRequestParts<AppState> for User {
     type Rejection = Error;
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self> {
-        session::user_of(state, parts)?.ok_or_else(signed_out)
+        let user = session::user_of(state, parts)?.ok_or_else(signed_out)?;
+        // Alles, was im Protokoll landet. Dazu gehört auch das Herunterladen von Backups
+        if parts.method == Method::GET && !parts.uri.path().contains("/backups/") { return Ok(user); }
+        let (wait, note) = state.pace.next(&user.name, Instant::now());
+        if note { audit::record(state, &user.name, "", "Sehr viele Aktionen in kurzer Zeit, das Panel bremst", ""); }
+        let wait = wait.ok_or_else(pace::too_many)?;
+        if wait.is_zero() { return Ok(user); }
+        tokio::time::sleep(wait).await;
+        session::user_of(state, parts)?.ok_or_else(signed_out) // inzwischen kann er abgemeldet sein
     }
 }
 

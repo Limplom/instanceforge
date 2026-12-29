@@ -94,6 +94,8 @@ A game server must not fill the machine's disk: the panel could no longer write 
 - New endpoints under `/api/servers/{n}` belong in the table in `auth/rights_tests.rs`, otherwise `table_is_complete` fails.
 - Texts seen by users without admin rights (errors, console, `last` for backups) do not name paths on the machine.
 - Rejected attempts belong in the activity log: use `User` or `Access` (not `Admin`), check in the handler and pass the result through `audit::record_result`.
+- Frequent, harmless actions belong in `audit::EVERYDAY_TEXTS`. Everything else counts as important and is kept longer when the log is full.
+- `auth::User` slows down floods (`auth/pace.rs`) for everything except `GET`. A `GET` that writes to the log has to be added there, like backup downloads.
 - In `main::app`, new routes go before the layer `require_panel_header`.
 
 ## Modules and responsibilities

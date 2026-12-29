@@ -44,7 +44,10 @@ CREATE TABLE IF NOT EXISTS audit (
   user TEXT NOT NULL,                     -- bewusst ohne Fremdschlüssel: Einträge überleben gelöschte Benutzer und Server
   server TEXT NOT NULL DEFAULT '',
   what TEXT NOT NULL,
-  error TEXT NOT NULL DEFAULT ''
+  error TEXT NOT NULL DEFAULT '',
+  n INTEGER NOT NULL DEFAULT 1,           -- so oft kam dieser Eintrag vor, zuletzt um `last`
+  last INTEGER NOT NULL DEFAULT 0,
+  kind INTEGER NOT NULL DEFAULT 1         -- Art, siehe audit.rs
 ) STRICT;
 CREATE INDEX IF NOT EXISTS audit_server ON audit(server, id);
 CREATE TABLE IF NOT EXISTS curseforge (
