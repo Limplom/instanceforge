@@ -3,6 +3,7 @@
 //! seinem eigenen Datenordner. Nur diese Dateien ersetzt und löscht es, alles andere gehört dem Benutzer.
 use super::{Change, Item};
 use crate::{
+    auth::{Access, Right},
     archive::{Archive, Limits},
     error::{Error, Result},
     fetch::{Fetch, Hosts, gateway},
@@ -129,13 +130,14 @@ fn find<'a>(index: &'a Index, text: &str, offset: usize) -> (Vec<&'a Package>, u
     (found.iter().skip(offset).take(PAGE).map(|f| f.1).collect(), found.len())
 }
 
-pub async fn change(state: &AppState, spec: &ServerSpec, community: &str, change: Change) -> Result<Value> {
+pub async fn change(state: &AppState, spec: &ServerSpec, community: &str, a: &Access, change: Change) -> Result<Value> {
     if let Change::Add { id, .. } | Change::Remove { id, .. } = &change && !valid_id(id) { return Err(Error::bad("Unbekannte Mod")); }
     let live = state.servers.get(&spec.name);
     let idle = || if matches!(live.state(), Phase::Installing | Phase::Updating | Phase::Restoring) { Err(Error::conflict("Server arbeitet gerade")) } else { Ok(()) };
     idle()?;
     let _files = live.files.lock().await;
     idle()?;
+    a.require(Right::Mods)?; // mehrere Aufträge warten hier aufeinander
     let store = servers::store(state, &spec.name);
     let missing = match change {
         Change::Remove { id, .. } => { remove(state, spec, id).await?; Vec::new() }

@@ -4,6 +4,7 @@
 //! wieder weg. Die ersetzten Dateien liegen so lange im Datenordner des Panels.
 use super::{Change, Item};
 use crate::{
+    auth::{Access, Right},
     archive::{Archive, Limits},
     error::{Error, Result},
     fetch::{Fetch, Hosts, Sum, gateway, hex},
@@ -213,12 +214,13 @@ pub async fn list(state: &AppState, spec: &ServerSpec) -> Result<Vec<Item>> {
     Ok(items)
 }
 
-pub async fn change(state: &AppState, spec: &ServerSpec, change: Change) -> Result<Value> {
+pub async fn change(state: &AppState, spec: &ServerSpec, a: &Access, change: Change) -> Result<Value> {
     let live = state.servers.get(&spec.name);
     let idle = || if matches!(live.state(), Phase::Installing | Phase::Updating | Phase::Restoring) { Err(Error::conflict("Server arbeitet gerade")) } else { Ok(()) };
     idle()?;
     let _files = live.files.lock().await;
     idle()?;
+    a.require(Right::Mods)?; // mehrere Aufträge warten hier aufeinander
     let (dir, store) = (servers::dir(state, &spec.name)?, servers::store(state, &spec.name));
     let mut record = Record::load(&store)?;
     // Oxide wechselt nur bei gestopptem Server. Ist es eingerichtet, läuft es also auch

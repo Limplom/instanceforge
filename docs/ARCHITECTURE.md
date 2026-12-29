@@ -98,7 +98,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 | `curseforge` | key per profile and requests made with it |
 | `servers` | create, delete, states, start, stop, console, config, player lists; `files_api` file manager, upload and import, `backups` backups |
 
-Whoever changes server files holds `live.files.lock()`; longer work on a stopped server reserves it with `live.reserve(State::…)`. Backups use `live.begin_backup`: a running server stays `running` and reports `backup: true`; if it ends midway, it stays reserved as `backup` until the end.
+Whoever changes server files holds `live.files.lock()` and, for a request, checks the right again once the lock is there; longer work on a stopped server reserves it with `live.reserve(State::…)`. Backups use `live.begin_backup`: a running server stays `running` and reports `backup: true`; if it ends midway, it stays reserved as `backup` until the end.
 
 ## Way of working
 - Done means: `cargo build`, `cargo test`, `cargo clippy` without new warnings in your own module (unused code does not count), behaviour backed by tests.

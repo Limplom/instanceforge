@@ -281,6 +281,7 @@ async fn run_action(state: &AppState, a: &Access, action: &str, j: &Input) -> An
         "cmd" => manager::command(state, name, &text(j, "cmd")).await?,
         "port" => {
             let _files = live.files.lock().await;
+            a.require_admin()?; // das Warten kann dauern
             let mut s = spec(state, name)?;
             (s.port, s.ram, s.cores) = (port(j, s.kind)?, whole(j, "ram")?, whole(j, "cores")?);
             if j.contains_key("ports") { s.ports = more_ports(j, s.port)?; }
@@ -291,6 +292,7 @@ async fn run_action(state: &AppState, a: &Access, action: &str, j: &Input) -> An
         }
         "command" => {
             let _files = live.files.lock().await;
+            a.require_admin()?; // das Warten kann dauern
             let (mut s, cmd) = (spec(state, name)?, text(j, "cmd"));
             if !matches!(s.kind, Kind::Manual | Kind::Steam) { return Err(Error::bad("Nur für Steam-Server und eigene Server")); }
             if cmd.is_empty() { return Err(Error::bad("Startbefehl fehlt")); }
@@ -316,6 +318,7 @@ async fn run_action(state: &AppState, a: &Access, action: &str, j: &Input) -> An
             if spec(state, name)?.kind != Kind::Steam { return Err(Error::bad("Nur für Steam-Server")); }
             let _reserved = live.reserve(Phase::Updating)?;
             let _files = live.files.lock().await;
+            a.require_admin()?; // das Warten kann dauern
             let mut s = spec(state, name)?;
             s.steam.account = (j.get("use") == Some(&true.into())).then(|| user.name.clone());
             manager::save_spec(state, &s)?;
@@ -323,6 +326,7 @@ async fn run_action(state: &AppState, a: &Access, action: &str, j: &Input) -> An
         "delete" => {
             let _reserved = live.reserve(Phase::Stopping)?;
             let _files = live.files.lock().await;
+            a.require_admin()?; // das Warten kann dauern
             state.runtime.remove(name).await?;
             let (root, store, n) = (manager::root(state), store(state, name), name.to_owned());
             tokio::task::spawn_blocking(move || {
@@ -360,8 +364,9 @@ async fn set_config(State(state): State<AppState>, a: Access, Json(j): Json<Inpu
 async fn save_config(state: &AppState, a: &Access, j: &Input) -> Answer {
     // Der Schalter der Whitelist gehört in der Oberfläche zu den Spielerlisten
     let whitelist = !j.is_empty() && j.keys().all(|k| k == "white-list");
-    a.require(if whitelist && a.rights()?.has(Right::Players) { Right::Players } else { Right::Config })?;
-    if spec(state, &a.server)?.kind == Kind::Steam { return games::api::save(state, &a.server, j).await; }
+    let right = if whitelist && a.rights()?.has(Right::Players) { Right::Players } else { Right::Config };
+    a.require(right)?;
+    if spec(state, &a.server)?.kind == Kind::Steam { return games::api::save(state, a, j).await; }
     let live = state.servers.get(&a.server);
     let (d, store) = (dir(state, &a.server)?, store(state, &a.server));
     {
@@ -374,6 +379,7 @@ async fn save_config(state: &AppState, a: &Access, j: &Input) -> Answer {
     }
     let _files = live.files.lock().await;
     let _notes = live.notes.lock().await;
+    a.require(right)?; // das Warten kann dauern
     let new = properties::check(&d, &spec(state, &a.server)?, j)?;
     if live.state() == Phase::Stopped {
         properties::save(&d, &store, &new)?;
@@ -420,6 +426,7 @@ async fn change_player(state: &AppState, a: &Access, r: &players::Request) -> An
     minecraft_only(state, &a.server)?;
     let live = state.servers.get(&a.server);
     let _files = live.files.lock().await;
+    a.require(Right::Players)?; // das Warten kann dauern
     let d = dir(state, &a.server)?;
     let change = players::Change::new(&d, r)?;
     match live.state() {

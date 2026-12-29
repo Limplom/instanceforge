@@ -107,8 +107,8 @@ async fn change(State(state): State<AppState>, a: Access, Json(c): Json<Change>)
             let spec = servers::spec(&state, &a.server)?;
             match source(&spec)? {
                 Mods::Workshop { app, layout } => workshop::change(&state, &spec, *app, *layout, &a.user.name, c).await,
-                Mods::Thunderstore { community } => thunderstore::change(&state, &spec, community, c).await,
-                Mods::Umod => umod::change(&state, &spec, c).await,
+                Mods::Thunderstore { community } => thunderstore::change(&state, &spec, community, &a, c).await,
+                Mods::Umod => umod::change(&state, &spec, &a, c).await,
             }
         }.await;
         audit::record_result(&state, &a.user.name, &a.server, &what, result.map(Json))

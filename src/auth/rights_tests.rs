@@ -221,7 +221,7 @@ fn routes() -> std::collections::BTreeSet<(String, String)> {
 
 /// Neue Endpunkte und Aktionen müssen in den Tabellen oben stehen.
 #[test]
-fn tables_are_complete() {
+fn table_is_complete() {
     let mut found = routes();
     assert!(found.remove(&("POST".into(), "/api/servers/{n}/{action}".into())));
     let actions = include_str!("../servers/mod.rs").split("async fn run_action").nth(1).unwrap().split("async fn config").next().unwrap();
@@ -405,4 +405,35 @@ async fn revoking_works_at_once() {
     let demote = || { t.p.state.db.lock().execute("UPDATE users SET role = 'user' WHERE name = 'vize'", []).unwrap(); };
     assert_eq!(slow(&t, request, demote).await.0, MISSING);
     assert_eq!(t.p.get("/api/servers", &kim).await.1, json!([]));
+}
+
+/// Aufträge, die auf einen anderen warten, gelten nicht mehr, wenn das Recht inzwischen weg ist.
+#[tokio::test]
+async fn waiting_requests_lose_their_rights() {
+    let (t, _) = panel().await;
+    t.p.user("vize", Role::Admin);
+    let live = t.p.state.servers.get("mc");
+    let before = crate::servers::tests::spec_of(&t.p.state, "mc");
+    let revoked = ("DELETE FROM access; UPDATE users SET role = 'user' WHERE name = 'vize'", (MISSING, json!({"error": "Server nicht gefunden"})));
+    // Neues Passwort durch einen Admin: Die Rechte bleiben, die Sitzung ist weg
+    let ended = ("DELETE FROM sessions WHERE user IN ('kim', 'vize')", (StatusCode::UNAUTHORIZED, json!({"error": "Bitte anmelden"})));
+    let mut wrong = Vec::new();
+    for (sql, want) in [ended, revoked] {
+        if !wrong.is_empty() { break; }
+        for (who, path, body) in [("kim", "save", json!({"path": "a.txt", "text": "x"})), ("kim", "config", json!({"motd": "x"})), ("kim", "players", json!({"list": "banned", "name": "kim", "remove": true})),
+            ("kim", "mods", json!({"id": "x"})), ("vize", "command", json!({"cmd": "id"})), ("vize", "port", json!({"port": "25599", "ram": "2"})), ("vize", "delete", json!({}))] {
+            t.p.grant("kim", "mc", "files config players mods");
+            t.p.state.db.lock().execute("UPDATE users SET role = 'admin' WHERE name = 'vize'", []).unwrap();
+            let (cookie, busy) = (t.p.session(who), live.files.lock().await);
+            let (got, ()) = tokio::join!(call(&t.p, &cookie, "POST", path, &body), async {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                t.p.state.db.lock().execute_batch(sql).unwrap();
+                drop(busy);
+            });
+            if got != want { wrong.push(format!("{path}: {} {}", got.0, got.1)); if path == "delete" { break; } }
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
+    assert!(!t.p.state.config.data.join("servers/mc/a.txt").exists());
+    assert_eq!(crate::servers::tests::spec_of(&t.p.state, "mc"), before);
 }
