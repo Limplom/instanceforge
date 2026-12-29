@@ -74,6 +74,23 @@ class Oberflaeche(PanelTest):
             self.geh(b, "/einstellungen/protokoll", "tbody tr"); self.assertIn("onerror", b.inner_text("tbody"))
             self.sauber(b)
 
+    def test_richtungszeichen_sind_sichtbar(self):
+        """Sonst zeigt die Liste „Pluginsj.exe“ an, wo etwas anderes liegt"""
+        s = self.server("fabric", version="26.4.1")
+        name = f"Bild{DREH}gnp.jar"
+        with open(f"{s.ordner}/{name}", "w") as f: f.write("x")
+        s.post("/save", {"path": name, "text": "y"})
+        p = basis.quelle.projekt("DREH", "Mod" + DREH + "dom", spiele=["26.4.1"])
+        self.addCleanup(basis.quelle.projekte.pop, p)
+        b = self.seite()
+        self.geh(b, f"/server/{s.name}/dateien", ".entry")
+        eintrag = b.locator(".entry", has_text="gnp.jar")
+        self.assertEqual(eintrag.inner_text(), "Bild\ufffdgnp.jar")
+        eintrag.click(); self.assertEqual(b.input_value("textarea"), "y", "geöffnet wird trotzdem die richtige Datei")
+        self.geh(b, "/einstellungen/protokoll", "tbody tr")
+        self.assertNotIn(DREH, b.inner_text("tbody"))
+        self.geh(b, f"/server/{s.name}/mods", ".hit"); b.fill(".finder input", DREH); b.wait_for_selector(".hit:has-text('dom')"); self.assertNotIn(DREH, b.evaluate("document.querySelector('#page').innerHTML"))
+
     def test_konsole_haelt_den_browser_nicht_an(self):
         """Jede Zeile mit [Panel] geht durch die Übersetzung, auch wenn ein Plugin sie schreibt"""
         st = self.server("steam", cmd="head -c 4000 /dev/zero | tr '\\0' . | sed 's/^/[Panel] /'; echo; echo fertig; sleep 60")

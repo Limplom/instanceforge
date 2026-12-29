@@ -1,6 +1,6 @@
 // Seite eines Servers
 import{tr,lang}from'./i18n.js';
-import{h,raw,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,secret,ramHint,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER}from'./ui.js';
+import{h,raw,plain,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,secret,ramHint,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER}from'./ui.js';
 import{MC,games}from'./games.js';
 import{results,ownPack}from'./mods.js';
 import{addons}from'./addons.js';
@@ -34,7 +34,7 @@ function konsole({s,url,body,tick,game}){const log=h('pre',{class:'console',tabI
 if(game.notes?.length)body.append(h('div',{class:'hint'},game.notes.map(t=>h('p',{},t))));
 body.append(log);if(s.rights.includes('command'))body.append(form({class:'prompt'},async()=>{const cmd=line.value;if(!cmd)return;line.value='';try{await api(url('cmd'),{cmd});tick()}catch(e){line.value=cmd;throw e}},line));
 const quick=game.commands?.length&&s.rights.includes('command')&&h('div',{class:'actions quick'},game.commands.map(c=>h('button',{onclick:async e=>{let cmd=c.cmd;if(cmd.includes('{text}')){const t=await prompt_(c.label);if(!t)return;cmd=cmd.replaceAll('{text}',t)}await api(url('cmd'),{cmd});toast(`„${c.label}“ gesendet.`);tick()}},c.label)));if(quick)body.append(quick);
-return{tick(j){if(quick)quick.hidden=j.state!='running';const end=first||log.scrollTop+log.clientHeight>=log.scrollHeight-20,t=j.log?.replace(/^\[Panel\] .*/gm,x=>tr(x))||tr('Noch keine Ausgabe. Sie erscheint hier, sobald der Server startet.');if(log.textContent!=t)log.textContent=t;if(end)log.scrollTop=log.scrollHeight;first=false}}}
+return{tick(j){if(quick)quick.hidden=j.state!='running';const end=first||log.scrollTop+log.clientHeight>=log.scrollHeight-20,t=plain(j.log)?.replace(/^\[Panel\] .*/gm,x=>tr(x))||tr('Noch keine Ausgabe. Sie erscheint hier, sobald der Server startet.');if(log.textContent!=t)log.textContent=t;if(end)log.scrollTop=log.scrollHeight;first=false}}}
 
 function config({s,url,body,game}){const box=h('div'),msg=h('span',{class:'muted',role:'status'}),b=h('button',{class:'primary'},'Config speichern'),find=h('input',{type:'search',placeholder:'Einstellung suchen','aria-label':'Einstellung suchen'});let rows=[],dirty=new Set();
 const value=i=>i.type=='checkbox'?String(i.checked):i.value;
