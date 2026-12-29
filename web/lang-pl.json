@@ -861,6 +861,7 @@
 "[Panel] Zweiter Versuch für die fehlenden Mods ...": "[Panel] Druga próba pobrania brakujących modów ...",
 "[Panel] {0}": "[Panel] {t0}",
 "[Panel] {0} Mods ließen sich nicht laden, Einzelheiten stehen darüber.": "[Panel] Liczba modów, których nie udało się pobrać: {0}. Szczegóły są powyżej.",
+"[Panel] {0}: Der Dateiname bei Steam führt aus dem Ordner der Mod hinaus. Das Panel lädt den Eintrag nicht.": "[Panel] {0}: nazwa pliku w Steam prowadzi poza folder moda. Panel nie pobiera tego elementu.",
 "ab {0}": "od {0}",
 "an": "włączone",
 "auch für Spieler gedacht": "także dla graczy",

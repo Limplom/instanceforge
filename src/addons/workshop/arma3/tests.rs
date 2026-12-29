@@ -6,7 +6,7 @@ use std::{fs, path::PathBuf};
 
 /// Was Steam als Dateinamen nennt. 24 kennt es nicht.
 pub fn filename(id: &str) -> &'static str {
-    match id { "22" | "23" => "[SP%2fCOOP]%20Mein%20Einsatz%20v3%2e05.Altis.pbo", _ => "" }
+    match id { "22" | "23" => "[SP%2fCOOP]%20Mein%20Einsatz%20v3%2e05.Altis.pbo", "27" => "../../../../../../account/x.Altis.pbo", "28" => "/account/x.Altis.pbo", _ => "" }
 }
 
 /// Einträge wie im echten Workshop: 20 und 21 sind Mods mit gemeinsamem Schlüssel, 22 bis 24 Szenarien, 25 ist nichts davon.
@@ -21,7 +21,7 @@ pub fn download(at: &Path, id: &str) {
         "21" => { put("addons/b.pbo", "b"); put("keys/team.bikey", "team"); put("Key/Zwei.BIKEY", "zwei"); put("keys/hand.bikey", "neu"); }
         "22" | "23" | "24" => put("910167825029159163_legacy.bin", id),
         "25" => put("liesmich.txt", "?"),
-        "1" | "26" => put("addons/ohne.pbo", "o"),
+        "1" | "26" | "27" | "28" => put("addons/ohne.pbo", "o"),
         _ => {}
     }
 }
@@ -55,6 +55,17 @@ fn start(t: &Test) -> Vec<String> {
     let out = std::process::Command::new(&words[0]).args(&words[1..]).current_dir(t.root()).output().unwrap();
     assert!(out.status.success() && out.stderr.is_empty(), "{}", String::from_utf8_lossy(&out.stderr));
     String::from_utf8(out.stdout).unwrap().lines().map(Into::into).collect()
+}
+
+/// DepotDownloader legt die Datei unter dem Namen ab, den Steam nennt, und bestimmt hat ihn der Autor.
+#[tokio::test]
+async fn names_leading_outside_are_not_loaded() {
+    let t = server("./arma3server_x64").await;
+    t.ok(json!({"do": "add", "id": "27 28 26"})).await;
+    let there = ["26", "27", "28"].map(|id| t.root().join(folder(APP, id)).exists());
+    let text = t.p.state.servers.get("s").text();
+    assert_eq!(there, [true, false, false], "{text}");
+    assert!(text.contains("Titel 27: Der Dateiname") && text.contains("2 Mods ließen sich nicht laden"), "{text}");
 }
 
 #[tokio::test]
