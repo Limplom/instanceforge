@@ -45,10 +45,11 @@ checkWeb(r);clock.own=Date.parse(r.headers.get('date'))||0;clock.here=Date.now()
 if(!r.ok){if(r.status==401&&url!='/api/login'){if(session.me)location.reload()}else if(!quiet)toast(j.error||`Fehler ${r.status}`,true);throw new ApiError(r.status,j.error||`Fehler ${r.status}`)}
 return j}
 
-/// Rückfrage vor Aktionen, die etwas ersetzen oder löschen
-export function ask(title,text,label,danger){const d=$('ask');return new Promise(done=>{const end=v=>{d.onclose=null;d.close();done(v)};
-d.replaceChildren(h('h2',{},title),h('p',{},text),h('div',{class:'actions'},h('button',{onclick:()=>end(false)},'Abbrechen'),h('button',{class:'primary'+(danger?' danger':''),onclick:()=>end(true)},label)));
-d.onclose=()=>done(false);d.showModal()})}
+/// Rückfrage vor Aktionen, die etwas ersetzen oder löschen. Mit name geht es erst weiter, wenn er genau so eingetippt ist
+export function ask(title,text,label,danger,name){const d=$('ask');return new Promise(done=>{const end=v=>{d.onclose=null;d.close();done(v)};
+const go=h('button',{class:'primary'+(danger?' danger':''),disabled:!!name},label),i=name&&h('input',{autocomplete:'off',autocapitalize:'off',spellcheck:false,oninput:()=>{go.disabled=i.value.trim()!=name}});
+d.replaceChildren(form({},()=>{if(!go.disabled)end(true)},h('h2',{},title),h('p',{},text),i&&field(`Gib zur Bestätigung „${name}“ ein`,i),h('div',{class:'actions'},h('button',{type:'button',onclick:()=>end(false)},'Abbrechen'),go)));
+d.onclose=()=>done(false);d.showModal();i?.focus()})}
 
 /// Fragt nach einer Zeile Text, null bei Abbruch
 export function prompt_(title){const d=$('ask'),i=h('input',{required:true,maxLength:200,'aria-label':title});return new Promise(done=>{const end=v=>{d.onclose=null;d.close();done(v)};

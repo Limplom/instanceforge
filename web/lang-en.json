@@ -443,6 +443,7 @@
 "Gespeichert. Manche Spiele lesen die Liste erst beim nächsten Neustart.": "Saved. Some games only read the list on the next restart.",
 "Gesperrt, weil es Mods oder fremde Inhalte lädt. Dafür brauchst du das Recht „Mods und Plugins installieren“.": "Locked because it loads mods or content from elsewhere. It requires the permission “Install mods and plugins”.",
 "Gib den aktuellen Code aus der Steam-App auf deinem Handy ein.": "Enter the current code from the Steam app on your phone.",
+"Gib zur Bestätigung „{0}“ ein": "Type “{0}” to confirm",
 "Gibt fast volle Kontrolle über diesen Server.": "Gives almost full control over this server.",
 "Gilt ab dem nächsten Start.": "Takes effect on the next start.",
 "Gilt auch für die Felder unter „Config“, die Mods oder fremde Karten laden.": "Also applies to the fields under “Config” that load mods or maps from elsewhere.",

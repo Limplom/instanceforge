@@ -292,6 +292,20 @@ class Oberflaeche(PanelTest):
         s.wait_for_selector("text=Noch kein Schlüssel hinterlegt."); s.wait_for_selector("#page input[type=password]")
         self.sauber(s)
 
+    def test_server_loeschen(self):
+        """Erst der eingetippte Name gibt den Knopf frei, auch die Eingabetaste umgeht das nicht"""
+        srv = self.server("vanilla"); s = self.seite()
+        auf = lambda: s.click("#page button:text-is('Server löschen')")
+        da = lambda: srv.name in [x["name"] for x in self.gut(self.admin.get("/api/servers")).json]
+        self.geh(s, f"/server/{srv.name}/einstellungen", "text=Löscht den Server samt Welt"); auf()
+        knopf = s.locator("dialog button.danger"); self.assertTrue(knopf.is_disabled())
+        s.fill("dialog input", srv.name[:-1]); s.press("dialog input", "Enter"); self.assertTrue(knopf.is_disabled())
+        if os.environ.get("BILDER"): s.screenshot(path=os.environ["BILDER"] + "/loeschen.png")
+        s.click("dialog button:has-text('Abbrechen')"); self.assertTrue(da()); auf()
+        self.assertTrue(knopf.is_disabled()); s.fill("dialog input", srv.name); knopf.click()
+        s.wait_for_selector("h1:text-is('Server')"); self.assertFalse(da())
+        self.sauber(s)
+
     def test_curseforge_suche(self):
         """Quelle wechseln: ohne Schlüssel ein Hinweis, mit Schlüssel Treffer bis zur Einrichtung"""
         a, t = self.benutzer("admin"), self.kennung("Cfs").lower()

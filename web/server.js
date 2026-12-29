@@ -142,7 +142,7 @@ if(!mc){const cmd=h('textarea',{class:'command',rows:4,value:s.cmd||'',spellchec
 body.append(panel('Startbefehl',form({class:'stack'},async()=>{await api(url('command'),{cmd:cmd.value});s.cmd=cmd.value;toast('Startbefehl gespeichert. Gilt ab dem nächsten Start.')},
 h('p',{class:'lead'},'{PORT} ersetzt das Panel durch den Port. Viele Werte daraus stehen auch unter „Config“ und lassen sich dort einfacher ändern.'),cmd,
 h('div',{class:'actions'},h('button',{class:'primary'},'Startbefehl speichern'),own&&h('button',{type:'button',onclick:()=>{cmd.value=own;toast('Vorlage eingesetzt, noch nicht gespeichert.')}},'Vorlage einsetzen')))))}
-body.append(panel('Version und Serverdateien',soft),panel('Server löschen',h('div',{class:'stack',style:'margin-top:4px'},h('p',{class:'lead'},'Löscht den Server samt Welt. Backups bleiben am Speicherort liegen.'),h('button',{class:'danger',onclick:async()=>{if(await ask(`„${s.name}“ löschen?`,'Der Server und seine Welt sind danach endgültig weg.','Server löschen',true)){await api(url('delete'),{});go('/')}}},'Server löschen'))))}
+body.append(panel('Version und Serverdateien',soft),panel('Server löschen',h('div',{class:'stack',style:'margin-top:4px'},h('p',{class:'lead'},'Löscht den Server samt Welt. Backups bleiben am Speicherort liegen.'),h('button',{class:'danger',onclick:async()=>{if(await ask(`„${s.name}“ löschen?`,'Der Server und seine Welt sind danach endgültig weg.','Server löschen',true,s.name)){await api(url('delete'),{});go('/')}}},'Server löschen'))))}
 
 /// Wer darf auf diesen Server, und was genau
 function zugriff({s,url,game}){const people=h('div',{class:'wide'}),add=h('div',{class:'wide'}),open=new Set();
