@@ -1,6 +1,6 @@
 // Einstieg: Anmeldung, Menü, Seitenwechsel, regelmäßiges Aktualisieren
 import{tr,setLang,setLook}from'./i18n.js';
-import{setKey,web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
+import{setKey,isJava,web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
 import{serverPage}from'./server.js';
 import{addPage}from'./add.js';
 import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,settingsPage}from'./admin.js';
@@ -39,7 +39,7 @@ if(key!=location.hash)return;
 const s=a=='server'?session.servers.find(s=>s.name==b):null,p=pages[a]||isAdmin()&&adminPages[a];
 if(settings[a]&&isAdmin())return go('/einstellungen/'+a); // Adressen von früher
 if(a&&!s&&!p)return go('/');
-const game=s?.type=='steam'?games[s.name]??=await api(`/api/servers/${encodeURIComponent(s.name)}/game`,null,{quiet:true}).catch(()=>({})):{};if(key!=location.hash)return;
+const game=s&&!isJava(s)?games[s.name]??=await api(`/api/servers/${encodeURIComponent(s.name)}/game`,null,{quiet:true}).catch(()=>({})):{};if(key!=location.hash)return;
 shown=key.replace('#','')||'/';page=s?serverPage(s,c,game):p?p[0](b):overview();page.rights=s?.rights.join();page.server=s?.name;
 document.title=(s?s.name:tr(p?(a=='einstellungen'&&settings[b]||p)[1]:'Übersicht'))+' – InstanceForge';$('page').replaceChildren(page.e);menu();$('page').querySelector('.tabs [aria-current]')?.scrollIntoView({inline:'center'});scrollTo(0,0);if(s)page.tick().catch(()=>{});}
 

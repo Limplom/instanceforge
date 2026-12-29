@@ -24,7 +24,7 @@ let view={};const tick=async()=>{const j=await api(url('log'),null,{quiet:true})
 const ctl=controls(name,tick),kill=h('button',{class:'quiet danger',onclick:async()=>{if(loading?await ask('Laden abbrechen?','Was schon da ist, bleibt. Später geht es unter „Einstellungen“ weiter.','Laden abbrechen'):await ask('Server sofort beenden?','Nicht gespeicherte Spielstände gehen verloren. Normalerweise reicht „Stoppen“.','Sofort beenden',true)){await api(url('kill'),{});tick()}}});let loading;
 ctl.e.append(kill);
 function paint(j){loading=j.state=='installing';say(kill,loading?'Laden abbrechen':'Sofort beenden');light.set(j.state);use.set(j);ver.textContent=versionText(j.ver);who.textContent=playersText(j.players)+(j.players?.map?', '+tr(`Karte ${j.players.map}`):'');who.hidden=!j.players;who.title=j.players?.names?.join(', ')||'';hero.classList.toggle('off',j.state=='stopped');say(alert,j.problem||'');alert.hidden=!j.problem||j.state!='stopped';ctl.set(j.state,j.rights||s.rights);kill.hidden=!(j.rights||s.rights).includes('kill')||j.state=='stopped'}
-hero.append(cover(gameOf(s)),h('div',{},h('div',{class:'top'},h('div',{},h('h1',{},raw(name)),h('div',{class:'meta'},light.e,beta(gameOf(s)),who,ver,s.port?h('span',{},`Port ${s.port}`):null)),ctl.e),use.e));
+hero.append(cover(gameOf(s)),h('div',{},h('div',{class:'top'},h('div',{},h('h1',{},raw(name),beta(gameOf(s))),h('div',{class:'meta'},light.e,who,ver,s.port?h('span',{},`Port ${s.port}`):null)),ctl.e),use.e));
 const views={konsole,config,spieler,mods,backups,dateien,einstellungen};
 if(tab)view=views[tab]({s,url,body,tick,game})||{};else body.append(h('p',{class:'empty'},'Mehr hat ein Admin für dich auf diesem Server nicht freigegeben.'));
 paint(s);

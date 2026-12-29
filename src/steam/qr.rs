@@ -126,7 +126,10 @@ fetch() {
   if [ -d "$saved" ]; then mv "$saved" "$own" || return 1; fi
   depotdownloader "$@" -remember-password -dir "$dir" 2>&1 | tee /tmp/ausgabe || { code=${PIPESTATUS[0]}; return $((code ? code : 1)); }
   [ -d "$own" ] && rm -rf "$own/staging" "$saved" && mv "$own" "$saved" || return 1
-  grep -q '^Total downloaded: .* from [1-9][0-9]* depots' /tmp/ausgabe
+  grep -q '^Total downloaded: .* from [1-9][0-9]* depots' /tmp/ausgabe && return 0
+  # Ältere Einträge der Workshop sind eine einzelne Datei, dort fehlt die Zeile am Ende
+  local file; file=$(sed -n 's/^Downloading //p' /tmp/ausgabe | tail -n 1)
+  ! grep -q '^Total downloaded' /tmp/ausgabe && [ -n "$file" ] && [ -f "$dir/$file" ]
 }
 "#;
 pub const SERVER: &str = r#"
@@ -204,6 +207,25 @@ mod tests {
             write(bad);
             assert_eq!(stored(&t.0), None, "{bad:?}");
         }
+    }
+
+    /// Ältere Einträge der Workshop bestehen aus einer einzelnen Datei, dort fehlt die Zeile am Ende.
+    #[test]
+    fn fetch_knows_success() {
+        let t = crate::files::TestDir::new();
+        let root = t.0.to_str().unwrap();
+        let script = FETCH.replace("/account", &format!("{root}/account")).replace("/tmp/ausgabe", &format!("{root}/ausgabe"));
+        let run = |tool: &str| {
+            let all = format!("set -euo pipefail\nserver=s app=1\n{script}\ndepotdownloader() {{ mkdir -p {root}/x/.DepotDownloader; {tool}; }}\nif fetch mod1 {root}/x; then echo ja; else echo nein; fi");
+            let out = std::process::Command::new("bash").args(["-c", &all]).output().unwrap();
+            String::from_utf8(out.stdout).unwrap().lines().last().unwrap().to_owned()
+        };
+        assert_eq!(run("echo 'Downloading karte alt.bsp'"), "nein", "Datei fehlt");
+        assert_eq!(run(&format!("echo 'Downloading karte alt.bsp'; echo x > '{root}/x/karte alt.bsp'")), "ja");
+        assert_eq!(run("echo 'Total downloaded: 1 bytes (1 bytes uncompressed) from 1 depots'"), "ja");
+        assert_eq!(run("echo 'Downloading karte alt.bsp'; echo 'Total downloaded: 0 bytes (0 bytes uncompressed) from 0 depots'"), "nein");
+        assert_eq!(run("echo 'Kein Zugriff'"), "nein");
+        assert_eq!(run("exit 1"), "nein");
     }
 
     #[test]

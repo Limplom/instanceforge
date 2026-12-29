@@ -180,6 +180,15 @@ class Oberflaeche(PanelTest):
         s.goto(s.wurzel); s.wait_for_selector("#app:not([hidden])")
         self.assertEqual(s.fehler, [])
 
+    def test_reiter_ohne_java(self):
+        for typ, version, spieler in (("bedrock", "1.26.71.1", True), ("pumpkin", "0.3.1", False)):
+            zeile = {"name": typ, "type": typ, "game": typ, "state": "stopped", "ver": "", "version": version, "port": 1, "rights": ["console", "config", "players", "backup", "files"], "players": None}
+            eintrag = self.server("vanilla").eintrag() | zeile
+            spiel = {"has_config": True, "lists": [{"key": "a"}] if spieler else [], "commands": [], "notes": []}
+            s = self.seite(ersatz={"/game": spiel, typ + "/log": {"log": "", "state": "stopped"}, "/api/servers": [eintrag]}); s.goto(f"{s.wurzel}/#/server/{typ}")
+            s.wait_for_selector("text=Konsole")
+            self.assertEqual([s.get_by_role("link", name=n, exact=True).count() for n in ("Config", "Spieler")], [1, int(spieler)], typ)
+
     def test_backup_herunterladen(self):
         srv = self.server("vanilla")
         self.gut(self.admin.hochladen(srv.pfad + "/upload", "welt.txt", b"x")); self.gut(srv.post("/backups", {"do": "settings", "path": "", "src": "welt.txt"}))

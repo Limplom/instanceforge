@@ -11,6 +11,7 @@ SITE=/etc/caddy/$NAME.caddy
 MAIN=/etc/caddy/Caddyfile
 OWN=/usr/local/bin/caddy
 OWN_UNIT=/etc/systemd/system/caddy.service
+ADMIN=/var/lib/caddy/$NAME-admin.sock
 # Was hier umgestellt wurde, steht in $SITE, damit `off` genau das zurücknimmt
 UFW='# Port 80 und 443 in ufw geöffnet'
 FIREWALLD='# Port 80 und 443 in firewalld geöffnet'
@@ -105,6 +106,19 @@ EOF
 }
 is_own() { grep -qs "^# Angelegt von $NAME," "$OWN_UNIT"; }
 
+# Zieht die Verwaltung um, erreicht das Neuladen das laufende Caddy nicht mehr. Dann hilft nur ein Neustart
+apply() { systemctl reload-or-restart caddy || systemctl restart caddy; }
+# Caddys Verwaltung lauscht sonst auf 127.0.0.1:2019 und gibt jedem Programm auf diesem Rechner die Schlüssel der Zertifikate.
+# In eine eigene Caddyfile greift das Panel nicht ein: Dort dürfen globale Einstellungen nur einmal stehen
+write_site() {
+    {
+        if [ "$1" = private ]; then printf '{\n    admin unix/%s\n}\n' "$ADMIN"; fi
+        echo '# Vom Panel angelegt: Einstellungen, Zugriff von außen'
+        [ -z "$changed" ] || echo "$changed"
+        printf '%s {\n    encode gzip\n    header Strict-Transport-Security max-age=15552000\n    reverse_proxy %s\n}\n' "$DOMAIN" "$target"
+    } >"$SITE"
+}
+
 off() {
     [ -f "$SITE" ] || return 0
     if marked "$UFW"; then ufw delete allow 80,443/tcp >/dev/null 2>&1 || true; fi
@@ -112,11 +126,11 @@ off() {
     if marked "$SELINUX"; then setsebool -P httpd_can_network_connect 0 || true; fi
     rm -f "$SITE"; sed -i "\#^import $SITE\$#d" "$MAIN"
     # Eine leere Datei nimmt Caddy nicht an und behielte die alte Weiterleitung
-    if [ -s "$MAIN" ]; then systemctl reload-or-restart caddy || true; else systemctl disable --now --quiet caddy || true; fi
+    if [ -s "$MAIN" ]; then apply || true; else systemctl disable --now --quiet caddy || true; fi
 }
 
 on() {
-    local port who changed target fresh=''
+    local port who changed target admin fresh=''
     if ! [[ $DOMAIN =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$ ]]; then DOMAIN=''; fail name; return 1; fi
     report busy
     for port in 80 443; do
@@ -134,14 +148,14 @@ on() {
     changed=$(allow)
     target=$(sed -n "s/^${VARS}_LISTEN=//p" "/etc/$NAME.env" | sed 's/^0\.0\.0\.0:/127.0.0.1:/')
     grep -qxF "import $SITE" "$MAIN" 2>/dev/null || printf 'import %s\n' "$SITE" >>"$MAIN"
-    {
-        echo '# Vom Panel angelegt: Einstellungen, Zugriff von außen'
-        [ -z "$changed" ] || echo "$changed"
-        printf '%s {\n    encode gzip\n    header Strict-Transport-Security max-age=15552000\n    reverse_proxy %s\n}\n' "$DOMAIN" "$target"
-    } >"$SITE"
+    if grep -vxF "import $SITE" "$MAIN" | grep -q '[^[:space:]]'; then admin=shared; else admin=private; fi
+    write_site "$admin"
     if ! caddy validate --config "$MAIN" --adapter caddyfile; then off; fail caddy; return 1; fi
     systemctl enable --quiet caddy
-    systemctl reload-or-restart caddy || { fail caddy; return 1; }
+    apply && return 0
+    # Etwa wenn SELinux den Socket verbietet: lieber wie früher als gar nicht
+    if [ "$admin" = private ]; then write_site shared; systemctl restart caddy && return 0; fi
+    fail caddy; return 1
 }
 
 if [ "${1:-}" = --off ]; then

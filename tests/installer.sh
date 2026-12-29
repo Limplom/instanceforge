@@ -64,4 +64,9 @@ for text in 'a.example {' 'a.example, b.example' 'a.example}' '{$HOME}.example' 
 done
 printf 'a.example\nimport /etc/shadow\n' >"$wish"; check "https.sh nimmt nur die erste Zeile" "$(https | head -n 1)$(grep -c shadow /etc/caddy/*.caddy)" "ready a.example Caddyfile0"
 ln -sf /etc/shadow "$wish"; check "https.sh verrät keine fremde Datei" "$(https)" "name  "
+rm "$wish"; printf 'a.example\n' >"$wish"
+check "https.sh verlegt Caddys Verwaltung" "$(https >/dev/null; head -n 2 /etc/caddy/instanceforge.caddy | tail -n 1)" "    admin unix//var/lib/caddy/instanceforge-admin.sock"
+printf ':81 {\n}\n' >/tmp/eigene
+check "https.sh lässt eine eigene Caddyfile in Ruhe" "$(rm -f /etc/caddy/*; cp /tmp/eigene /etc/caddy/Caddyfile; PATH=/tmp/bin:$PATH bash https.sh >/dev/null 2>&1; grep -c admin /etc/caddy/*.caddy; head -n 1 /etc/caddy/Caddyfile)" "0
+:81 {"
 exit $bad
