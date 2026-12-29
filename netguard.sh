@@ -50,11 +50,18 @@ read_list() {
 # Netze, in denen dieser Rechner selbst hängt, auch mit öffentlichen Adressen
 own_nets() { ip -o "-$1" addr show scope global 2>/dev/null | awk '{print $4; if ($5 == "peer") print $6}' | sort -u; }
 
+# Hauptversion des laufenden Docker. Nach einem Update ist das Programm oft schon neuer als der Dienst, deshalb wird der
+# gefragt. Beim Hochfahren läuft er noch nicht, dann zählt das Programm
+docker_version() {
+    { if systemctl is-active --quiet docker; then curl -fsS -m 5 --unix-socket /var/run/docker.sock http://docker/version; echo; fi; dockerd --version; } 2>/dev/null \
+        | grep -oE '^Docker version [0-9]+|"Version":"[0-9]+' | head -n 1 | grep -oE '[0-9]+$'
+}
+
 # DNS-Server im Heimnetz, die Docker aus dem Container heraus fragt. Seit Version 28 tut es das bei denen des Rechners
 # selbst nicht mehr, sondern nur noch bei eigens in daemon.json eingetragenen
 dns_servers() {
     local file=/etc/resolv.conf major ip
-    major=$(dockerd --version 2>/dev/null | sed -n 's/^Docker version \([0-9]*\)\..*/\1/p')
+    major=$(docker_version)
     {
         if [ "${major:-0}" -lt 28 ]; then
             # Steht dort nur systemd-resolved, nimmt Docker dessen Liste

@@ -337,6 +337,8 @@ WantedBy=multi-user.target
 EOF
     systemctl daemon-reload
     systemctl enable --quiet "$GUARD" || true
+    # Kein alter Stand, falls der Dienst hier nicht startet
+    rm -f "/run/$GUARD/status"
     systemctl restart "$GUARD" || true
     # Netze aus älteren Versionen haben keinen festen Namen. Hängt gerade kein Server daran, legt das Panel sie neu an,
     # sonst merkt sich netguard.sh den alten
