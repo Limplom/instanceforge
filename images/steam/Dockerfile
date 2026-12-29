@@ -14,7 +14,7 @@ RUN dpkg --add-architecture i386 \
  && find / -xdev -type f -perm /6000 -exec chmod a-s {} +
 # SteamCMD liegt fertig aktualisiert im Image, siehe images/README.md
 RUN mkdir /opt/steamcmd \
- && curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C /opt/steamcmd \
+ && curl -fsSL --proto '=https' --retry 3 https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C /opt/steamcmd \
  && (HOME=/tmp/home /opt/steamcmd/steamcmd.sh +quit || HOME=/tmp/home /opt/steamcmd/steamcmd.sh +quit) \
  && test -f /opt/steamcmd/linux64/steamclient.so \
  && rm -rf /tmp/* /opt/steamcmd/package/*.zip* \
