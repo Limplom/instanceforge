@@ -14,11 +14,11 @@ We are a few friends who spent a long time looking for one place to run several 
 The name says what it does: you forge your own servers, and each one runs as its own instance in its own container. The project is not related to Minecraft Forge or CurseForge, it only supports them.
 
 ## Features
-- **Minecraft**: Paper, Vanilla, Fabric, Forge and NeoForge, Bedrock Edition, and as an experiment [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin). Mods, plugins and modpacks from Modrinth; modpacks also from CurseForge (your own API key), as a ready-made server pack or as a file.
+- **Minecraft**: Paper, Vanilla, Fabric, Forge and NeoForge, Bedrock Edition, and as an experiment [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin). Search and install mods, plugins and modpacks from Modrinth, and modpacks from CurseForge with your own API key. Modpacks also work by link, as a file or as a ready-made server pack.
 - **Steam games**: download, update and start them, with proper settings per game instead of hand-edited config files.
 - **Mods for Steam games**: Garry's Mod, Project Zomboid, ARK, Arma 3 and DayZ (Workshop), Valheim (Thunderstore), Rust (uMod).
 - **Operations**: console, resource usage, disk space limit per server, file manager, manual and scheduled backups with a limit, whitelists and ban lists.
-- **Multiple users**: permissions per user and server, plus a log of who did what.
+- **Multiple users**: permissions per user and server, two-factor sign-in, plus a log of who did what.
 - **Interface**: German, English, French, Spanish, Polish and Turkish, several colour themes, works on phones.
 
 ![Mods for Rust](docs/images/mods.png)
@@ -50,7 +50,7 @@ This adds [Caddy](https://caddyserver.com), which gets an HTTPS certificate from
 - ports **80 and 443 (TCP)** forwarded to this machine on your router, plus the ports of the game servers for your players. Keep port 8080 closed.
 - your own public IPv4 address. Some connections (DS-Lite, CGNAT) do not have one, there only a VPN or a rented server helps.
 
-**Updating:** run the same command again. Running servers stay up. If the new version does not start, the old one is restored together with its database.
+**Updating:** run the same command again, it always fetches the newest [release](https://github.com/Limplom/instanceforge/releases). The panel does not update itself; the installed version is shown at the bottom of the menu. Running servers stay up. If the new version does not start, the old one is restored together with its database.
 
 **Removing:** `curl -fsSL … | sudo bash -s -- --remove`. Servers, worlds and backups stay in `/var/lib/instanceforge`.
 

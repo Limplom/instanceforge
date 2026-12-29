@@ -14,11 +14,11 @@ Wir sind ein paar Freunde und haben lange nach einem Ort gesucht, an dem mehrere
 Der Name sagt, worum es geht: Hier schmiedest du dir deine Server selbst, und jeder läuft als eigene Instanz in seinem Container. Mit Minecraft Forge und CurseForge hat das Projekt nichts zu tun, es unterstützt sie nur.
 
 ## Was es kann
-- **Minecraft**: Paper, Vanilla, Fabric, Forge und NeoForge, Bedrock Edition und als Experiment [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin). Mods, Plugins und Modpacks von Modrinth, Modpacks auch von CurseForge (eigener API-Schlüssel), als fertiges Server-Pack oder als Datei.
+- **Minecraft**: Paper, Vanilla, Fabric, Forge und NeoForge, Bedrock Edition und als Experiment [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin). Mods, Plugins und Modpacks von Modrinth suchen und installieren, Modpacks mit eigenem API-Schlüssel auch von CurseForge. Modpacks gehen außerdem per Link, als Datei oder als fertiges Server-Pack.
 - **Steam-Spiele**: laden, aktualisieren und starten, mit eigenen Einstellungen je Spiel statt Config-Dateien von Hand.
 - **Mods für Steam-Spiele**: Garry's Mod, Project Zomboid, ARK, Arma 3 und DayZ (Workshop), Valheim (Thunderstore), Rust (uMod).
 - **Betrieb**: Konsole, Auslastung, Grenze für den Speicherplatz je Server, Dateimanager, Backups von Hand und nach Zeitplan mit Obergrenze, Whitelist und Bannlisten.
-- **Mehrere Benutzer**: Rechte je Benutzer und Server, dazu ein Protokoll, wer was gemacht hat.
+- **Mehrere Benutzer**: Rechte je Benutzer und Server, Zwei-Faktor-Anmeldung, dazu ein Protokoll, wer was gemacht hat.
 - **Oberfläche**: Deutsch, Englisch, Französisch, Spanisch, Polnisch und Türkisch, mehrere Farben, auch am Handy.
 
 ![Mods für Rust](docs/images/mods.png)
@@ -50,7 +50,7 @@ Dazu kommt [Caddy](https://caddyserver.com) auf den Rechner, holt ein HTTPS-Zert
 - im Router eine Freigabe der Ports **80 und 443 (TCP)** auf diesen Rechner, für Mitspieler auch die Ports der Spielserver. Port 8080 bleibt zu.
 - eine eigene öffentliche IPv4-Adresse. Bei manchen Anschlüssen (DS-Lite, CGNAT) fehlt sie, dort hilft nur ein VPN oder ein gemieteter Server.
 
-**Aktualisieren:** denselben Befehl noch einmal ausführen. Laufende Server bleiben an. Startet die neue Version nicht, kommt die alte samt Datenbank zurück.
+**Aktualisieren:** denselben Befehl noch einmal ausführen, er holt immer das neueste [Release](https://github.com/Limplom/instanceforge/releases). Von selbst aktualisiert sich das Panel nicht; welche Version läuft, steht unten im Menü. Laufende Server bleiben an. Startet die neue Version nicht, kommt die alte samt Datenbank zurück.
 
 **Entfernen:** `curl -fsSL … | sudo bash -s -- --remove`. Server, Welten und Backups bleiben in `/var/lib/instanceforge`.
 
