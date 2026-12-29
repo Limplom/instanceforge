@@ -67,18 +67,20 @@ async fn save(State(state): State<AppState>, a: Access, body: std::result::Resul
             let Json(j) = body.map_err(|e| Error::User(e.status(), INCOMPLETE.into()))?;
             let field = |k: &str| j.get(k).and_then(Value::as_str).map(str::to_owned).ok_or_else(|| Error::bad(INCOMPLETE));
             let (path, text) = (field("path")?, field("text")?);
-            change(&state, &a.server, move |d| d.write(d.resolve(&path)?, text.as_bytes())).await
+            change(&state, &a, move |d| d.write(d.resolve(&path)?, text.as_bytes())).await
         }.await;
         audit::record_result(&state, &a.user.name, &a.server, &what, result)
     }).await
 }
 
-/// Kleine Änderung an den Serverdateien, auch bei laufendem Server.
-async fn change(state: &AppState, name: &str, work: impl FnOnce(ServerDir) -> Result<()> + Send + 'static) -> Answer {
-    let live = state.servers.get(name);
+/// Kleine Änderung an den Serverdateien, auch bei laufendem Server. Prüft das Recht erst, wenn es wirklich losgeht:
+/// Übertragung und Warten können dauern.
+async fn change(state: &AppState, a: &Access, work: impl FnOnce(ServerDir) -> Result<()> + Send + 'static) -> Answer {
+    let live = state.servers.get(&a.server);
     need_idle(&live)?;
     let _files = live.files.lock().await;
-    let d = dir(state, name)?;
+    a.require(Right::Files)?;
+    let d = dir(state, &a.server)?;
     spawn_blocking(move || work(d)).await.map_err(Error::internal)??;
     Ok(Json(json!({})))
 }
@@ -95,8 +97,7 @@ async fn upload(State(state): State<AppState>, a: Access, form: Form) -> Answer 
                 let new = d.create(d.resolve(&if path.is_empty() { name.to_owned() } else { format!("{path}/{name}") })?)?;
                 Ok((new.file()?, new))
             }).await?;
-            a.require(Right::Files)?; // kann während der Übertragung entzogen worden sein
-            change(&state, &a.server, |_| new.commit()).await
+            change(&state, &a, |_| new.commit()).await
         }.await;
         audit::record_result(&state, &a.user.name, &a.server, &what, result)
     }).await

@@ -68,8 +68,9 @@ pub async fn describe(state: &AppState, name: &str, input: &Map<String, Value>) 
     }).await
 }
 
-/// Einstellungen speichern. Das Recht hat der Aufrufer geprüft.
-pub async fn save(state: &AppState, name: &str, input: &Map<String, Value>) -> Answer {
+/// Einstellungen speichern. Das Recht hat der Aufrufer geprüft, nach dem Warten wird es noch einmal geprüft.
+pub async fn save(state: &AppState, a: &Access, input: &Map<String, Value>) -> Answer {
+    let name = a.server.as_str();
     let live = state.servers.get(name);
     {
         // Nicht auf das Ende der Installation warten: vormerken, der nächste Start trägt es ein
@@ -87,14 +88,18 @@ pub async fn save(state: &AppState, name: &str, input: &Map<String, Value>) -> A
         }
     }
     let stopped = live.state() == Phase::Stopped;
-    Ok(Json(json!({ "restart": write(state, name, input, stopped).await? })))
+    Ok(Json(json!({ "restart": write_if(state, name, input, stopped, || a.require(Right::Config)).await? })))
 }
 
 /// Eintragen oder, wenn der Server läuft, für den nächsten Start vormerken. Rückgabe: Ist ein Neustart nötig?
 pub async fn write(state: &AppState, name: &str, input: &Map<String, Value>, stopped: bool) -> Result<bool> {
+    write_if(state, name, input, stopped, || Ok(())).await
+}
+async fn write_if(state: &AppState, name: &str, input: &Map<String, Value>, stopped: bool, allowed: impl Fn() -> Result<()>) -> Result<bool> {
     let live = state.servers.get(name);
     let _files = live.files.lock().await;
     let _notes = live.notes.lock().await;
+    allowed()?;
     let (s, n, input) = (state.clone(), name.to_owned(), input.clone());
     blocking(move || {
         let (d, store, mut spec) = (dir(&s, &n)?, store(&s, &n), spec(&s, &n)?);
@@ -138,6 +143,7 @@ async fn change_list(State(state): State<AppState>, a: Access, Json(e): Json<Ent
             need_idle(&state, &name)?;
             let live = state.servers.get(&name);
             let _files = live.files.lock().await;
+            a.require(Right::Players)?; // das Warten kann dauern
             let d = dir(&state, &name)?;
             blocking(move || list.change(&d, e.value.trim(), e.remove)).await?;
             let running = live.state() != Phase::Stopped;

@@ -1,6 +1,6 @@
 //! Zugriff von außen. Das Panel hat keine Root-Rechte: Es hinterlegt nur den gewünschten Namen, Caddy richtet der
 //! Hilfsdienst `https.sh` ein, den systemd bei jeder Änderung startet. Sein Stand kommt über eine Datei zurück.
-use crate::{audit, auth::Admin, error::{Error, Result}, servers::detached, state::AppState};
+use crate::{audit, auth::{Admin, User}, error::{Error, Result}, servers::detached, state::AppState};
 use axum::{Json, Router, extract::State, routing::get};
 use serde_json::{Map, Value, json};
 use std::{net::{IpAddr, SocketAddr, UdpSocket}, path::PathBuf, time::Duration};
@@ -66,7 +66,7 @@ async fn status(State(state): State<AppState>, _: Admin) -> Result<Json<Value>> 
     Ok(Json(out))
 }
 
-async fn set(State(state): State<AppState>, Admin(user): Admin, Json(j): Json<Map<String, Value>>) -> Result<Json<Value>> {
+async fn set(State(state): State<AppState>, user: User, Json(j): Json<Map<String, Value>>) -> Result<Json<Value>> {
     let text = j.get("domain").and_then(Value::as_str).unwrap_or_default().trim().to_owned();
     let name = if text.is_empty() { Some(String::new()) } else { domain(&text) };
     let what = match name.as_deref() {
@@ -76,6 +76,7 @@ async fn set(State(state): State<AppState>, Admin(user): Admin, Json(j): Json<Ma
     };
     detached(async move {
         let save = || -> Result<Json<Value>> {
+            user.require_admin()?;
             if state.config.https.is_none() { return Err(Error::conflict("Das geht nur, wenn das Panel mit dem Installer eingerichtet wurde")); }
             let name = name.ok_or_else(|| Error::bad("Bitte einen Namen wie panel.example.org eingeben"))?;
             let file = wish(&state);
@@ -112,6 +113,7 @@ mod tests {
         let (chef, kim) = (p.session("chef"), p.session("kim"));
         assert_eq!(p.get("/api/https", &kim).await.0, StatusCode::FORBIDDEN);
         assert_eq!(p.post("/api/https", &kim, json!({"domain": "a.example"})).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(p.audit().last().unwrap(), &("kim".into(), "Zugriff von außen eingerichtet: a.example".into(), "Dafür brauchst du Admin-Rechte".into()), "auch Abgelehntes");
         assert_eq!(p.get("/api/https", &chef).await.1["state"], "off");
         assert_eq!(p.post("/api/https", &chef, json!({"domain": "a b"})).await.0, StatusCode::BAD_REQUEST);
         assert_eq!(p.post("/api/https", &chef, json!({"domain": "https://a.invalid/"})).await.0, StatusCode::OK);

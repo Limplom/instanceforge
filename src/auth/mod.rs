@@ -53,10 +53,12 @@ impl User {
     }
 }
 
+fn signed_out() -> Error { Error::User(StatusCode::UNAUTHORIZED, "Bitte anmelden".into()) }
+
 impl FromRequestParts<AppState> for User {
     type Rejection = Error;
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self> {
-        session::user(state, &parts.headers)?.ok_or_else(|| Error::User(StatusCode::UNAUTHORIZED, "Bitte anmelden".into()))
+        session::user(state, &parts.headers)?.ok_or_else(signed_out)
     }
 }
 
@@ -80,12 +82,16 @@ impl FromRequestParts<AppState> for Admin {
 pub struct Access {
     pub user: User,
     pub server: String,
+    /// Schlüssel der Sitzung in der Datenbank.
+    session: String,
     state: AppState,
 }
 
 impl Access {
-    /// Stand von jetzt: Ist er Admin, und was darf er? 404, wenn er den Server nicht (mehr) sieht.
+    /// Stand von jetzt: Ist er Admin, und was darf er? 404, wenn er den Server nicht (mehr) sieht. 401, wenn die Sitzung
+    /// inzwischen zu Ende ist, etwa durch ein neues Passwort: Ein Auftrag kann lange auf einen anderen gewartet haben.
     fn load(&self) -> Result<(bool, Rights)> {
+        if !session::valid(&self.state, &self.session)? { return Err(signed_out()); }
         let row: Option<(bool, Option<String>)> = self.state.db.lock().query_row(
             "SELECT u.role = 'admin', a.rights FROM servers s JOIN users u ON u.name = ?1 LEFT JOIN access a ON a.user = u.name AND a.server = s.name WHERE s.name = ?2",
             params![self.user.name, self.server],
@@ -115,7 +121,7 @@ impl FromRequestParts<AppState> for Access {
         let missing = || Error::not_found("Server nicht gefunden");
         let Path(mut path) = Path::<HashMap<String, String>>::from_request_parts(parts, state).await.map_err(|_| missing())?;
         let server = path.remove("n").ok_or_else(missing)?;
-        let access = Self { user, server, state: state.clone() };
+        let access = Self { user, server, session: session::token_hash(&parts.headers).unwrap_or_default(), state: state.clone() };
         access.load()?;
         Ok(access)
     }

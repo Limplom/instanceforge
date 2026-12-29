@@ -48,6 +48,11 @@ pub fn user(state: &AppState, headers: &HeaderMap) -> Result<Option<User>> {
         .optional()?)
 }
 
+/// Gilt die Sitzung mit diesem Schlüssel noch?
+pub fn valid(state: &AppState, hash: &str) -> Result<bool> {
+    Ok(state.db.lock().query_row("SELECT EXISTS (SELECT 1 FROM sessions WHERE token_hash = ?1 AND expires > ?2)", params![hash, audit::now()], |r| r.get(0))?)
+}
+
 /// Sitzung anlegen und das Token liefern. `None`, wenn sich das Passwort seit der Prüfung geändert hat.
 pub fn open(state: &AppState, name: &str, password_hash: &str) -> Result<Option<String>> {
     let token = Alphanumeric.sample_string(&mut rand::rng(), 43); // 256 Bit

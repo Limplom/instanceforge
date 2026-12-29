@@ -44,16 +44,18 @@ async fn add(State(state): State<AppState>, a: Access, Json(j): Json<Map<String,
     let (id, title) = (text("id"), text("title"));
     let what = format!("Mod oder Plugin installiert: {}", if title.is_empty() { &id } else { &title });
     detached(async move {
-        let result = match a.require(Right::Mods) { Ok(()) => install(&state, &a.server, &id).await, Err(e) => Err(e) };
+        let result = match a.require(Right::Mods) { Ok(()) => install(&state, &a, &id).await, Err(e) => Err(e) };
         audit::record_result(&state, &a.user.name, &a.server, &what, result.map(|missing| Json(json!({ "missing": missing }))))
     }).await
 }
 
 /// Projekt mit allem, was es braucht, installieren. Rückgabe: was es auf Modrinth nicht passend gibt.
-async fn install(state: &AppState, server: &str, main: &str) -> Result<Vec<String>> {
+async fn install(state: &AppState, a: &Access, main: &str) -> Result<Vec<String>> {
+    let server = a.server.as_str();
     let live = state.servers.get(server);
     if matches!(live.state(), Phase::Installing | Phase::Updating | Phase::Restoring) { return Err(Error::conflict("Server arbeitet gerade")); }
     let _files = live.files.lock().await;
+    a.require(Right::Mods)?; // mehrere Aufträge warten hier aufeinander
     let spec = servers::spec(state, server)?;
     let folder = folder(spec.kind)?;
     let (dir, fetch) = (servers::dir(state, server)?, Fetch::new()?);
