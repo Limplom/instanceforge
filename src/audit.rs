@@ -1,8 +1,8 @@
 //! Protokoll: wer hat wann was gemacht. Lesen dürfen es nur Admins.
 //!
-//! Die Tabelle ist begrenzt. Ist sie voll, weicht für jeden neuen Eintrag ein alter, und zwar dort, wo die Flut ist: bei dem,
-//! der selbst viel schreibt, sonst bei dem mit den meisten Einträgen, dort am vollsten Tag und an zufälliger Stelle. Wer Spuren
-//! überschreiben will, löscht so vor allem seine eigene Flut, und eine Zeile an dieser Stelle zeigt, wie viel fehlt.
+//! Die Tabelle ist begrenzt. Ist sie voll, verdrängt jeder nur eigene Einträge, und zwar am vollsten Tag an zufälliger Stelle.
+//! Wer Spuren überschreiben will, löscht so vor allem seine eigene Flut, und eine Zeile dort zeigt, wie viel fehlt. Wer noch
+//! wenig geschrieben hat, darf darüber hinaus schreiben. Erst wenn das sehr viele Konten tun, weicht etwas von dem mit den meisten.
 use crate::{auth::Admin, error::{Error, Result}, state::AppState};
 use axum::{Json, Router, extract::{Query, State}, routing::get};
 use rand::RngExt;
@@ -10,9 +10,9 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 use std::{borrow::Cow, collections::HashMap, time::{SystemTime, UNIX_EPOCH}};
 
-/// So viele Einträge bleiben, alle Benutzer zusammen.
+/// Ab so vielen Einträgen, alle Benutzer zusammen, ist das Protokoll voll. Mehr als doppelt so viele werden es nie.
 const MAX_ROWS: i64 = 200_000;
-/// Wer mehr als diesen Teil davon belegt, verdrängt bei vollem Protokoll nur noch eigene Einträge.
+/// Wer höchstens diesen Teil davon belegt, darf auch in ein volles Protokoll schreiben, ohne dass etwas weicht.
 const SHARE: i64 = 10;
 /// Gleiche Einträge eines Benutzers in dieser Zeit (Sekunden): So viele stehen einzeln da, weitere zählt der letzte davon mit.
 const REPEAT_TIME: i64 = 600;
@@ -55,7 +55,7 @@ fn kind(what: &str, error: &str) -> i64 {
 }
 
 /// Beim Öffnen der Datenbank: Spalten für Datenbanken von früher und die Zählung je Benutzer, Art und Tag. Die liegt nur im
-/// Speicher und entsteht bei jedem Start neu, kann also nicht dauerhaft falsch werden.
+/// Speicher und entsteht bei jedem Start neu. Schreibt ein anderes Programm in die Datenbank, fehlt das bis dahin nur in der Zählung.
 pub fn prepare(c: &mut Connection) -> rusqlite::Result<()> {
     if !c.column_exists(None, "audit", "kind")? {
         let tx = c.transaction()?;
@@ -128,31 +128,39 @@ fn cut(s: &str, bytes: usize) -> Cow<'_, str> {
 }
 
 fn insert(state: &AppState, user: &str, server: &str, what: &str, error: &str, now: i64, keep: i64) -> rusqlite::Result<()> {
-    let (kind, what, error) = (kind(what, error), cut(what, WHAT_BYTES), cut(error, ERROR_BYTES));
     let mut c = state.db.lock();
     let tx = c.transaction()?;
-    let (same, last): (i64, Option<i64>) = tx.prepare_cached(
+    write(&tx, user, server, what, error, now, keep)?;
+    tx.commit()
+}
+
+fn write(c: &Connection, user: &str, server: &str, what: &str, error: &str, now: i64, keep: i64) -> rusqlite::Result<()> {
+    let (kind, what, error) = (kind(what, error), cut(what, WHAT_BYTES), cut(error, ERROR_BYTES));
+    let (same, last): (i64, Option<i64>) = c.prepare_cached(
         "SELECT count(*), max(id) FROM (SELECT id, t, server, what, error FROM audit WHERE user = ?1 AND kind = ?2 ORDER BY id DESC LIMIT ?3)
          WHERE t > ?4 AND t <= ?5 AND server = ?6 AND what = ?7 AND error = ?8",
     )?.query_row(params![user, kind, LOOK_BACK, now - REPEAT_TIME, now, server, what, error], |r| Ok((r.get(0)?, r.get(1)?)))?;
     if same >= REPEATS {
-        tx.prepare_cached("UPDATE audit SET n = n + 1, last = ?2 WHERE id = ?1")?.execute(params![last, now])?;
+        c.prepare_cached("UPDATE audit SET n = n + 1, last = ?2 WHERE id = ?1")?.execute(params![last, now])?;
     } else {
-        tx.prepare_cached("INSERT INTO audit (t, user, server, what, error, kind) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")?
+        c.prepare_cached("INSERT INTO audit (t, user, server, what, error, kind) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")?
             .execute(params![now, user, server, what, error, kind])?;
-        make_room(&tx, user, kind == LOGIN_FAILED, tx.last_insert_rowid(), now, keep)?;
+        make_room(c, user, kind == LOGIN_FAILED, c.last_insert_rowid(), now, keep)?;
     }
-    tx.commit()
+    Ok(())
 }
 
-/// Einträge entfernen, bis höchstens `keep` übrig sind. `new` ist der gerade geschriebene, er bleibt.
+/// Nach dem Schreiben von `new` Platz schaffen, sodass ein volles Protokoll nicht weiter wächst. `new` selbst bleibt.
 fn make_room(c: &Connection, user: &str, login: bool, new: i64, now: i64, keep: i64) -> rusqlite::Result<()> {
     // Fehlanmeldungen zählen für sich, `kind IN (2, 12)`
-    for _ in 0..20 { // mehr als einer nur, wenn die Grenze einmal sinkt oder ein Hinweis dazukommt
-        if c.prepare_cached("SELECT n FROM audit_total")?.query_row([], |r| r.get::<_, i64>(0))? <= keep { break; }
+    let total = || c.prepare_cached("SELECT n FROM audit_total")?.query_row([], |r| r.get::<_, i64>(0));
+    let goal = keep.max(total()? - 1);
+    for _ in 0..3 { // ein neuer Hinweis belegt den frei gewordenen Platz selbst
+        let total = total()?;
+        if total <= goal { break; }
         let own: i64 = c.prepare_cached("SELECT coalesce(sum(n), 0) FROM audit_days WHERE user = ?1 AND (kind IN (2, 12)) = ?2")?
             .query_row(params![user, login], |r| r.get(0))?;
-        let (user, login) = if own > keep / SHARE { (user.to_owned(), login) } else {
+        let (user, login) = if own > keep / SHARE { (user.to_owned(), login) } else if total <= keep * 2 { break } else {
             c.prepare_cached("SELECT user, kind IN (2, 12) FROM audit_days GROUP BY 1, 2 ORDER BY sum(n) DESC LIMIT 1")?.query_row([], |r| Ok((r.get(0)?, r.get(1)?)))?
         };
         let bucket = c.prepare_cached("SELECT kind, day, lo, hi FROM audit_days WHERE user = ?1 AND kind < ?2 AND (kind = ?3) = ?4 ORDER BY n * iif(kind = ?5, 1, 4) DESC LIMIT 1")?
@@ -185,9 +193,7 @@ async fn list(State(state): State<AppState>, _: Admin, Query(q): Query<HashMap<S
     let c = state.db.lock();
     // Nur vorhandene Filter abfragen, sonst nützt der Index nichts
     let hits = format!("FROM audit WHERE {} AND {}", if server.is_empty() { "?1 = ''" } else { "server = ?1" }, if user.is_empty() { "?2 = ''" } else { "user = ?2" });
-    let total: i64 = if server.is_empty() && user.is_empty() { c.query_row("SELECT n FROM audit_total", [], |r| r.get(0))? } else {
-        c.query_row(&format!("SELECT count(*) {hits}"), [server, user], |r| r.get(0))?
-    };
+    let total: i64 = c.query_row(&format!("SELECT count(*) {hits}"), [server, user], |r| r.get(0))?;
     let rows = c
         .prepare(&format!("SELECT t, user, server, what, error, n, last, kind {hits} ORDER BY id DESC LIMIT {PAGE} OFFSET ?3"))?
         .query_map(params![server, user, offset], |r| {
@@ -209,7 +215,7 @@ async fn list(State(state): State<AppState>, _: Admin, Query(q): Query<HashMap<S
         "next": (total > next).then_some(next),
         "total": total,
         "servers": names("SELECT DISTINCT server FROM audit WHERE server <> '' ORDER BY server")?,
-        "users": names("SELECT DISTINCT user FROM audit_days ORDER BY user")?,
+        "users": names("SELECT DISTINCT user FROM audit ORDER BY user")?,
     })))
 }
 
@@ -254,7 +260,7 @@ mod tests {
 
     const DAY: i64 = 86400;
     fn count(p: &Panel, filter: &str) -> i64 { p.state.db.lock().query_row(&format!("SELECT count(*) FROM audit WHERE {filter}"), [], |r| r.get(0)).unwrap() }
-    fn write(p: &Panel, user: &str, what: &str, error: &str, t: i64, keep: i64) { insert(&p.state, user, "", what, error, t, keep).unwrap(); }
+    fn log(p: &Panel, user: &str, what: &str, error: &str, t: i64, keep: i64) { insert(&p.state, user, "", what, error, t, keep).unwrap(); }
     /// Die Zählung im Speicher muss der Tabelle entsprechen
     fn check_counts(p: &Panel) {
         let c = p.state.db.lock();
@@ -276,14 +282,14 @@ mod tests {
     #[test]
     fn a_flood_only_displaces_itself() {
         let p = Panel::new();
-        for i in 0..100 { write(&p, "chef", &format!("Benutzer u{i} angelegt"), "", i * DAY / 10, 1000); }
-        for i in 0..30 { write(&p, "anna", &format!("Konsolenbefehl: {i}"), "", 50 * DAY, 1000); }
-        write(&p, "eva", "Mod installiert: Böse", "", 90 * DAY, 1000);
-        write(&p, "eva", "Konsolenbefehl: op eva", "", 99 * DAY, 1000);
-        write(&p, "eva", "Rechte von x geändert", "", 100 * DAY, 1000);
+        for i in 0..100 { log(&p, "chef", &format!("Benutzer u{i} angelegt"), "", i * DAY / 10, 1000); }
+        for i in 0..30 { log(&p, "anna", &format!("Konsolenbefehl: {i}"), "", 50 * DAY, 1000); }
+        log(&p, "eva", "Mod installiert: Böse", "", 90 * DAY, 1000);
+        log(&p, "eva", "Konsolenbefehl: op eva", "", 99 * DAY, 1000);
+        log(&p, "eva", "Rechte von x geändert", "", 100 * DAY, 1000);
         for i in 0..5000 {
-            write(&p, "eva", &format!("Konsolenbefehl: say {i}"), "", 100 * DAY + i, 1000);
-            write(&p, "eva", &format!("Version geändert: 1 → {i}"), "Nein", 100 * DAY + i, 1000);
+            log(&p, "eva", &format!("Konsolenbefehl: say {i}"), "", 100 * DAY + i, 1000);
+            log(&p, "eva", &format!("Version geändert: 1 → {i}"), "Nein", 100 * DAY + i, 1000);
         }
         assert_eq!((count(&p, "1"), count(&p, "user = 'chef'"), count(&p, "user = 'anna'")), (1000, 100, 30));
         for x in ["Mod installiert: Böse", "Konsolenbefehl: op eva", "Rechte von x geändert", "Konsolenbefehl: say 4999"] {
@@ -295,22 +301,27 @@ mod tests {
     }
 
     #[test]
-    fn small_writers_take_from_the_biggest() {
+    fn small_writers_displace_nobody() {
         let p = Panel::new();
-        for i in 0..100 { write(&p, "chef", &format!("Benutzer u{i} angelegt"), "", i, 200); }
-        for i in 0..100 { write(&p, PANEL, &format!("Ältestes Backup gelöscht: {i}"), "", i, 200); }
-        for i in 0..100 { write(&p, "viel", &format!("Konsolenbefehl: {i}"), "", DAY + i, 200); }
-        assert_eq!((count(&p, "user = 'viel' AND kind = 0"), count(&p, "1")), (19, 200), "mit dem Hinweis 20: über dem eigenen Anteil zahlt jeder selbst");
-        for i in 0..15 { write(&p, "neu", &format!("Konsolenbefehl: {i}"), "", DAY + i, 200); }
-        assert_eq!((count(&p, "user = 'neu'"), count(&p, "user = 'viel' AND kind = 0"), count(&p, "1")), (15, 19, 200));
+        for i in 0..100 { log(&p, "chef", &format!("Benutzer u{i} angelegt"), "", i, 200); }
+        for i in 0..100 { log(&p, PANEL, &format!("Ältestes Backup gelöscht: {i}"), "", i, 200); }
+        for i in 0..100 { log(&p, "viel", &format!("Konsolenbefehl: {i}"), "", DAY + i, 200); }
+        assert_eq!((count(&p, "user = 'viel' AND kind = 0"), count(&p, "1")), (19, 220), "mit dem Hinweis 20: über dem eigenen Anteil zahlt jeder selbst");
+        for i in 0..15 { log(&p, "neu", &format!("Konsolenbefehl: {i}"), "", DAY + i, 200); }
+        assert_eq!((count(&p, "user = 'neu'"), count(&p, "user = 'viel' AND kind = 0"), count(&p, "1")), (15, 19, 235));
+        assert_eq!((count(&p, "user = 'chef'"), count(&p, &format!("user = '{PANEL}'"))), (100, 100));
+        // Ganz viele Konten: Erst jetzt weicht etwas, und zwar von denen mit den meisten Einträgen
+        for i in 0..250 { log(&p, &format!("u{}", i / 10), &format!("Konsolenbefehl: {i}"), "", 2 * DAY + i, 200); }
+        assert_eq!((count(&p, "1"), count(&p, "user = 'neu'")), (400, 15));
+        assert!(count(&p, "user = 'chef'") < 80);
         check_counts(&p);
     }
 
     #[test]
     fn strangers_cannot_displace_with_wrong_logins() {
         let p = Panel::new();
-        for i in 0..90 { write(&p, "anna", &format!("Konsolenbefehl: {i}"), "", i, 100); }
-        for i in 0..500 { write(&p, "anna", LOGIN, "Name oder Passwort falsch", i * 200, 100); }
+        for i in 0..90 { log(&p, "anna", &format!("Konsolenbefehl: {i}"), "", i, 100); }
+        for i in 0..500 { log(&p, "anna", LOGIN, "Name oder Passwort falsch", i * 200, 100); }
         assert_eq!(count(&p, "user = 'anna' AND kind = 0"), 90, "Fehlanmeldungen verdrängen nur einander");
         check_counts(&p);
     }
@@ -318,18 +329,18 @@ mod tests {
     #[tokio::test]
     async fn repeated_entries_are_counted() {
         let p = Panel::new();
-        for i in 0..500 { write(&p, "unbekannt", LOGIN, "falsch", 1000 + i, 1000); }
-        write(&p, "anna", LOGIN, "falsch", 1500, 1000);
-        write(&p, "unbekannt", LOGIN, "", 1500, 1000);
+        for i in 0..500 { log(&p, "unbekannt", LOGIN, "falsch", 1000 + i, 1000); }
+        log(&p, "anna", LOGIN, "falsch", 1500, 1000);
+        log(&p, "unbekannt", LOGIN, "", 1500, 1000);
         p.user("chef", Role::Admin);
         let rows = p.get("/api/audit", &p.session("chef")).await.1["rows"].clone();
         assert_eq!(rows.as_array().unwrap().len(), REPEATS as usize + 2);
         assert_eq!((&rows[0]["n"], &rows[0]["last"], &rows[0]["t"]), (&json!(1), &json!(1500), &json!(1500)));
         assert_eq!((&rows[2]["n"], &rows[2]["last"], &rows[2]["t"]), (&json!(496), &json!(1499), &json!(1004)));
-        write(&p, "unbekannt", LOGIN, "falsch", 1000 + REPEAT_TIME, 1000);
+        log(&p, "unbekannt", LOGIN, "falsch", 1000 + REPEAT_TIME, 1000);
         assert_eq!(count(&p, "1"), REPEATS + 3, "nach einer Weile wieder einzeln");
         // Uhr zurückgestellt: nicht für immer am alten Eintrag weiterzählen
-        write(&p, "unbekannt", LOGIN, "falsch", 10, 1000);
+        log(&p, "unbekannt", LOGIN, "falsch", 10, 1000);
         assert_eq!(count(&p, "1"), REPEATS + 4);
     }
 

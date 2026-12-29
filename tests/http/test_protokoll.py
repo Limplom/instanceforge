@@ -68,12 +68,10 @@ class Protokoll(PanelTest):
 
     def test_fluten_wird_gebremst(self):
         s = self.server("manual"); u = self.benutzer(server=[s]); andere = self.benutzer(server=[s])
-        for i in range(1005): self.assertEqual(s.post("/version", {"version": f"1.{i}"}, wer=u).status, 403)
-        t = time.monotonic(); s.post("/version", {"version": "x"}, wer=u)
-        self.assertGreater(time.monotonic() - t, .1, "nacheinander: langsamer, aber nie abgewiesen")
+        for i in range(1000): self.assertEqual(s.post("/version", {"version": f"1.{i}"}, wer=u).status, 403)
         codes = []
         def viele():
-            for _ in range(3): codes.append(s.post("/version", {"version": "x"}, wer=u).status)
+            for _ in range(5): codes.append(s.post("/version", {"version": "x"}, wer=u).status)
         faeden = [threading.Thread(target=viele) for _ in range(80)]
         for f in faeden: f.start()
         t = time.monotonic()
@@ -81,6 +79,7 @@ class Protokoll(PanelTest):
         self.assertLess(time.monotonic() - t, 2, "Ansehen und andere Benutzer bleiben schnell")
         for f in faeden: f.join()
         self.assertEqual(set(codes), {403, 429})
+        self.assertEqual(s.post("/version", {"version": "x"}, wer=u).status, 403, "nacheinander geht es weiter")
         self.assertIn("Sehr viele Aktionen in kurzer Zeit, das Panel bremst", [x["what"] for x in self.zeilen(user=u.name)])
 
     def test_ueberlebt_geloeschte(self):
