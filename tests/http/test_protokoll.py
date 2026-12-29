@@ -1,5 +1,5 @@
 """Protokoll"""
-import time
+import threading, time
 import basis
 from basis import PanelTest
 from panel import Client
@@ -34,7 +34,7 @@ class Protokoll(PanelTest):
         z = self.zeilen(user=u.name)
         self.assertEqual([x["what"] for x in z], ["Vom Panel abgemeldet", "Am Panel angemeldet"])
         self.assertTrue(all(abs(time.time() - x["t"]) < 60 for x in z), z)
-        self.assertEqual(set(z[0]), {"t", "user", "server", "what", "error"})
+        self.assertEqual(set(z[0]), {"t", "user", "server", "what", "error", "n", "last"})
 
     def test_benutzerverwaltung(self):
         s = self.server("manual")
@@ -57,6 +57,31 @@ class Protokoll(PanelTest):
         self.assertEqual({x["server"] for x in j["rows"] + k["rows"]}, {s.name})
         self.assertIn(s.name, j["servers"]); self.assertIn("admin", j["users"])
         self.assertEqual(self.zeilen(server=s.name, user="gibtsnicht"), [])
+
+    def test_gleiche_werden_zusammengefasst(self):
+        s = self.server("manual"); u = self.benutzer(server=[s])
+        for _ in range(40): self.assertEqual(s.post("/delete", wer=u).status, 403)
+        z = self.zeilen(server=s.name, user=u.name)
+        self.assertEqual([x["n"] for x in z], [36, 1, 1, 1, 1])
+        self.assertTrue(z[0]["last"] >= z[0]["t"] >= z[4]["t"], z)
+        self.assertEqual(self.admin.get("/api/audit?user=" + u.name)["total"], 6, "mit der Anmeldung")
+
+    def test_fluten_wird_gebremst(self):
+        s = self.server("manual"); u = self.benutzer(server=[s]); andere = self.benutzer(server=[s])
+        for i in range(1005): self.assertEqual(s.post("/version", {"version": f"1.{i}"}, wer=u).status, 403)
+        t = time.monotonic(); s.post("/version", {"version": "x"}, wer=u)
+        self.assertGreater(time.monotonic() - t, .1, "nacheinander: langsamer, aber nie abgewiesen")
+        codes = []
+        def viele():
+            for _ in range(3): codes.append(s.post("/version", {"version": "x"}, wer=u).status)
+        faeden = [threading.Thread(target=viele) for _ in range(80)]
+        for f in faeden: f.start()
+        t = time.monotonic()
+        self.gut(u.get("/api/servers")); s.post("/version", {"version": "x"}, wer=andere)
+        self.assertLess(time.monotonic() - t, 2, "Ansehen und andere Benutzer bleiben schnell")
+        for f in faeden: f.join()
+        self.assertEqual(set(codes), {403, 429})
+        self.assertIn("Sehr viele Aktionen in kurzer Zeit, das Panel bremst", [x["what"] for x in self.zeilen(user=u.name)])
 
     def test_ueberlebt_geloeschte(self):
         s = self.server("manual"); u = self.benutzer()
