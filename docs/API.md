@@ -248,7 +248,7 @@ Search result: `{hits: [{id, title, desc, icon, author, downloads, slug, loaders
 
 Rules for installing: downloads only over HTTPS from `cdn.modrinth.com`, `github.com`, `raw.githubusercontent.com`, `gitlab.com`, `edge.forgecdn.net`, `mediafilez.forgecdn.net`, `mediafiles.forgecdn.net` and only with a matching checksum. Paths must not lead out of the folder. `server-overrides` wins over `overrides`. World, `server.properties`, `eula.txt`, `server.jar`, player lists and panel files stay untouched; previous mods and replaced files end up in `vor-modpack-<time>/`. For CurseForge and Prism, client-only mods go to `mods-nur-client/` and client folders are dropped. Files blocked by CurseForge are listed in `pack.missing`.
 
-- **GET `/api/curseforge`** → `{set: bool}` for the own profile. **POST** `{key}` checks the key with CurseForge (400 if rejected), empty deletes it. The key is never returned.
+- **GET `/api/curseforge`** → `{set: bool, end}` for the own profile, `end`: the last 4 characters to recognise it (empty for keys under 20). **POST** `{key}` checks the key with CurseForge (400 if rejected), empty deletes it. The whole key is never returned.
 
 ## Backups
 - **GET `/backups`** → `{path, src, minecraft, busy, last: {ok, text} | null, list: [{name, size, time, auto}]}`. Newest first; `auto`: backup made before a restore. **Rust:** `path` and `src` are only filled for admins, otherwise empty; plus `every`, `keep` (see `plan`) and `next` (next automatic backup, written like `time`, or `null`). Name: `<server>_YYYY-MM-DD_hh-mm-ss[_vor-wiederherstellung].tar.gz`.

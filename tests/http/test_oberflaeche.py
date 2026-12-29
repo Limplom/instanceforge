@@ -3,6 +3,7 @@ import http.server, io, json, os, re, threading, time, unittest, zipfile
 import basis
 from basis import PanelTest
 from panel import ADMIN_PASSWORT, Client, app_code
+from quelle import CF_SCHLUESSEL
 try: from playwright.sync_api import sync_playwright
 except ImportError: sync_playwright = None
 try: import zxingcpp, PIL.Image
@@ -276,6 +277,20 @@ class Oberflaeche(PanelTest):
         s = self.seite(); s.goto(f"{s.wurzel}/#/server/{srv.name}/backups")
         with s.expect_download() as d: s.get_by_role("button", name="Herunterladen").first.click()
         self.assertTrue(d.value.suggested_filename.endswith(".tar.gz")); self.assertGreater(os.path.getsize(d.value.path()), 0)
+
+    def test_curseforge_schluessel(self):
+        """Hinterlegt: Statt des leeren Felds steht da, welcher Schlüssel es ist"""
+        a = self.benutzer("admin")
+        s = self.seite(name=a.name, passwort=a.passwort)
+        self.geh(s, "/einstellungen/curseforge", "input[type=password]")
+        s.fill("#page input[type=password]", CF_SCHLUESSEL); s.click("#page form button")
+        s.wait_for_selector(f"text=API-Schlüssel hinterlegt, er endet auf {CF_SCHLUESSEL[-4:]}")
+        s.reload(); s.wait_for_selector("text=er endet auf")
+        self.assertEqual(s.locator("#page input").count(), 0)
+        if os.environ.get("BILDER"): s.screenshot(path=os.environ["BILDER"] + "/curseforge.png")
+        s.click("#page button:has-text('Entfernen')"); s.click("dialog button:has-text('Entfernen')")
+        s.wait_for_selector("text=Noch kein Schlüssel hinterlegt."); s.wait_for_selector("#page input[type=password]")
+        self.sauber(s)
 
     def test_zwei_faktor(self):
         """Einschalten, abmelden, mit Code und Notfallcode anmelden, ausschalten"""

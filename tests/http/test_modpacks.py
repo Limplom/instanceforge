@@ -156,21 +156,21 @@ class Einrichten(Hilfen):
 class CurseForge(Hilfen):
     def test_schluessel_je_profil(self):
         a, b = self.benutzer("admin"), self.benutzer("admin")
-        self.assertEqual(self.gut(a.get("/api/curseforge")).json, {"set": False})
+        self.assertEqual(self.gut(a.get("/api/curseforge")).json, {"set": False, "end": ""})
         for falsch, text in (("kurz", "sieht nicht"), ("mit leerzeichen drin", "sieht nicht"), ("falscherschluessel123", "lehnt den API-Schlüssel ab")): self.fehler(a.post("/api/curseforge", {"key": falsch}), 400, text)
         self.gut(a.post("/api/curseforge", {"key": CF_SCHLUESSEL}))
         r = a.get("/api/curseforge")
-        self.assertEqual((r.json, b.get("/api/curseforge").json), ({"set": True}, {"set": False}))
+        self.assertEqual((r.json, b.get("/api/curseforge").json), ({"set": True, "end": CF_SCHLUESSEL[-4:]}, {"set": False, "end": ""}))
         self.assertNotIn(CF_SCHLUESSEL.encode(), r.body)
         self.gut(a.post("/api/curseforge", {"key": ""}))
-        self.assertEqual(a.get("/api/curseforge").json, {"set": False})
+        self.assertEqual(a.get("/api/curseforge").json, {"set": False, "end": ""})
 
     def test_fremdes_neues_passwort_loescht_schluessel(self):
         a = self.benutzer("admin")
         self.gut(a.post("/api/curseforge", {"key": CF_SCHLUESSEL}))
         self.gut(self.admin.post("/api/users", {"name": a.name, "role": "admin", "password": "uebernommen-1"}))
         self.gut(a.anmelden(a.name, "uebernommen-1"))
-        self.assertEqual(a.get("/api/curseforge").json, {"set": False})
+        self.assertEqual(a.get("/api/curseforge").json, {"set": False, "end": ""})
 
     def test_paket(self):
         q = basis.quelle

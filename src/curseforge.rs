@@ -46,8 +46,10 @@ impl Key {
 
 async fn status(State(state): State<AppState>, user: User) -> Result<Json<Value>> {
     user.require_admin()?;
-    let set: bool = state.db.lock().query_row("SELECT EXISTS (SELECT 1 FROM curseforge WHERE user = ?1)", [&user.name], |r| r.get(0))?;
-    Ok(Json(json!({ "set": set })))
+    let key: Option<String> = state.db.lock().query_row("SELECT key FROM curseforge WHERE user = ?1", [&user.name], |r| r.get(0)).optional()?;
+    // Das Ende genügt, um ihn wiederzuerkennen. Bei kurzen Schlüsseln verriete es zu viel
+    let end = key.as_deref().filter(|k| k.len() >= 20).and_then(|k| k.get(k.len() - 4..)).unwrap_or_default();
+    Ok(Json(json!({ "set": key.is_some(), "end": end })))
 }
 
 async fn set(State(state): State<AppState>, user: User, Json(j): Json<Map<String, Value>>) -> Result<Json<Value>> {
