@@ -3,7 +3,7 @@
 //! Cookies gelten für alle Ports eines Rechners. Öffnet jemand die Webseite eines Spielservers unter derselben Adresse,
 //! bekommt dieser Server das Cookie des Panels. Deshalb gehört zu jeder Sitzung ein zweiter Schlüssel: Die Oberfläche
 //! bewahrt ihn im `localStorage` auf, das nur ihr Port lesen kann, und schickt ihn als `X-Key` mit.
-use super::{Client, Input, User, detached, password};
+use super::{Client, Input, User, detached, password, twofactor::{self, Outcome}};
 use crate::{audit, error::{Error, Result}, model::Role, state::AppState};
 use axum::{
     Json,
@@ -12,7 +12,7 @@ use axum::{
     response::{AppendHeaders, IntoResponse},
 };
 use rand::distr::{Alphanumeric, SampleString};
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior::Immediate, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, sync::{LazyLock, Mutex}, time::{Duration, Instant}};
@@ -95,9 +95,8 @@ pub fn valid(state: &AppState, hash: &str) -> Result<bool> {
 pub struct Opened { pub token: String, pub key: String }
 
 /// Sitzung anlegen. `None`, wenn sich das Passwort seit der Prüfung geändert hat.
-pub fn open(state: &AppState, name: &str, password_hash: &str) -> Result<Option<Opened>> {
+pub fn open(c: &Connection, name: &str, password_hash: &str) -> Result<Option<Opened>> {
     let [token, key] = [(); 2].map(|()| Alphanumeric.sample_string(&mut rand::rng(), 43)); // je 256 Bit
-    let c = state.db.lock();
     c.execute("DELETE FROM sessions WHERE expires <= ?1", [audit::now()])?;
     let added = c.execute(
         "INSERT INTO sessions (token_hash, user, expires, key_hash) SELECT ?1, name, ?2, ?5 FROM users WHERE name = ?3 AND hash = ?4",
@@ -115,6 +114,29 @@ fn close(state: &AppState, headers: &HeaderMap) -> Result<()> {
     Ok(())
 }
 
+/// Nach dem richtigen Passwort: Code prüfen und Sitzung anlegen, in einem Schritt. Sonst käme eine Anmeldung durch, während
+/// das Konto gerade die Zwei-Faktor-Anmeldung einschaltet. `None`: Es fehlt nur noch der Code.
+async fn enter(state: &AppState, name: &str, hash: &str, code: &str) -> Result<Option<Opened>> {
+    let refused = |text: &str| Error::User(StatusCode::UNAUTHORIZED, text.into());
+    let (outcome, new) = {
+        let mut c = state.db.lock();
+        let tx = c.transaction_with_behavior(Immediate)?;
+        let outcome = twofactor::check(&tx, name, code, audit::now())?;
+        let new = if let Outcome::Passed(_) = outcome { Some(open(&tx, name, hash)?.ok_or_else(|| refused(WRONG))?) } else { None };
+        tx.commit()?;
+        (outcome, new)
+    };
+    match outcome {
+        Outcome::Passed(recovery) => if let Some(left) = recovery { twofactor::record_recovery(state, name, left); },
+        Outcome::Missing => {}
+        Outcome::Wrong(text) => { password::pause().await; return Err(refused(text)); }
+        Outcome::Locked(minutes) => return Err(twofactor::locked(minutes)),
+    }
+    Ok(new)
+}
+
+const WRONG: &str = "Name oder Passwort falsch";
+
 pub async fn login(State(state): State<AppState>, Client(address): Client, headers: HeaderMap, input: Input) -> Result<impl IntoResponse> {
     let cookie = |token: &str| cookie(&headers, token, LIFETIME);
     let old = headers.clone();
@@ -122,13 +144,14 @@ pub async fn login(State(state): State<AppState>, Client(address): Client, heade
         let attempt = password::check_address(address)?;
         let name = input.text("name");
         let result = match password::verify(&state, name, input.text("password")).await {
-            Ok(Some(hash)) => open(&state, name, &hash),
-            Ok(None) => Ok(None),
-            // Abgewiesen, bevor etwas geprüft wurde: nicht protokollieren, sonst ließe sich das Protokoll fluten
+            Ok(Some(hash)) => enter(&state, name, &hash, input.text("code")).await,
+            Ok(None) => Err(Error::User(StatusCode::UNAUTHORIZED, WRONG.into())),
             Err(e) => return Err(e),
         };
-        let result = result.and_then(|t| t.ok_or_else(|| Error::User(StatusCode::UNAUTHORIZED, "Name oder Passwort falsch".into())));
+        // Abgewiesen, bevor etwas geprüft wurde: nicht protokollieren, sonst ließe sich das Protokoll fluten
+        if let Err(Error::User(StatusCode::TOO_MANY_REQUESTS, _)) = result { return result; }
         match &result {
+            Ok(None) => {}
             Ok(_) => {
                 audit::record(&state, name, "", audit::LOGIN, "");
                 close(&state, &old)?; // vorherige Sitzung dieses Browsers
@@ -143,7 +166,10 @@ pub async fn login(State(state): State<AppState>, Client(address): Client, heade
         result
     })
     .await?;
-    Ok((cookie(&new.token), Json(json!({ "key": new.key }))))
+    Ok(match new {
+        Some(new) => (cookie(&new.token), Json(json!({ "key": new.key }))).into_response(),
+        None => Json(json!({ "code": true })).into_response(),
+    })
 }
 
 pub async fn logout(State(state): State<AppState>, user: User, headers: HeaderMap) -> Result<impl IntoResponse> {

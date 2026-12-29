@@ -284,3 +284,6 @@ dialog .actions{justify-content:flex-end}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .command{font-family:ui-monospace,monospace;font-size:13px;min-height:6em;width:100%;overflow-wrap:anywhere}
 .qr{display:block;width:min(260px,100%);background:#fff;fill:#000;border-radius:8px;shape-rendering:crispEdges}
+.key{font:15px/1.5 var(--mono);overflow-wrap:anywhere;user-select:all}
+.codes{margin:0;padding:14px 18px;border:1px solid var(--line);border-radius:10px;font:15px/1.8 var(--mono);columns:2;column-gap:32px;user-select:all}
+.tag.on{background:color-mix(in srgb,var(--run) 16%,transparent);color:var(--run)}

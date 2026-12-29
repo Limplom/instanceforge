@@ -1,6 +1,6 @@
 // Einstieg: Anmeldung, Menü, Seitenwechsel, regelmäßiges Aktualisieren
 import{tr,setLang,setLook}from'./i18n.js';
-import{setKey,isJava,web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
+import{setKey,clockHint,isJava,web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
 import{serverPage}from'./server.js';
 import{addPage}from'./add.js';
 import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,settingsPage}from'./admin.js';
@@ -52,8 +52,9 @@ async function start(){const me=await api('/api/me',null,{quiet:true});setLook(m
 
 for(const e of $('login').querySelectorAll('h1,label,button'))e.firstChild.data=tr(e.firstChild.data);$('burger').ariaLabel=tr('Menü');$('side').ariaLabel=tr('Hauptmenü');
 $('burger').append(icon('menu'));$('burger').onclick=()=>drawer(!$('side').classList.contains('open'));
-$('login').onsubmit=async e=>{e.preventDefault();const f=e.target,err=f.querySelector('.error'),b=f.querySelector('button');b.disabled=true;err.hidden=true;
-try{setKey((await api('/api/login',{name:f.elements.name.value,password:f.elements.password.value},{quiet:true})).key);f.reset();await start()}catch(x){err.textContent=x.status?tr(x.message)+'.':tr('Das Panel ist nicht erreichbar.');err.hidden=false}finally{b.disabled=false}};
+$('login').onsubmit=async e=>{e.preventDefault();const f=e.target,err=f.querySelector('.error'),b=f.querySelector('button'),code=f.elements.code,ask=on=>{code.closest('label').hidden=!on;code.required=on;code.value='';if(on)code.focus()};b.disabled=true;err.hidden=true;
+try{const r=await api('/api/login',{name:f.elements.name.value,password:f.elements.password.value,code:code.value},{quiet:true});if(r.code)return ask(true);setKey(r.key);f.reset();ask(false);await start()}
+catch(x){const hint=code.required&&x.status==401&&tr(clockHint());err.textContent=x.status?tr(x.message)+'.'+(hint?' '+hint:''):tr('Das Panel ist nicht erreichbar.');err.hidden=false;if(code.required){code.value='';code.focus()}}finally{b.disabled=false}};
 addEventListener('hashchange',()=>session.me&&route());addEventListener('visibilitychange',poll);
 setInterval(poll,2500);
 start().catch(()=>{$('login').hidden=false;$('login').elements.name.focus()});

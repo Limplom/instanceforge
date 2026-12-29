@@ -34,10 +34,14 @@ function checkWeb(r){const v=r.headers.get('x-web');if(!v||web.old)return;seen??
 /// Zweiter Schlüssel der Sitzung. Das Cookie bekämen auch Webseiten auf anderen Ports dieses Rechners, den Speicher nicht
 let held='';const key=()=>{try{return localStorage.getItem('key')||held}catch{return held}};
 export const setKey=k=>{held=k;try{k?localStorage.setItem('key',k):localStorage.removeItem('key')}catch{}};
+/// Uhr des Panels und dieses Geräts bei der letzten Antwort
+const clock={own:0,here:0};
+/// Text, wenn beide auseinandergehen: Dann passt kein Code aus der App, auch wenn er richtig abgetippt ist
+export const clockHint=()=>{const time=t=>new Date(t).toLocaleString(lang,{dateStyle:'short',timeStyle:'medium'});return clock.own&&Math.abs(clock.own-clock.here)>30000?`Die Uhren gehen auseinander: Auf dem Rechner mit dem Panel ist es ${time(clock.own)}, auf diesem Gerät ${time(clock.here)}. Codes aus der App passen erst, wenn beide stimmen.`:''};
 export async function api(url,body,{quiet}={}){const o={headers:{'X-Panel':'1','X-Key':key()}};
 if(body){o.method='POST';if(body instanceof FormData)o.body=body;else{o.body=JSON.stringify(body);o.headers['Content-Type']='application/json'}}
 let r;try{r=await fetch(url,o)}catch{if(!quiet)toast('Das Panel ist nicht erreichbar. Prüfe die Verbindung und versuch es noch einmal.',true);throw new ApiError(0,'nicht erreichbar')}
-checkWeb(r);const j=await r.json().catch(()=>({}));
+checkWeb(r);clock.own=Date.parse(r.headers.get('date'))||0;clock.here=Date.now();const j=await r.json().catch(()=>({}));
 if(!r.ok){if(r.status==401&&url!='/api/login'){if(session.me)location.reload()}else if(!quiet)toast(j.error||`Fehler ${r.status}`,true);throw new ApiError(r.status,j.error||`Fehler ${r.status}`)}
 return j}
 

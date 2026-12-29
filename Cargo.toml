@@ -24,6 +24,7 @@ hyper-util = { version = "0.1.22", features = ["service", "tokio"] }
 jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo"] }
 libc = "0.2.192"
 md-5 = "0.11.0"
+qrcode = { version = "0.15.0", default-features = false, features = ["std"] }
 rand = "0.10.5"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream"] }
 rusqlite = { version = "0.44.0", features = ["bundled"] }

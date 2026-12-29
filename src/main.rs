@@ -16,6 +16,7 @@ mod model;
 mod modpacks;
 mod modrinth;
 mod mods;
+mod rescue;
 mod runtime;
 mod serve;
 mod servers;
@@ -25,7 +26,8 @@ mod steam;
 use axum::{Router, extract::{Path, State}, http::header::{CACHE_CONTROL, CONTENT_TYPE}, response::{Html, IntoResponse}, routing::get};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+async fn main() -> Result<std::process::ExitCode, Box<dyn std::error::Error>> {
+    if let Some(code) = rescue::run().await { return Ok(code); }
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into())
             // Schreibt sonst bei debug jede Container-Konfiguration mit
@@ -42,7 +44,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = tokio::net::TcpListener::bind(listen).await?;
     tracing::info!("InstanceForge läuft auf http://{listen}");
     serve::run(listener, app).await;
-    Ok(())
+    Ok(std::process::ExitCode::SUCCESS)
 }
 
 fn app(state: state::AppState) -> Router {

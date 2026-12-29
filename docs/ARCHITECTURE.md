@@ -27,6 +27,8 @@ A panel for game servers. Every server runs in its own container.
 - Normal users: only assigned servers, and there only what an admin allows per user (`auth/rights.rs`). Anything without a right of its own is reserved for admins, including every new action. Other people's servers answer as if they did not exist (404).
 - The main account from the installation (`users.main`) cannot be demoted, deleted or given a new password by other admins.
 - Passwords only as Argon2id hashes.
+- Two-factor sign-in (`auth/twofactor.rs`): the app's key has to be readable in `panel.db`, recovery codes are only stored as SHA-256. The data folder has mode 0700, so only the panel's user (and root) can read them; the copy in `before-update` lies in the same folder, server backups never contain `panel.db`. The code is checked in the same transaction that creates the session, so parallel attempts count one after another. Guessing with a known password: 3 of 1,000,000 codes are valid at any time, and the growing lock leaves about 5 attempts a day, which is a chance of 0.6 % per year. If the owner signs in ten times a day meanwhile, it is about 5 %.
+- `reset-password` (`rescue.rs`) works directly on the database and has no way in over the network. After installation, `/usr/local/bin/instanceforge` (or `/usr/bin`, where sudo does not search the former) is a link to `befehl.sh`. It drops to the panel's user before anything in the data folder is opened, takes the terminal away from the program and removes control characters from its output, because a compromised panel can interfere with processes of its own user.
 - Steam accounts and CurseForge keys belong to the profile, not to the panel.
 - Never put secrets into the activity log, logs or responses.
 - `unsafe` is forbidden.
@@ -86,6 +88,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 |---|---|
 | `main, config, error, db, schema.sql, model, state` | core |
 | `auth` | sign-in, sessions, users, rights on a server (`rights`). Extractors `auth::User { name, role }` (signed in), `auth::Admin(User)`, `auth::Access { user, server }` (checks `{n}`, then `require(Right)`) |
+| `rescue` | `instanceforge reset-password` on the command line |
 | `audit` | `audit::record(&state, user, server, what, error)` and `GET /api/audit` |
 | `runtime` | trait; `runtime/docker.rs` is the implementation |
 | `minecraft` | version lists, downloads, server.properties, whitelist, blacklist; `native`: Bedrock and Pumpkin, which run without Java in the image `instanceforge/native` |

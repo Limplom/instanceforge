@@ -1,7 +1,7 @@
 //! Protokoll: wer hat wann was gemacht. Lesen dürfen es nur Admins.
 use crate::{auth::Admin, error::{Error, Result}, state::AppState};
 use axum::{Json, Router, extract::{Query, State}, routing::get};
-use rusqlite::params;
+use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 use std::{collections::HashMap, time::{SystemTime, UNIX_EPOCH}};
 
@@ -55,9 +55,13 @@ pub fn record_login_failure(state: &AppState, user: &str, error: &str) {
     }
 }
 
-fn insert(state: &AppState, user: &str, server: &str, what: &str, error: &str, keep: i64) -> rusqlite::Result<()> {
+/// Wie `record`, aber in der Transaktion des Aufrufers.
+pub fn record_in(c: &Connection, user: &str, server: &str, what: &str) -> rusqlite::Result<()> { write(c, user, server, what, "", MAX_ROWS) }
+
+fn insert(state: &AppState, user: &str, server: &str, what: &str, error: &str, keep: i64) -> rusqlite::Result<()> { write(&state.db.lock(), user, server, what, error, keep) }
+
+fn write(c: &Connection, user: &str, server: &str, what: &str, error: &str, keep: i64) -> rusqlite::Result<()> {
     let cut = |s: &str, n: usize| s.chars().take(n).collect::<String>();
-    let c = state.db.lock();
     c.execute(
         "INSERT INTO audit (t, user, server, what, error) VALUES (?1, ?2, ?3, ?4, ?5)",
         params![now(), user, server, cut(what, 400), cut(error, 200)],

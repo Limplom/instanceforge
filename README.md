@@ -54,6 +54,8 @@ This adds [Caddy](https://caddyserver.com), which gets an HTTPS certificate from
 
 **Removing:** `curl -fsSL … | sudo bash -s -- --remove`. Servers, worlds and backups stay in `/var/lib/instanceforge`.
 
+**Forgot your password?** On the machine itself: `sudo instanceforge reset-password` sets a new one for the main account, with a name behind it for another one. If your phone for two-factor sign-in is gone too, add `--remove-2fa`.
+
 Settings are in `/etc/instanceforge.env`, then run `sudo systemctl restart instanceforge`. Messages: `journalctl -u instanceforge`.
 
 ### Building it yourself
@@ -79,8 +81,9 @@ On first start the password for `admin` is printed to the terminal, once only. T
 
 ## Security
 - From outside only with HTTPS, see above. Your own reverse proxy has to run on the same machine and set `X-Forwarded-For` and `X-Forwarded-Proto` itself.
+- Turn on two-factor sign-in under **My account**, at least for admins. The password alone is then no longer enough. It needs a correct clock on the machine (`timedatectl`).
 - After 10 wrong passwords an address is locked for 15 minutes. Still use long passwords, especially for admins. A VPN is even safer than being open to the internet.
-- The account created during installation is the main account: other admins cannot demote or delete it or change its password.
+- The account created during installation is the main account: other admins cannot demote or delete it, change its password or turn off its two-factor sign-in.
 - Access to Docker is effectively root access to the machine, and the user running the panel has it. A dedicated VM is best.
 - For Steam games that need a login, use a separate Steam account just for servers.
 - Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).

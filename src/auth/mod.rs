@@ -8,7 +8,9 @@ mod session;
 pub mod testing;
 #[cfg(test)]
 mod tests;
+pub mod twofactor;
 mod users;
+pub use password::{hash, random as random_password};
 pub use rights::{Right, Rights, of_user};
 
 use crate::{error::{Error, Result}, model::Role, state::AppState};
@@ -33,6 +35,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/me", get(session::me).post(session::save_look))
         .route("/api/password", post(users::change_password))
         .route("/api/users", get(users::list).post(users::save))
+        .route("/api/users/twofactor", post(twofactor::remove))
+        .route("/api/twofactor", get(twofactor::show).post(twofactor::change))
         .route("/api/access", post(access_moved))
         .route("/api/servers/{n}/users", get(rights::list).post(rights::save))
         .layer(DefaultBodyLimit::max(64 * 1024))
