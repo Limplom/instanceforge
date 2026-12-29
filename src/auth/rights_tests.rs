@@ -43,6 +43,7 @@ fn endpoints() -> Vec<(&'static str, &'static str, Value, &'static [&'static str
         ("POST", "backups", json!({"do": "run"}), &["backup"]),
         ("POST", "backups", json!({"do": "restore", "file": "x"}), &["restore"]),
         ("POST", "backups", json!({"do": "delete", "file": "x"}), &["restore"]),
+        ("POST", "backups", json!({"do": "plan"}), &["restore"]),
         ("POST", "backups", json!({"do": "settings"}), &[]),
         ("POST", "backups", json!({"do": "neu"}), &[]),
         ("POST", "backups", json!({}), &[]),
@@ -59,6 +60,40 @@ fn endpoints() -> Vec<(&'static str, &'static str, Value, &'static [&'static str
         ("POST", "modpack", json!({"id": "x"}), &[]),
         ("GET", "users", json!({}), &[]),
         ("POST", "users", json!({"name": "kim", "rights": ["files"]}), &[]),
+    ]
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Who { Anyone, Everyone, Admins }
+use Who::*;
+/// Alles außerhalb von /api/servers/{n}. Platzhalter stehen für irgendetwas, das es nicht gibt.
+fn others() -> Vec<(&'static str, &'static str, Value, Who)> {
+    vec![
+        ("POST", "/api/login", json!({}), Anyone),
+        ("POST", "/api/logout", json!({}), Everyone),
+        ("GET", "/api/me", json!({}), Everyone),
+        ("POST", "/api/me", json!({}), Everyone),
+        ("POST", "/api/password", json!({}), Everyone),
+        ("POST", "/api/access", json!({}), Everyone),
+        ("GET", "/img/{key}", json!({}), Everyone),
+        ("GET", "/api/servers", json!({}), Everyone),
+        ("POST", "/api/servers", json!({"name": "neu"}), Admins),
+        ("GET", "/api/users", json!({}), Admins),
+        ("POST", "/api/users", json!({"name": "neu"}), Admins),
+        ("GET", "/api/audit", json!({}), Admins),
+        ("GET", "/api/stats", json!({}), Admins),
+        ("GET", "/api/versions/{kind}", json!({}), Admins),
+        ("GET", "/api/modpacks", json!({}), Admins),
+        ("POST", "/api/modpacks", json!({}), Admins),
+        ("GET", "/api/curseforge", json!({}), Admins),
+        ("POST", "/api/curseforge", json!({}), Admins),
+        ("GET", "/api/https", json!({}), Admins),
+        ("POST", "/api/https", json!({}), Admins),
+        ("GET", "/api/steam", json!({}), Admins),
+        ("POST", "/api/steam", json!({}), Admins),
+        ("POST", "/api/steam/code", json!({}), Admins),
+        ("POST", "/api/steam/cancel", json!({}), Admins),
+        ("POST", "/api/steam/logout", json!({}), Admins),
     ]
 }
 
@@ -93,12 +128,6 @@ async fn every_right_opens_exactly_its_endpoints() {
         t.act("kill", json!({})).await;
         t.wait("stopped").await;
     }
-    for path in ["/api/modpacks", "/api/versions/paper", "/api/curseforge", "/api/steam", "/api/users", "/api/audit"] {
-        assert_eq!(t.p.get(path, &kim).await.0, DENIED, "{path}");
-    }
-    for path in ["/api/servers", "/api/modpacks", "/api/curseforge", "/api/steam", "/api/users"] {
-        assert_eq!(t.p.post(path, &kim, json!({"name": "neu"})).await.0, DENIED, "{path}");
-    }
     // Ohne Zuweisung gibt es den Server nicht
     t.p.state.db.lock().execute("DELETE FROM access", []).unwrap();
     for (method, path, body, _) in endpoints() {
@@ -106,27 +135,125 @@ async fn every_right_opens_exactly_its_endpoints() {
     }
 }
 
-/// Neue Endpunkte und Aktionen müssen in der Tabelle oben stehen.
-#[test]
-fn table_is_complete() {
-    let known: Vec<_> = endpoints().into_iter().map(|e| e.1.split('/').next().unwrap()).collect();
-    let source = [include_str!("mod.rs"), include_str!("../servers/mod.rs"), include_str!("../servers/files_api.rs"), include_str!("../servers/backups.rs"),
-        include_str!("../mods.rs"), include_str!("../modpacks.rs"), include_str!("../steam/mod.rs"), include_str!("../curseforge.rs"), include_str!("../minecraft.rs"), include_str!("../main.rs"), include_str!("../games/api.rs")].concat();
-    let mut found = 0;
-    for part in source.split("\"/api/servers/{n}/").skip(1) {
-        let path = part.split(['/', '"']).next().unwrap();
-        if path == "{action}" { continue; }
-        assert!(known.contains(&path), "{path} fehlt in der Tabelle");
-        found += 1;
+async fn at(p: &Panel, cookie: &str, method: &str, path: &str, body: &Value) -> (StatusCode, Value) {
+    let path = path.replace("{key}", "nix").replace("{kind}", "nix");
+    if method == "GET" { p.get(&path, cookie).await } else { p.post(&path, cookie, body.clone()).await }
+}
+
+/// Alle Routen als: nicht angemeldet, ohne Freigabe, mit allen Rechten auf einem anderen Server, zweiter Admin.
+#[tokio::test]
+async fn every_route_against_every_role() {
+    crate::fetch::testing::internet(axum::Router::new()).await;
+    let (t, kim) = panel().await;
+    t.p.server("gmod");
+    t.p.user("lena", Role::User);
+    t.p.user("vize", Role::Admin);
+    t.p.grant("lena", "gmod", &Rights::all().keys().join(" "));
+    let (lena, vize) = (t.p.session("lena"), t.p.session("vize"));
+    let signed_out = (StatusCode::UNAUTHORIZED, json!({"error": "Bitte anmelden"}));
+    for (method, path, body, who) in others() {
+        // Abmelden beendet die Sitzung, deshalb jedes Mal eine neue
+        for cookie in ["", "instanceforge_session=", "instanceforge_session=falsch"] {
+            let got = at(&t.p, cookie, method, path, &body).await;
+            if who == Anyone { assert_ne!(got, signed_out, "{method} {path}"); } else { assert_eq!(got, signed_out, "{method} {path}"); }
+        }
+        for name in ["kim", "lena"] {
+            let (code, answer) = at(&t.p, &t.p.session(name), method, path, &body).await;
+            if who == Admins { assert_eq!((code, &answer), (DENIED, &json!({"error": NO_ADMIN})), "{method} {path} als {name}"); }
+            else { assert_ne!(code, DENIED, "{method} {path} als {name}"); }
+        }
+        let (code, answer) = at(&t.p, &t.p.session("vize"), method, path, &body).await;
+        assert!(code != DENIED && (code != StatusCode::UNAUTHORIZED || who == Anyone), "{method} {path} als Admin: {code} {answer}");
     }
-    assert!(found >= 10, "{found}");
+    for (method, path, body, _) in endpoints() {
+        let case = format!("{method} {path}");
+        assert_eq!(call(&t.p, "", method, path, &body).await, signed_out, "{case}");
+        for cookie in [&kim, &lena] {
+            let missing = format!("/api/servers/fehlt/{path}");
+            let missing = if method == "GET" { t.p.get(&missing, cookie).await } else { t.p.post(&missing, cookie, body.clone()).await };
+            // Ein fremder Server antwortet genau wie einer, den es nicht gibt
+            assert_eq!(missing, (MISSING, json!({"error": "Server nicht gefunden"})), "{case}");
+            assert_eq!(call(&t.p, cookie, method, path, &body).await, missing, "{case}");
+        }
+        if path == "delete" { continue; } // unten, danach gäbe es den Server nicht mehr
+        let (code, answer) = call(&t.p, &vize, method, path, &body).await;
+        assert!(![DENIED, StatusCode::UNAUTHORIZED, StatusCode::METHOD_NOT_ALLOWED].contains(&code), "{case} als Admin: {code} {answer}");
+    }
+    t.act("kill", json!({})).await;
+    t.wait("stopped").await;
+    assert_eq!(call(&t.p, &vize, "POST", "delete", &json!({})).await.0, OK);
+}
+
+/// Alle Routen aus dem Quelltext: Methode und Pfad.
+fn routes() -> std::collections::BTreeSet<(String, String)> {
+    fn read(dir: &std::path::Path, out: &mut Vec<String>) {
+        for e in std::fs::read_dir(dir).unwrap() {
+            let path = e.unwrap().path();
+            // In Tests stehen nachgebaute Gegenstellen aus dem Internet
+            let name = path.file_stem().unwrap().to_str().unwrap();
+            if name.ends_with("tests") || name == "testing" { continue; }
+            if path.is_dir() { read(&path, out); } else if path.extension().is_some_and(|x| x == "rs") {
+                let text = std::fs::read_to_string(path).unwrap();
+                out.push(text.split("mod tests {").next().unwrap().to_owned());
+            }
+        }
+    }
+    let (mut files, mut found) = (Vec::new(), std::collections::BTreeSet::new());
+    read(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src")), &mut files);
+    for file in &files {
+        // Damit käme eine Route an dieser Suche vorbei
+        for way in [".nest(", ".nest_service(", ".route_service(", ".fallback(", ".fallback_service("] { assert!(!file.contains(way), "{way} kennt dieser Test nicht"); }
+        for part in file.split(".route(").skip(1) {
+            let mut depth = 1;
+            let call = part.split_inclusive(['(', ')']).take_while(|p| { let open = depth > 0; depth += if p.ends_with('(') { 1 } else { -1 }; open }).collect::<String>();
+            let Some((path, methods)) = call.trim_start().strip_prefix('"').and_then(|c| c.split_once('"')) else {
+                assert!(call.starts_with("path, get("), "Pfad steht nicht als Text da: {call}"); // die Dateien der Oberfläche
+                continue;
+            };
+            if path == "/" { continue; }
+            let methods: Vec<_> = ["get", "post", "put", "patch", "delete", "any", "on"].into_iter().filter(|m| methods.split(|c: char| !c.is_alphanumeric() && c != '_' && c != '(').any(|w| w.split('(').next() == Some(m) && w.contains('('))).collect();
+            assert!(!methods.is_empty(), "keine Methode erkannt: {call}");
+            for m in methods { found.insert((m.to_uppercase(), path.to_owned())); }
+        }
+    }
+    found
+}
+
+/// Neue Endpunkte und Aktionen müssen in den Tabellen oben stehen.
+#[test]
+fn tables_are_complete() {
+    let mut found = routes();
+    assert!(found.remove(&("POST".into(), "/api/servers/{n}/{action}".into())));
     let actions = include_str!("../servers/mod.rs").split("async fn run_action").nth(1).unwrap().split("async fn config").next().unwrap();
     for line in actions.lines() {
-        let Some((name, _)) = line.trim().strip_prefix('"').and_then(|l| l.split_once("\" =>")) else { continue };
-        assert!(known.contains(&name), "{name} fehlt in der Tabelle");
-        found += 1;
+        if let Some((name, _)) = line.trim().strip_prefix('"').and_then(|l| l.split_once("\" =>")) { found.insert(("POST".into(), format!("/api/servers/{{n}}/{name}"))); }
     }
-    assert!(found >= 20, "{found}");
+    let known: std::collections::BTreeSet<_> = endpoints().into_iter()
+        .map(|e| (e.0.to_owned(), format!("/api/servers/{{n}}/{}", if e.1.starts_with("backups/") { "backups/{file}" } else { e.1 })))
+        .chain(others().into_iter().map(|e| (e.0.to_owned(), e.1.to_owned()))).collect();
+    let show = |a: &std::collections::BTreeSet<(String, String)>, b| a.difference(b).map(|(m, p)| format!("{m} {p}")).collect::<Vec<_>>();
+    assert_eq!((show(&found, &known), show(&known, &found)), (vec![], vec![]), "fehlt in den Tabellen, gibt es nicht mehr");
+    assert!(found.len() >= 50, "{}", found.len());
+}
+
+/// Ein neues Feld in `ServerSpec` soll nicht unbemerkt bei allen landen.
+#[tokio::test]
+async fn users_see_only_known_fields() {
+    let (t, kim) = panel().await;
+    let steam = json!({"name": "st", "type": "steam", "game": "valheim", "appid": 5, "cmd": "geheim", "port": 2456, "ram": 2, "cores": 1, "account": "chef", "beta": "b", "mod": "m"}).to_string();
+    t.p.state.db.lock().execute("INSERT INTO servers (name, spec) VALUES ('st', ?1)", [steam]).unwrap();
+    std::fs::create_dir_all(t.p.state.config.data.join("servers/st")).unwrap();
+    for s in ["mc", "st"] { t.p.grant("kim", s, &Rights::all().keys().join(" ")); }
+    let known = ["appid", "autostart", "autoupdate", "backup", "beta", "cores", "cpu", "cpucores", "fixed_ports", "game", "installed", "java", "limit", "loader", "mem", "mod", "name", "pack", "players", "port", "ports",
+        "problem", "ram", "rights", "state", "type", "used", "ver", "version"];
+    let list = t.p.get("/api/servers", &kim).await.1;
+    assert_eq!(list.as_array().unwrap().len(), 2);
+    for s in list.as_array().unwrap() { for key in s.as_object().unwrap().keys() { assert!(known.contains(&key.as_str()), "{key}"); } }
+    for path in ["st/log", "st/game", "st/config", "st/addons", "st/backups"] {
+        let (code, answer) = t.p.get(&format!("/api/servers/{path}"), &kim).await;
+        assert_eq!(code, OK, "{path} {answer}");
+        for secret in ["chef", "geheim", t.p.state.config.data.to_str().unwrap()] { assert!(!answer.to_string().contains(secret), "{path}: {secret}"); }
+    }
 }
 
 #[tokio::test]
