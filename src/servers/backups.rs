@@ -9,7 +9,7 @@ use crate::{
     audit,
     auth::{Access, Right},
     error::{Error, Result},
-    files::{NewFile, Node, ServerDir, explain},
+    files::{NewFile, Node, Room, ServerDir, explain},
     games,
     minecraft::properties,
     model::{Kind, ServerSpec, State as Phase},
@@ -535,7 +535,7 @@ impl Job {
         // Je Server läuft nur ein Backup. Was hier halb fertig liegt, stammt von einem abgestürzten Panel
         for e in self.dest.list("")? { if e.name.starts_with('.') && e.name.ends_with(".tmp") { self.dest.remove(&e.name)?; } }
         let new = self.dest.create(&file)?;
-        let mut tar = tar::Builder::new(GzEncoder::new(new.file()?, Compression::fast()));
+        let mut tar = tar::Builder::new(GzEncoder::new(Room::new(new.file()?), Compression::fast()));
         let mut empty = true;
         for name in &self.source.names {
             let top = self.source.at(name);
@@ -594,8 +594,8 @@ impl Job {
             } else if kind.is_file() || kind.is_gnu_sparse() {
                 let (mode, time) = (entry.header().mode().map_err(broken)?, entry.header().mtime().map_err(broken)?);
                 let new = self.server.create(&to)?;
-                let mut out = new.file()?;
-                archive::copy(&mut entry, &mut out, &mut unlimited)?;
+                let out = new.file()?;
+                archive::copy(&mut entry, &mut Room::new(new.file()?), &mut unlimited)?;
                 out.set_permissions(Permissions::from_mode(mode & 0o777)).map_err(explain)?;
                 if let Some(t) = UNIX_EPOCH.checked_add(Duration::from_secs(time)) { out.set_modified(t).map_err(explain)?; }
                 new.commit_later()?;

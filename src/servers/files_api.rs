@@ -5,7 +5,7 @@ use crate::{
     audit,
     auth::{Access, Right},
     error::{Error, Result},
-    files::{NewFile, ServerDir, explain},
+    files::{NewFile, Room, ServerDir, explain},
     form,
     model::{Kind, State as Phase},
     state::AppState,
@@ -188,8 +188,9 @@ async fn receive<T>(form: Form, what: &mut String, open: impl Fn(&str, &str) -> 
                 what.push_str(&if path.is_empty() { name.clone() } else { format!("{path}/{name}") });
                 if name.chars().any(char::is_control) { return Err(Error::bad("Ungültiger Dateiname")); }
                 let (file, target) = open(&path, &name)?;
+                let mut room = Room::new(file.try_clone()?);
                 let mut file = tokio::fs::File::from_std(file);
-                while let Some(part) = field.chunk().await.map_err(aborted)? { file.write_all(&part).await.map_err(explain)?; }
+                while let Some(part) = field.chunk().await.map_err(aborted)? { room.need(part.len()).map_err(explain)?; file.write_all(&part).await.map_err(explain)?; }
                 file.flush().await.map_err(explain)?;
                 got = Some(target);
             }
