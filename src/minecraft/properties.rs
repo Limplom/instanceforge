@@ -191,8 +191,11 @@ fn parse(data: &[u8]) -> Vec<Line> {
         let mut raw = line.to_vec();
         let mut text = trim(&line[..line.len() - ending(line)]).to_vec();
         if text.is_empty() || matches!(text[0], b'#' | b'!') { res.push(Line { raw, entry: None }); continue; }
-        while text.iter().rev().take_while(|b| **b == b'\\').count() % 2 == 1 {
+        // Nur im neuen Stück zählen: Davor steht eine gerade Zahl, und alles noch einmal zu zählen dauert bei vielen Zeilen Minuten
+        let mut from = 0;
+        while text[from..].iter().rev().take_while(|b| **b == b'\\').count() % 2 == 1 {
             text.pop();
+            from = text.len();
             match next() {
                 Some(more) => { raw.extend(more); text.extend(trim(&more[..more.len() - ending(more)])); }
                 // Fortsetzung ohne nächste Zeile: weglassen, sonst verschluckt sie, was dahinter angefügt wird
@@ -292,6 +295,14 @@ mod tests {
         assert_eq!(values("m=§aä".as_bytes())["m"], "§aä");
         assert_eq!(values(b"m=\xa7a\xe4")["m"], "§aä");
         assert_eq!(values(b"a=1\na=2")["a"], "2");
+    }
+
+    #[test]
+    fn endless_continuation() {
+        let start = std::time::Instant::now();
+        let n = 1 << 18;
+        assert_eq!(values(&[b"a=".to_vec(), b"\\\\\\\n".repeat(n)].concat())["a"].len(), n);
+        assert!(start.elapsed().as_secs() < 5);
     }
 
     #[test]
