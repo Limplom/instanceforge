@@ -90,6 +90,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 | `files` | access to server files. The only permitted way, never `std::fs` in the server folder |
 | `archive` | check a ZIP and unpack it through `ServerDir`: `Archive::open(file, limits)`, `names`, `read`, `unpack(dir, pick)`. For import and modpacks |
 | `serve` | accept connections: 30 s for a request head or an idle connection, at most 2000 connections and 200 per foreign address (never more than half of the open file limit). Replaces `axum::serve` |
+| `form` | `Form` instead of axum's `Multipart`, which would collect up to 4 GB in memory when a field's headers never end. Uploads stop after 2 minutes without data |
 | `fetch` | the only way for addresses supplied by others: https only, every redirect checked, never into the local network, size and checksum. In tests, `fetch::testing::internet` replaces the internet |
 | `modrinth`, `mods` | Modrinth interface, single mods and plugins |
 | `modpacks` | search, upload, fetch by link, set up with swap-back |

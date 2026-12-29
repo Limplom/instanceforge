@@ -20,7 +20,7 @@ use crate::{
 };
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, FromRequest, Multipart, Query, Request, State},
+    extract::{DefaultBodyLimit, FromRequest, Query, Request, State},
     http::{StatusCode, header::CONTENT_TYPE},
     routing::{get, post},
 };
@@ -95,8 +95,8 @@ async fn provide(State(state): State<AppState>, user: User, request: Request) ->
 
 async fn receive(state: &AppState, user: &str, request: Request) -> Result<Value> {
     let broken = |_| Error::bad("Der Upload wurde abgebrochen");
-    let mut form = Multipart::from_request(request, state).await.map_err(|_| Error::bad("Ungültige Anfrage"))?;
-    while let Some(mut field) = form.next_field().await.map_err(broken)? {
+    let mut form = crate::form::Form::from_request(request, state).await.map_err(|_| Error::bad("Ungültige Anfrage"))?;
+    while let Some(mut field) = form.next().await.map_err(broken)? {
         if field.name() != Some("file") { continue; }
         let (upload, file) = Upload::new(state)?;
         let (mut file, mut size) = (tokio::fs::File::from_std(file), 0);

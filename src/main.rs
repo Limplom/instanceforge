@@ -8,6 +8,7 @@ mod db;
 mod error;
 mod fetch;
 mod files;
+mod form;
 mod games;
 mod https;
 mod minecraft;

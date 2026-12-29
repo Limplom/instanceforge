@@ -6,12 +6,13 @@ use crate::{
     auth::{Access, Right},
     error::{Error, Result},
     files::{NewFile, ServerDir, explain},
+    form,
     model::{Kind, State as Phase},
     state::AppState,
 };
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, Multipart, Query, State, multipart::{MultipartError, MultipartRejection}, rejection::JsonRejection},
+    extract::{DefaultBodyLimit, Query, State, multipart::{MultipartError, MultipartRejection}, rejection::JsonRejection},
     http::StatusCode,
     routing::{get, post},
 };
@@ -24,7 +25,7 @@ const MAX_UPLOAD: usize = 4 << 30;
 const MAX_TEXT: u64 = 500_000;
 pub const INCOMPLETE: &str = "Unvollständige oder ungültige Anfrage";
 
-type Form = std::result::Result<Multipart, MultipartRejection>;
+type Form = std::result::Result<form::Form, MultipartRejection>;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -170,7 +171,7 @@ fn unpack(d: &ServerDir, file: File, steam: bool) -> Result<()> {
 async fn receive<T>(form: Form, what: &mut String, open: impl Fn(&str, &str) -> Result<(File, T)>) -> Result<T> {
     let mut form = form.map_err(|e| Error::User(e.status(), INCOMPLETE.into()))?;
     let (mut path, mut got) = (String::new(), None);
-    while let Some(mut field) = form.next_field().await.map_err(aborted)? {
+    while let Some(mut field) = form.next().await.map_err(aborted)? {
         match field.name() {
             Some("path") => {
                 if got.is_some() { return Err(Error::bad("Das Feld path muss vor der Datei stehen")); }
