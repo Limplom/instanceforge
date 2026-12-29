@@ -18,6 +18,7 @@ use bollard::{
     },
 };
 use futures_util::{StreamExt, stream, stream::BoxStream};
+use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
     net::SocketAddr,
@@ -34,6 +35,8 @@ const ROLE: &str = "instanceforge.role";
 /// Längere Ausgabezeilen werden in Stücke dieser Größe geteilt.
 const MAX_LINE: usize = 8 * 1024;
 const MAX_PIDS: i64 = 1024;
+/// So beginnt die Netzschnittstelle jedes Panels. Daran erkennt `netguard.sh`, für wen seine Regeln gelten.
+const BRIDGE: &str = "iforge-";
 
 #[derive(Clone)]
 pub struct Docker(Arc<Inner>);
@@ -201,6 +204,7 @@ impl Docker {
         if self.0.podman { return Ok("pasta:--map-guest-addr,none".into()) }
         const ICC: &str = "com.docker.network.bridge.enable_icc";
         let name = self.0.instance.clone();
+        let mut failed = None;
         for _ in 0..2 {
             match self.0.client.inspect_network(&name, None).await {
                 Ok(net) => {
@@ -212,18 +216,16 @@ impl Docker {
                 Err(e) if status(&e) == Some(404) => {}
                 Err(e) => return Err(api(e)),
             }
+            if let Some(e) = failed { return Err(api(e)) }
             let request = NetworkCreateRequest {
                 name: name.clone(),
                 driver: Some("bridge".into()),
-                options: Some(HashMap::from([(ICC.into(), "false".into())])),
+                options: Some(HashMap::from([(ICC.into(), "false".into()), ("com.docker.network.bridge.name".into(), bridge(&name))])),
                 labels: Some(HashMap::from([(INSTANCE.into(), self.0.instance.clone())])),
                 ..Default::default()
             };
-            match self.0.client.create_network(request).await {
-                // 409: gleichzeitig von einem anderen Start angelegt
-                Err(e) if status(&e) != Some(409) => return Err(api(e)),
-                _ => {}
-            }
+            // Ein Fehler kann auch heißen, dass ein anderer Start es gleichzeitig angelegt hat: noch einmal nachsehen
+            failed = self.0.client.create_network(request).await.err();
         }
         Err(unavailable("Das Netz für die Server konnte nicht angelegt werden"))
     }
@@ -549,6 +551,11 @@ impl Runtime for Docker {
     }
 }
 
+/// Höchstens 15 Zeichen, mehr erlaubt Linux nicht. Je Panel ein eigener Name
+fn bridge(instance: &str) -> String {
+    let sum = Sha256::digest(instance);
+    format!("{BRIDGE}{:02x}{:02x}{:02x}{:02x}", sum[0], sum[1], sum[2], sum[3])
+}
 fn bind(path: &std::path::Path, target: &str, what: &str) -> Result<Mount> {
     if !path.is_absolute() || !std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir()) {
         return Err(Error::bad(format!("Der {what} fehlt")));

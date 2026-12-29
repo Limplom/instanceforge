@@ -1,6 +1,6 @@
 [package]
 name = "instanceforge"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
 description = "Open panel for game servers, each one in its own container"
 rust-version = "1.93"

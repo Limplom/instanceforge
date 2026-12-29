@@ -98,3 +98,18 @@ say(info,j.state=='error'?tr(j.error)+'.':j.detail?tr(i)+' '+tr('Let’s Encrypt
 link.parentNode.hidden=j.state!='ready';link.href='https://'+j.domain;link.textContent='https://'+j.domain;off.hidden=!j.domain;label();
 dns.hidden=!j.domain;say(dns,j.points?.length?`${j.domain} zeigt auf ${j.points.join(', ')}.`:`${j.domain} zeigt noch nirgends hin.`)}
 tick().catch(()=>{});return{e:h('div',{},lead('So erreicht ihr das Panel auch unterwegs, verschlüsselt und unter einem eigenen Namen.'),box),tick}}
+
+/// Stand der Regeln, die netguard.sh auf dem Rechner lädt. Ändern lässt sich hier nichts, dafür fehlen dem Panel die Rechte
+export function guardPage(){const light=h('span',{class:'lamp',role:'status'}),info=h('p',{class:'lead'}),box=h('div',{class:'stack'}),file='/etc/instanceforge-lan.conf',unit='instanceforge-netguard';let last;
+const code=t=>h('code',{},raw(t));
+async function tick(){const j=await api('/api/netguard',null,{quiet:true}),now=JSON.stringify(j);if(now==last)return;last=now;
+light.className='lamp '+(j.on?'s-running':'s-stopped');say(light,j.on?'Aktiv':'Nicht aktiv');
+say(info,j.on?'Spielserver erreichen das Internet, aber nicht diesen Rechner, dein Heimnetz oder andere Spielserver. Spieler kommen weiterhin auf die Server.':'Spielserver und ihre Mods können diesen Rechner und Geräte in deinem Heimnetz erreichen.');
+box.replaceChildren(h('section',{class:'panel stack'},h('div',{},light),info,j.error&&h('p',{class:'error'},j.error),
+!j.available&&h('p',{},'Dieses Panel wurde nicht mit dem Installer eingerichtet, deshalb gibt es hier keinen Schutz.'),
+j.available&&!j.on&&h('p',{},'Näheres zeigt dieser Befehl auf dem Rechner:',' ',code(['journalctl','-u',unit].join(' ')))),
+...(j.available?[panel('Ausnahmen',h('p',{class:'lead'},'Braucht ein Plugin ein Gerät im Heimnetz, zum Beispiel eine Datenbank, trag es auf dem Rechner in diese Datei ein, je Zeile eine Adresse mit Port. Das kann nur root.'),
+h('p',{},code(file)),h('p',{},'Beispiel:',' ',code('192.168.1.10:3306')),
+j.open.length?h('ul',{},j.open.map(x=>h('li',{},code(x)))):h('p',{class:'muted'},'Zurzeit ist nichts freigegeben.'),
+j.skipped.length>0&&h('p',{class:'error'},j.skipped[0]=='0'?'Die Datei wird übergangen: Sie muss root gehören, und nur root darf sie ändern können.':`Diese Zeilen sind ungültig und werden übergangen: ${j.skipped.join(', ')}`))]:[]))}
+tick().catch(()=>{});return{e:h('div',{},lead('Mods sind fremde Programme. Der Netzschutz hält sie von deinen eigenen Geräten fern.'),box),tick}}

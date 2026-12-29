@@ -16,6 +16,7 @@ mod model;
 mod modpacks;
 mod modrinth;
 mod mods;
+mod netguard;
 mod rescue;
 mod runtime;
 mod serve;
@@ -64,6 +65,7 @@ fn app(state: state::AppState) -> Router {
         .merge(curseforge::routes())
         .merge(games::api::routes())
         .merge(https::routes())
+        .merge(netguard::routes())
         .layer(axum::middleware::from_fn_with_state(state.clone(), auth::recheck_session))
         .layer(axum::middleware::from_fn(auth::require_panel_header)) // nach allen Routen
         .layer(axum::middleware::from_fn(auth::protect))

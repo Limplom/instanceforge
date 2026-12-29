@@ -15,7 +15,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e CARGO_HOME=/cargo -e CARGO_TARGET_DIR=
 newest=$(objdump -T "target/alt/release/$name" | grep -o 'GLIBC_[0-9.]*' | cut -d_ -f2 | sort -Vu | tail -n 1)
 [ "$(printf '%s\n' "$newest" "$glibc" | sort -V | tail -n 1)" = "$glibc" ] || { echo "Das Programm braucht glibc $newest, erlaubt ist $glibc" >&2; exit 1; }
 rm -rf "$out"; mkdir -p "$out/$name"
-install -m 755 "target/alt/release/$name" https.sh befehl.sh "$out/$name/"
+install -m 755 "target/alt/release/$name" https.sh befehl.sh netguard.sh "$out/$name/"
 cp -R images README.md README.de.md LICENSE THIRD-PARTY.md "$out/$name/"
 echo "$version" >"$out/$name/VERSION"
 cd "$out"

@@ -7,6 +7,8 @@ pub struct Config {
     pub listen: SocketAddr,
     /// Stand des Hilfsdienstes `https.sh`. Nur da, wenn `install.sh` das Panel eingerichtet hat.
     pub https: Option<PathBuf>,
+    /// Ebenso der von `netguard.sh`.
+    pub netguard: Option<PathBuf>,
 }
 
 pub fn data_dir() -> PathBuf { std::env::var("INSTANCEFORGE_DATA").unwrap_or_else(|_| "data".into()).into() }
@@ -35,6 +37,7 @@ impl Config {
             data: data.canonicalize()?,
             listen: std::env::var("INSTANCEFORGE_LISTEN").unwrap_or_else(|_| "127.0.0.1:8080".into()).parse()?,
             https: std::env::var_os("INSTANCEFORGE_HTTPS").map(Into::into),
+            netguard: std::env::var_os("INSTANCEFORGE_NETGUARD").map(Into::into),
         })
     }
 }

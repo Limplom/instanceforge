@@ -16,6 +16,8 @@ UNIT=/etc/systemd/system/$NAME.service
 FIRST=/run/$NAME-first.env
 WISH=$DATA/https/domain
 HTTPS_STATUS=/run/$NAME-https/status
+GUARD=$NAME-netguard
+GUARD_LIST=/etc/$NAME-lan.conf
 PACKAGE=$NAME-linux-x86_64.tar.gz
 
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in de*) DE=1 ;; *) DE= ;; esac
@@ -149,6 +151,8 @@ install_docker() {
 # Der Datenordner gehört dem Panel, und ihm wird hier nicht vertraut: Root folgte sonst Verweisen, die es dort anlegt.
 # Alles darin entsteht deshalb mit den Rechten des Panels. Ein Verweis auf einen eigenen Ordner geht weiterhin
 as_panel() { runuser -u "$NAME" -- "$@"; }
+# Kennung des Panels, so heißt auch sein Netz in Docker. Leer, wenn sie fehlt oder nicht danach aussieht
+instance() { as_panel timeout 5 head -c 100 "$DATA/instance" 2>/dev/null | grep -xE '[a-z0-9][a-z0-9-]*' || true; }
 data_dirs() {
     as_panel install -d -m 700 "$DATA/servers" "$DATA/accounts" "$DATA/https" || die "Ein Ordner in $DATA gehört nicht dem Benutzer $NAME, siehe oben." "A folder in $DATA does not belong to the user $NAME, see above."
 }
@@ -234,6 +238,7 @@ Group=$NAME
 SupplementaryGroups=docker
 Environment=NO_COLOR=1
 Environment=${VARS}_HTTPS=$HTTPS_STATUS
+Environment=${VARS}_NETGUARD=/run/$GUARD/status
 EnvironmentFile=$CONF
 EnvironmentFile=-$FIRST
 WorkingDirectory=$DATA
@@ -287,6 +292,67 @@ TimeoutStartSec=20min
 EOF
     systemctl daemon-reload
     systemctl enable --quiet --now "$NAME-https.path"
+}
+
+# Sperrt den Containern des Panels den Weg zu diesem Rechner und ins Heimnetz, siehe netguard.sh. Geht das hier nicht,
+# läuft das Panel trotzdem
+setup_guard() {
+    if ! command -v nft >/dev/null && [ -n "$PM" ]; then { pkg_refresh && pkg_install nftables; } >"$TMP/nftables.log" 2>&1 || tail -n 5 "$TMP/nftables.log" >&2; fi
+    # Nur root darf sie ändern können, sonst gilt sie nicht
+    [ -e "$GUARD_LIST" ] || (umask 022; cat >"$GUARD_LIST") <<EOF || true
+# Game servers and their mods can reach the internet, but neither this machine nor your home network.
+# If a plugin needs a device there, for example a database, allow it here: one address with port per line.
+# Changes take effect within a minute, invalid lines are ignored. The panel shows the result: Settings, Network protection.
+#
+# Spielserver und ihre Mods erreichen das Internet, aber weder diesen Rechner noch dein Heimnetz.
+# Braucht ein Plugin dort ein Gerät, zum Beispiel eine Datenbank, gib es hier frei: je Zeile eine Adresse mit Port.
+# Änderungen gelten nach höchstens einer Minute, ungültige Zeilen zählen nicht. Den Stand zeigt das Panel: Einstellungen, Netzschutz.
+#
+# 192.168.1.10:3306
+# 192.168.1.10:9987/udp
+EOF
+    cat >"/etc/systemd/system/$GUARD.service" <<EOF || true
+# Wird bei jedem Update überschrieben
+[Unit]
+Description=$TITLE: network protection
+Wants=network-online.target
+After=network-online.target nftables.service
+# Die Regeln stehen, bevor der erste Container startet
+Before=docker.service $NAME.service
+
+[Service]
+ExecStartPre=$APP/netguard.sh
+ExecStart=$APP/netguard.sh --watch
+Restart=always
+RestartSec=5
+RuntimeDirectory=$GUARD
+RuntimeDirectoryPreserve=yes
+StateDirectory=$GUARD
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    systemctl daemon-reload
+    systemctl enable --quiet "$GUARD" || true
+    # Kein alter Stand, falls der Dienst hier nicht startet
+    rm -f "/run/$GUARD/status"
+    systemctl restart "$GUARD" || true
+    # Netze aus älteren Versionen haben keinen festen Namen. Hängt gerade kein Server daran, legt das Panel sie neu an,
+    # sonst merkt sich netguard.sh den alten
+    local id
+    id=$(instance)
+    if [ -n "$id" ] && [[ $(docker network inspect -f '{{index .Options "com.docker.network.bridge.name"}}' "$id" 2>/dev/null) != iforge-* ]]; then docker network rm "$id" >/dev/null 2>&1 || true; fi
+}
+# Aufruf mit dem Ordner, in dem netguard.sh liegt
+guard_off() {
+    systemctl disable --now --quiet "$GUARD" 2>/dev/null || true
+    bash "$1/netguard.sh" --off || true
+    rm -f "/etc/systemd/system/$GUARD.service"; systemctl daemon-reload
 }
 
 # Denselben Weg nimmt das Panel unter „Einstellungen“, „Zugriff von außen“
@@ -363,6 +429,7 @@ first_install() {
     rm -rf "$APP"; cp -R "$TMP/new" "$APP"; chmod -R u=rwX,go=rX "$APP"
     printf '%s_DATA=%s\n%s_LISTEN=%s\n' "$VARS" "$DATA" "$VARS" "$LISTEN" >"$CONF"
     write_unit
+    setup_guard
     systemctl enable --quiet "$NAME"
     systemctl restart "$NAME"
     if ! healthy; then
@@ -370,6 +437,7 @@ first_install() {
         # Zurück auf Anfang, damit der nächste Versuch wieder als erste Installation zählt
         systemctl disable --now --quiet "$NAME" || true
         systemctl disable --now --quiet "$NAME-https.path" || true
+        guard_off "$APP"
         rm -rf "$APP" "$CONF" "$UNIT" "/etc/systemd/system/$NAME-https."{path,service} "$FIRST"; systemctl daemon-reload
         [ -z "${password:-}" ] || rm -f "$DATA"/panel.db*
         die "Das Panel startet nicht, siehe oben." "The panel does not start, see above."
@@ -397,6 +465,7 @@ update() {
     mv "$APP" "$APP.old"; mv "$APP.new" "$APP"
     label_files
     write_unit
+    setup_guard
     systemctl reset-failed "$NAME" 2>/dev/null || true
     systemctl start "$NAME" || true
     if ! healthy; then
@@ -404,6 +473,8 @@ update() {
         systemctl stop "$NAME" || true
         rm -rf "$APP"; mv "$APP.old" "$APP"; mv "$APP/unit.bak" "$UNIT"
         rm -f "$DATA"/panel.db*; as_panel cp -p "$save"/panel.db* "$DATA"/
+        # Versionen vor dem Netzschutz kennen ihn nicht
+        if [ -x "$APP/netguard.sh" ]; then systemctl restart "$GUARD" || true; else guard_off "$TMP/new"; fi
         systemctl daemon-reload; systemctl reset-failed "$NAME" 2>/dev/null || true; systemctl start "$NAME"
         die "Die neue Version startet nicht. Es läuft wieder $before, deine Daten sind unverändert." "The new version does not start. $before is running again, your data is unchanged."
     fi
@@ -451,6 +522,11 @@ It keeps trying by itself. The panel shows the current state: Settings, Access f
         port-*) t "HTTPS ging nicht: Port ${HTTPS#port-} ist schon belegt. Mit einem eigenen Reverse-Proxy: siehe README." "HTTPS failed: port ${HTTPS#port-} is already in use. With your own reverse proxy: see the README." ;;
         *) t "HTTPS ließ sich nicht einrichten. Näheres: journalctl -u $NAME-https" "HTTPS could not be set up. Details: journalctl -u $NAME-https" ;;
     esac
+    if [ "$(head -n 1 "/run/$GUARD/status" 2>/dev/null)" = on ]; then
+        t "Spielserver und Mods erreichen das Internet, aber weder diesen Rechner noch dein Heimnetz. Ausnahmen: $GUARD_LIST" "Game servers and mods can reach the internet, but neither this machine nor your home network. Exceptions: $GUARD_LIST"
+    else
+        t "Achtung: Der Netzschutz ließ sich nicht einrichten. Spielserver und ihre Mods erreichen diesen Rechner und dein Heimnetz. Das Panel läuft trotzdem. Näheres: journalctl -u $GUARD" "Warning: the network protection could not be set up. Game servers and their mods can reach this machine and your home network. The panel works anyway. Details: journalctl -u $GUARD"
+    fi
     if [[ $addr != 127.* ]] && command -v ufw >/dev/null && [[ $(LC_ALL=C ufw status 2>/dev/null) == "Status: active"* ]]; then
         t "Die Firewall ist an. Für andere Geräte: ufw allow $port/tcp" "The firewall is on. For other devices: ufw allow $port/tcp"
     elif [[ $addr != 127.* ]] && command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
@@ -461,7 +537,7 @@ It keeps trying by itself. The panel shows the current state: Settings, Access f
 remove() {
     [ -f "$UNIT" ] || die "$TITLE ist nicht installiert." "$TITLE is not installed."
     local id
-    id=$(cat "$DATA/instance" 2>/dev/null || true)
+    id=$(instance)
     if [ -n "$id" ] && [ -n "$(docker ps -q --filter "label=instanceforge.instance=$id")" ]; then
         die "Es laufen noch Server. Bitte erst im Panel stoppen." "Servers are still running. Please stop them in the panel first."
     fi
@@ -469,6 +545,10 @@ remove() {
     systemctl stop "$NAME-https.service" 2>/dev/null || true
     "$APP/https.sh" --off
     remove_command
+    if [ -x "$APP/netguard.sh" ]; then guard_off "$APP"; fi
+    rm -f "$GUARD_LIST"
+    # Kein Server läuft mehr, das Netz braucht niemand. Das Panel legt es bei Bedarf neu an
+    [ -z "$id" ] || docker network rm "$id" >/dev/null 2>&1 || true
     rm -rf "$APP" "$UNIT" "/etc/systemd/system/$NAME-https."{path,service} "$CONF"; systemctl daemon-reload
     if selinux; then local d; for d in servers accounts; do semanage fcontext -d "$DATA/$d(/.*)?" 2>/dev/null || true; done; fi
     t "$TITLE ist entfernt. Server, Welten und Backups liegen weiter in $DATA, Docker bleibt installiert." "$TITLE is removed. Servers, worlds and backups are still in $DATA, Docker stays installed."

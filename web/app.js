@@ -3,11 +3,11 @@ import{tr,setLang,setLook}from'./i18n.js';
 import{setKey,clockHint,isJava,web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
 import{serverPage}from'./server.js';
 import{addPage}from'./add.js';
-import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,settingsPage}from'./admin.js';
+import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,guardPage,settingsPage}from'./admin.js';
 
 addEventListener('unhandledrejection',e=>{if(e.reason instanceof ApiError)e.preventDefault()}); // Meldung steht schon da
 
-const settings={__proto__:null,benutzer:[usersPage,'Benutzer'],zugriff:[httpsPage,'Zugriff von außen'],steam:[steamPage,'Steam-Konto'],curseforge:[cursePage,'CurseForge'],protokoll:[auditPage,'Protokoll']};
+const settings={__proto__:null,benutzer:[usersPage,'Benutzer'],zugriff:[httpsPage,'Zugriff von außen'],netzschutz:[guardPage,'Netzschutz'],steam:[steamPage,'Steam-Konto'],curseforge:[cursePage,'CurseForge'],protokoll:[auditPage,'Protokoll']};
 const adminPages={__proto__:null,neu:[addPage,'Neuer Server'],einstellungen:[tab=>settingsPage(settings,tab),'Einstellungen']};
 const pages={__proto__:null,konto:[accountPage,'Mein Konto']};
 const parts=()=>location.hash.replace(/^#\/?/,'').split('/').map(x=>{try{return decodeURIComponent(x)}catch{return x}});

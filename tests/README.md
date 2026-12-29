@@ -8,7 +8,7 @@ tests/run.py --thema config --nur whitelist      only a part (topic, filter)
 tests/run.py --echt                              real Minecraft servers from the internet, several minutes
 ```
 
-`tests/installer.sh` checks that `install.sh`, `https.sh` and `befehl.sh`, which run as root, do not follow anything a compromised panel leaves in its data folder. It runs in a throwaway container without network.
+`tests/installer.sh` checks that `install.sh`, `https.sh` and `befehl.sh`, which run as root, do not follow anything a compromised panel leaves in its data folder, and which exceptions `netguard.sh` accepts. Whether its rules really block has to be tried in a virtual machine. It runs in a throwaway container without network.
 
 You need Docker, the images from `images/README.md`, Python 3.11 or newer and `openssl`. Ports: 28200 to 28299 (`--ports`). At most two Java servers run at the same time (`--java`).
 
