@@ -181,7 +181,7 @@ async fn install(state: &AppState, spec: &ServerSpec, index: &Index, mut todo: V
     if get.iter().fold(0u64, |n, p| n.saturating_add(p.size)) > MAX_TOTAL { return Err(Error::bad(format!("Das Paket ist samt Abhängigkeiten größer als {} GB", MAX_TOTAL >> 30))); }
 
     std::fs::create_dir_all(&store)?;
-    let (temp, fetch) = (ServerDir::open(&store)?, Fetch::new()?);
+    let (temp, fetch) = (ServerDir::open(&store)?, Fetch::new()?.within(crate::servers::disk::left(state, &spec.name)));
     let mut loads = Vec::new();
     for (i, p) in get.into_iter().enumerate() { loads.push(download(&fetch, &temp, i, p)); }
     let new: Vec<New> = futures_util::stream::iter(loads).buffer_unordered(4).try_collect().await?;

@@ -60,6 +60,19 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 - Player count: the panel asks the container directly at its address in Docker's network; the query port does not have to be published. Podman with `pasta` has no such network: there it only works through published ports, otherwise `players` stays `null`. A2S answers packed with bzip2 (very old games) are not read.
 - `ServerSpec.ports`: further ports the container publishes (`27016`, `+1`). New compared to the predecessor, where everything ran directly in the machine's network. The interface suggests some per game, deliberately not RCON or web administration.
 
+## Disk space
+A game server must not fill the machine's disk: the panel could no longer write its database, and every other server would suffer. `servers/disk.rs` watches this.
+- **Why not in the file system:** project quotas need root, a mount option (ext4 also a changed file system) and do not exist on every file system. An image file per server needs root to mount and reserves its space up front. The panel runs without root on whatever is there, so it measures and stops. A file size limit (`ulimit fsize`) was tried and rejected: Java with ZGC does not start with it, because the limit also applies to its heap, sparse files hit it, and several files get around it.
+- **Own limit** (`ServerSpec.disk`, admins only, empty by default, also for existing servers): warning at 90 %, clean stop at 100 %, kill if the folder grows by another GB after that or the server does not end within 5 minutes. While it is over the limit it does not start; deleting files, backups and lowering usage keep working. Uploads, imports, mods and modpacks stop at the limit too. Restoring a backup may exceed it for a moment.
+- **For everyone:** levels are multiples of what `files::Room` keeps free (1 GB, 5 % on small disks). Below 4×: warning. Below 3×: the server that has grown most in the last 10 minutes is stopped, but only if the disk would be full within half an hour at that pace (below 1×: about three hours). Below ½×: kill instead of stop, and nothing starts any more. If nobody grows, nobody is stopped. The same applies to the number of files (inodes).
+- **Never the wrong one:** while folders are still being counted (at most 5 s), only a server that explains half of the lost space is stopped. Space that cannot be found in any folder (a deleted file that is still open) is attributed by the bytes the container runtime has seen written; Podman without the `io` controller cannot tell.
+- A stopped server loses its `laeuft` mark, so a reboot does not start it again.
+- **Cost:** `statvfs` every second, every 250 ms when space is short. Folders are only counted when enough space has disappeared to matter, otherwise every minute (with an own limit every 10 s, stopped servers every 10 minutes), and counting may take at most a fifth of the time. `ServerDir::size` only reads directory entries, counts allocated blocks and hard links once, follows no links and opens locked folders and paths beyond 4096 characters.
+- **Reserve:** `<data>/reserve` occupies 64 MB. `fallocate` fills a disk faster than anyone can measure; the panel then kills the server and deletes the reserve, so signing in and cleaning up still work.
+- **Jobs** (SteamCMD, workshop, Forge installer) go through `disk::run_job`, which cancels them. `steam::install::tidy` then removes Steam's half downloads.
+- **Elsewhere:** the container's root is read-only, `/tmp` is limited to 256 MB of its RAM, its log to 2 × 10 MB.
+- If the panel itself is not running, nobody watches.
+
 ## Steam accounts
 - The sign-in is stored in `<data>/accounts/profil-<name>/steam` (0700) and serves as SteamCMD's HOME under `/account`. `ContainerSpec::account` only applies to jobs; `Runtime::start` refuses it.
 - The password goes to SteamCMD through the terminal of a job (`Runtime::talk`), without echo and without recording the output.
@@ -103,7 +116,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 | `addons` | mods for Steam games (Workshop, Thunderstore, uMod) |
 | `steam` | the profiles' Steam accounts, downloading and updating Steam servers, start command, version |
 | `curseforge` | key per profile and requests made with it |
-| `servers` | create, delete, states, start, stop, console, config, player lists; `files_api` file manager, upload and import, `backups` backups |
+| `servers` | `disk` disk space; create, delete, states, start, stop, console, config, player lists; `files_api` file manager, upload and import, `backups` backups |
 
 Whoever changes server files holds `live.files.lock()` and, for a request, checks the right again once the lock is there; longer work on a stopped server reserves it with `live.reserve(State::…)`. Backups use `live.begin_backup`: a running server stays `running` and reports `backup: true`; if it ends midway, it stays reserved as `backup` until the end.
 

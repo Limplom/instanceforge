@@ -6,7 +6,7 @@ use crate::{
     games,
     model::ServerSpec,
     runtime::ContainerSpec,
-    servers::{Live, container, dir},
+    servers::{Live, container, dir, disk},
     state::AppState,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -89,6 +89,21 @@ fn arguments(spec: &ServerSpec, user: &str, validate: bool) -> Result<Vec<String
 /// Serverdateien laden (`validate`: auch vorhandene prüfen). Der Server ist belegt, `account` gehört zu ihm.
 pub async fn install(state: &AppState, spec: &ServerSpec, live: &Live, account: Option<&InUse>, validate: bool) -> Result<()> {
     let _files = live.files.lock().await;
+    let result = load(state, spec, live, account, validate).await;
+    if result.as_ref().is_err_and(disk::is_no_room) { tidy(state, spec).await; }
+    result
+}
+
+/// Halb Geladenes wegräumen, sonst bliebe der Platz belegt. Steam legt Neues zuerst hier ab, das Spiel selbst bleibt.
+pub async fn tidy(state: &AppState, spec: &ServerSpec) {
+    let Ok(dir) = dir(state, &spec.name) else { return };
+    let work = move || for p in ["steamapps/downloading", "steamapps/temp", "steamapps/workshop/downloads", "steamapps/workshop/temp", ".DepotDownloader/staging"] {
+        if let Err(e) = dir.remove(p) { tracing::debug!("{p}: {e}"); }
+    };
+    if let Err(e) = tokio::task::spawn_blocking(work).await { tracing::warn!("{}: {e}", spec.name); }
+}
+
+async fn load(state: &AppState, spec: &ServerSpec, live: &Live, account: Option<&InUse>, validate: bool) -> Result<()> {
     let mut job = container(state, spec, image(), Vec::new());
     (job.ports, job.memory_bytes) = (Vec::new(), Some(2 << 30));
     if spec.steam.account.as_deref() != account.map(|a| a.who.as_str()) { return Err(Error::conflict("Das Steam-Konto des Servers wurde gerade geändert")); }
@@ -119,16 +134,16 @@ pub async fn install(state: &AppState, spec: &ServerSpec, live: &Live, account: 
         if with_qr && !quiet.shows(&line) { return; }
         if !line.trim().is_empty() { live.log(anonymous(&line)); }
     };
-    let mut exit = state.runtime.run(&job, &log).await?;
+    let mut exit = disk::run_job(state, live, &job, &log).await?;
     // Beim ersten Mal kennt SteamCMD manche Apps noch nicht, gleich darauf schon
     if exit != 0 && unknown.load(Ordering::Relaxed) {
         live.log("[Panel] Steam kannte das Spiel noch nicht, zweiter Versuch ...");
-        exit = state.runtime.run(&job, &log).await?;
+        exit = disk::run_job(state, live, &job, &log).await?;
     }
     // 0x602 und Verwandte: Steam hat mitten im Laden aufgehört, der nächste Anlauf macht dort weiter
     if exit != 0 && broken.load(Ordering::Relaxed) {
         live.log("[Panel] Steam hat das Laden abgebrochen, zweiter Versuch ...");
-        exit = state.runtime.run(&job, &log).await?;
+        exit = disk::run_job(state, live, &job, &log).await?;
     }
     match exit {
         // Ohne Konto meldet Steam bei manchen Spielen (Terraria) Erfolg, ohne etwas zu laden

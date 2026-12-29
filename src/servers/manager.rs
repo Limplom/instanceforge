@@ -1,5 +1,6 @@
 //! Zustände, Start, Stopp und Konsole. Je Server gibt es genau einen Zustand hinter einem Mutex; jeder Übergang
 //! prüft und setzt ihn in einem Schritt, damit sich gleichzeitige Klicks nicht überholen.
+use super::disk;
 use crate::{
     addons, audit,
     error::{Error, Result},
@@ -29,6 +30,7 @@ const QUERY_EVERY: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 
 pub struct Manager {
     live: Mutex<HashMap<String, Arc<Live>>>,
     pub steam: steam::Accounts,
+    pub space: disk::Space,
 }
 
 /// Was das Panel über einen Server im Speicher hält.
@@ -38,6 +40,9 @@ pub struct Live {
     pub files: tokio::sync::Mutex<()>,
     /// Schützt die vorgemerkten Einstellungen. Wer beide Sperren braucht, nimmt zuerst `files`.
     pub notes: tokio::sync::Mutex<()>,
+    disk: Mutex<disk::Track>,
+    /// Bricht einen laufenden Auftrag ab, dem der Platz ausgeht.
+    pub halted: tokio::sync::Notify,
 }
 struct Inner {
     state: State,
@@ -54,6 +59,10 @@ struct Inner {
     heap_full: bool,
     /// Warum der letzte Lauf ungewollt endete, soweit bekannt. Gilt bis zum nächsten Start.
     problem: Option<String>,
+    /// Das Panel hat ihn angehalten, weil der Platz ausging. Wird `problem`, sobald er beendet ist.
+    no_room: Option<String>,
+    /// Ein Auftrag im Container schreibt gerade in den Serverordner.
+    working: bool,
     /// Zählt die Starts, damit eine alte Wartezeit keinen neuen Lauf trifft.
     run: u64,
     /// Ein Backup oder eine Wiederherstellung läuft. Eigener Schalter, weil der Server dabei weiterlaufen darf.
@@ -79,6 +88,11 @@ impl Live {
     /// Das Panel lädt oder ersetzt gerade selbst Serverdateien und hält dafür `files`, oft minutenlang.
     pub fn loading(&self) -> bool { matches!(self.state(), State::Installing | State::Updating | State::Restoring) }
     pub fn problem(&self) -> Option<String> { self.lock().problem.clone() }
+    pub fn no_room(&self) -> bool { self.lock().no_room.is_some() }
+    pub fn disk(&self) -> MutexGuard<'_, disk::Track> { self.disk.lock().unwrap_or_else(|e| e.into_inner()) }
+    /// Schreibt gerade ein Container in den Serverordner?
+    pub fn active(&self) -> bool { let i = self.lock(); i.up || i.working }
+    pub fn working(&self) -> Working<'_> { self.lock().working = true; Working(self) }
     pub fn text(&self) -> String { self.lock().log.iter().map(String::as_str).collect::<Vec<_>>().join("\n") }
     pub fn log(&self, line: impl Into<String>) {
         let mut i = self.lock();
@@ -93,9 +107,13 @@ impl Live {
         let mut i = self.lock();
         if i.state != State::Stopped { return Err(Error::conflict("Der Server muss dafür gestoppt sein")); }
         i.state = state;
+        if state == State::Installing { (i.problem, i.no_room) = (None, None); }
         Ok(Reserved(self.clone(), None))
     }
 }
+
+pub struct Working<'a>(&'a Live);
+impl Drop for Working<'_> { fn drop(&mut self) { self.0.lock().working = false; } }
 
 /// Backups. Ein laufender Server bleibt dabei im Zustand Running, ein gestoppter ist so lange belegt.
 impl Live {
@@ -135,20 +153,24 @@ impl Drop for BackingUp {
         let mut i = self.0.lock();
         (i.backup, i.save_off) = (false, false);
         if matches!(i.state, State::Backup | State::Restoring) { i.state = State::Stopped; }
+        drop(i);
+        self.0.disk().touch();
     }
 }
 
 /// Belegter Server, bei der Arbeit mit einem Steam-Konto samt diesem.
 pub struct Reserved(Arc<Live>, pub Option<steam::InUse>);
-impl Drop for Reserved { fn drop(&mut self) { self.0.lock().state = State::Stopped; } }
+impl Drop for Reserved { fn drop(&mut self) { self.0.lock().state = State::Stopped; self.0.disk().touch(); } }
 
 impl Manager {
     pub fn get(&self, name: &str) -> Arc<Live> {
         let mut all = self.live.lock().unwrap_or_else(|e| e.into_inner());
         all.entry(name.to_owned()).or_insert_with(|| Arc::new(Live {
-            inner: Mutex::new(Inner { state: State::Stopped, up: false, cancel: None, log: VecDeque::new(), version: None, usage: None, players: None, heap_full: false, problem: None, run: 0, backup: false, save_off: false, saved: false, last_backup: None, by: String::new() }),
+            inner: Mutex::new(Inner { state: State::Stopped, up: false, cancel: None, log: VecDeque::new(), version: None, usage: None, players: None, heap_full: false, problem: None, no_room: None, working: false, run: 0, backup: false, save_off: false, saved: false, last_backup: None, by: String::new() }),
             files: Default::default(),
             notes: Default::default(),
+            disk: Default::default(),
+            halted: Default::default(),
         })).clone()
     }
     pub fn forget(&self, name: &str) { self.live.lock().unwrap_or_else(|e| e.into_inner()).remove(name); }
@@ -209,6 +231,7 @@ pub async fn start(state: &AppState, name: &str, by: &str) -> Result<()> {
         let mut i = live.lock();
         if i.state != State::Stopped { return Err(Error::conflict("Server läuft oder arbeitet gerade")); }
         (i.state, i.by) = (State::Starting, by.to_owned());
+        (i.problem, i.no_room) = (None, None);
     }
     begin(state, name, &live).await
 }
@@ -230,11 +253,17 @@ async fn begin(state: &AppState, name: &str, live: &Arc<Live>) -> Result<()> {
         match account {
             Ok(account) => {
                 live.log("[Panel] Suche nach Updates ...");
-                match steam::install::install(&state, &spec, &live, account.as_ref(), false).await {
-                    Ok(()) => live.log("[Panel] Update fertig."),
-                    Err(e) => live.log(format!("[Panel] Fehler: {}", public(&e))),
+                let full = match steam::install::install(&state, &spec, &live, account.as_ref(), false).await {
+                    Ok(()) => { live.log("[Panel] Update fertig."); false }
+                    Err(e) => { live.log(format!("[Panel] Fehler: {}", public(&e))); disk::is_no_room(&e) }
+                };
+                if !full { addons::refresh(&state, &spec, &live, account.as_ref()).await; }
+                // Sonst füllte er den Platz gleich weiter
+                if full || live.no_room() {
+                    let mut i = live.lock();
+                    i.state = State::Stopped;
+                    return;
                 }
-                addons::refresh(&state, &spec, &live, account.as_ref()).await;
             }
             Err(Error::User(StatusCode::CONFLICT, _)) => live.log("[Panel] Update übersprungen: Das Steam-Konto wird gerade benutzt."),
             Err(_) => live.log("[Panel] Update übersprungen: Es läuft über das Steam-Konto eines anderen Profils."),
@@ -250,6 +279,7 @@ async fn launch(state: &AppState, name: &str, live: &Arc<Live>) -> Result<()> {
     let result = async {
         let _files = live.files.lock().await;
         let mut spec = spec(state, name)?;
+        disk::check(state, &spec).await?;
         for other in all(state)? {
             if other.name == name || !state.servers.get(&other.name).lock().up { continue; }
             if let Some(port) = other.all_ports().iter().find(|p| spec.all_ports().contains(p)) {
@@ -297,10 +327,11 @@ async fn launch(state: &AppState, name: &str, live: &Arc<Live>) -> Result<()> {
             return Err(e);
         }
     };
+    live.disk().restart();
     let stop_now = {
         let mut i = live.lock();
         (i.up, i.version, i.usage, i.players) = (true, None, None, None);
-        (i.heap_full, i.problem) = (false, None);
+        (i.heap_full, i.problem, i.no_room) = (false, None, None);
         i.run += 1;
         let stop = i.state != State::Starting; // inzwischen auf Stoppen oder Neu starten geklickt
         if !stop { set_wanted(state, name, true); }
@@ -378,12 +409,13 @@ async fn follow(state: AppState, name: String, live: Arc<Live>, mut tail: usize)
     if let Some(text) = &problem { live.log(format!("[Panel] {text}")); }
     let again = {
         let mut i = live.lock();
-        i.problem = problem;
+        i.problem = i.no_room.clone().or(problem);
         (i.up, i.usage, i.players, i.version, i.save_off) = (false, None, None, None, false);
         let again = i.state == State::Restarting;
         i.state = if again { State::Starting } else if i.backup { State::Backup } else { State::Stopped };
         again
     };
+    live.disk().touch();
     // Im Spiel beendet. Nach einem Absturz soll er dagegen beim nächsten Hochfahren wieder da sein
     if code == Some(0) && !again {
         let (state, name, live, run) = (state.clone(), name.clone(), live.clone(), live.lock().run);
@@ -474,7 +506,27 @@ pub async fn stop(state: &AppState, name: &str) -> Result<()> {
     Ok(())
 }
 
+/// Der Platz ist voll: sauber beenden oder, mit `now`, sofort. Ein Auftrag bricht ab. Der nächste Neustart des Rechners
+/// startet den Server nicht wieder.
+pub async fn halt(state: &AppState, name: &str, text: &str, now: bool) -> Result<()> {
+    let live = state.servers.get(name);
+    let (up, text) = {
+        let mut i = live.lock();
+        if !i.up && !i.working { return Ok(()); }
+        let text = if !i.up && disk::own_limit(text) { disk::JOB_TEXT } else { text };
+        if !text.is_empty() { i.no_room = Some(text.to_owned()); }
+        if !i.up { i.problem = i.no_room.clone(); }
+        (i.up, text)
+    };
+    live.log(if text.is_empty() { "[Panel] Der Server schreibt weiter und wird sofort beendet.".into() } else { format!("[Panel] {text}") });
+    live.halted.notify_waiters();
+    if !up { set_wanted(state, name, false); return Ok(()); }
+    if now { kill(state, name).await } else { stop(state, name).await }
+}
+
 pub async fn restart(state: &AppState, name: &str, by: &str) -> Result<()> {
+    // Lieber gleich absagen, sonst wäre der Server danach aus
+    disk::check(state, &spec(state, name)?).await?;
     let live = state.servers.get(name);
     let send = {
         let mut i = live.lock();
@@ -596,7 +648,7 @@ pub async fn install_files(state: &AppState, spec: &mut ServerSpec, live: &Arc<L
             (c.ports, c.memory_bytes) = (Vec::new(), Some(2 * GIB));
             let tail = Mutex::new(VecDeque::new());
             let keep = |line: String| { let mut t = tail.lock().unwrap_or_else(|e| e.into_inner()); if t.len() == 12 { t.pop_front(); } t.push_back(line); };
-            let exit = state.runtime.run(&c, &keep).await;
+            let exit = disk::run_job(state, live, &c, &keep).await;
             let result = install::finish(&d, spec, &loader, *exit.as_ref().unwrap_or(&-1));
             if result.is_err() { for line in tail.lock().unwrap_or_else(|e| e.into_inner()).drain(..) { live.log(line); } }
             exit?;

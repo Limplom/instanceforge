@@ -452,7 +452,9 @@ async fn steamcmd(state: &AppState, spec: &ServerSpec, app: u32, ids: &[String],
         if ["Success. Downloaded item", "Downloading item", "ERROR!"].iter().any(|x| line.contains(x)) { live.log(steam::install::anonymous(&line)); }
     };
     live.log(format!("[Panel] Lade {} Mods aus dem Steam-Workshop ...", ids.len()));
-    state.runtime.run(&job, &log).await?;
+    let ran = servers::disk::run_job(state, live, &job, &log).await;
+    if ran.as_ref().is_err_and(servers::disk::is_no_room) { steam::install::tidy(state, spec).await; }
+    ran?;
     Ok(done.into_inner().unwrap_or_else(|e| e.into_inner()))
 }
 

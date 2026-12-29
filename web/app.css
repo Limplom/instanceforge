@@ -169,6 +169,8 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(
 .entry:last-child{border-bottom:0}
 .entry:hover{background:var(--sunk)}
 .entry svg{color:var(--muted)}
+.file-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.file-row:last-child,.file-row .entry{border-bottom:0}
 
 /* Rechte */
 .person{border-top:1px solid var(--line);width:100%}
@@ -254,7 +256,7 @@ dialog .actions{justify-content:flex-end}
 .server{grid-template-columns:130px minmax(0,1fr) fit-content(300px);gap:8px 18px}
 .server .cover{grid-row:1/3}
 .server .use{grid-column:2}
-.server .meters{grid-template-columns:1fr 1fr;gap:16px}
+.server .meters{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 16px}
 .server .actions{grid-column:3;grid-row:2}}
 @media(max-width:1050px){
 .server{grid-template-columns:130px minmax(0,1fr) fit-content(190px)}

@@ -31,6 +31,8 @@ if [ -n "$app" ]; then
   if [ "$app" = 666 ]; then echo "ERROR! Failed to install app '666' (No subscription)"; exit 8; fi
   if [ "$app" = 602 ] && [ ! -f "$dir/angefangen" ]; then touch "$dir/angefangen"; echo "Error! App '602' state is 0x602 after update job."; exit 8; fi
   if [ "$app" = 777 ]; then sleep 60; fi
+  # Belegt beim ersten Mal 1,1 GB und wird nicht fertig
+  if [ "$app" = 888 ] && [ ! -f "$dir/angefangen" ]; then touch "$dir/angefangen"; mkdir -p "$dir/steamapps/downloading/888"; fallocate -l 1100M "$dir/steamapps/downloading/888/x"; sleep 60; fi
   case "$login" in langsam*) sleep 2;; *) sleep 0.4;; esac
   mkdir -p "$dir/steamapps"
   printf '"AppState"\n{\n\t"appid"\t\t"%s"\n\t"LastUpdated"\t\t"1766500000"\n\t"buildid"\t\t"17654321"\n}\n' "$app" > "$dir/steamapps/appmanifest_$app.acf"

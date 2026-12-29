@@ -17,7 +17,7 @@ Der Name sagt, worum es geht: Hier schmiedest du dir deine Server selbst, und je
 - **Minecraft**: Paper, Vanilla, Fabric, Forge und NeoForge, Bedrock Edition und als Experiment [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin). Mods, Plugins und Modpacks von Modrinth, Modpacks auch von CurseForge (eigener API-Schlüssel) oder als Datei.
 - **Steam-Spiele**: laden, aktualisieren und starten, mit eigenen Einstellungen je Spiel statt Config-Dateien von Hand.
 - **Mods für Steam-Spiele**: Garry's Mod, Project Zomboid, ARK, Arma 3 und DayZ (Workshop), Valheim (Thunderstore), Rust (uMod).
-- **Betrieb**: Konsole, Auslastung, Dateimanager, Backups von Hand und nach Zeitplan mit Obergrenze, Whitelist und Bannlisten.
+- **Betrieb**: Konsole, Auslastung, Grenze für den Speicherplatz je Server, Dateimanager, Backups von Hand und nach Zeitplan mit Obergrenze, Whitelist und Bannlisten.
 - **Mehrere Benutzer**: Rechte je Benutzer und Server, dazu ein Protokoll, wer was gemacht hat.
 - **Oberfläche**: Deutsch, Englisch, Französisch, Spanisch, Polnisch und Türkisch, mehrere Farben, auch am Handy.
 

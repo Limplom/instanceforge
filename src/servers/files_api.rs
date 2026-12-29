@@ -1,5 +1,5 @@
 //! Dateimanager: ansehen, bearbeiten, hochladen, JAR oder ZIP importieren.
-use super::{Answer, Input, detached, dir, manager::Live, spec, text};
+use super::{Answer, Input, detached, dir, disk, manager::Live, spec, text};
 use crate::{
     archive::{Archive, Limits},
     audit,
@@ -34,6 +34,7 @@ pub fn routes() -> Router<AppState> {
         .layer(DefaultBodyLimit::max(MAX_UPLOAD))
         .route("/api/servers/{n}/files", get(browse))
         // Als JSON kann ein Zeichen sechs Bytes brauchen
+        .route("/api/servers/{n}/remove", post(remove))
         .route("/api/servers/{n}/save", post(save).layer(DefaultBodyLimit::max(6 * MAX_TEXT as usize)))
 }
 
@@ -74,6 +75,19 @@ async fn save(State(state): State<AppState>, a: Access, body: std::result::Resul
     }).await
 }
 
+/// Datei oder Ordner löschen, auch bei laufendem Server: Sonst ließe sich ein voller Server nicht aufräumen.
+async fn remove(State(state): State<AppState>, a: Access, Json(j): Json<Input>) -> Answer {
+    let path = j.get("path").and_then(Value::as_str).unwrap_or_default().to_owned();
+    let what = format!("Datei gelöscht: {path}");
+    detached(async move {
+        let result = async {
+            a.require(Right::Files)?;
+            change(&state, &a, move |d| d.remove(&path)).await
+        }.await;
+        audit::record_result(&state, &a.user.name, &a.server, &what, result)
+    }).await
+}
+
 /// Kleine Änderung an den Serverdateien, auch bei laufendem Server. Prüft das Recht erst, wenn es wirklich losgeht:
 /// Übertragung und Warten können dauern.
 async fn change(state: &AppState, a: &Access, work: impl FnOnce(ServerDir) -> Result<()> + Send + 'static) -> Answer {
@@ -83,6 +97,7 @@ async fn change(state: &AppState, a: &Access, work: impl FnOnce(ServerDir) -> Re
     a.require(Right::Files)?;
     let d = dir(state, &a.server)?;
     spawn_blocking(move || work(d)).await.map_err(Error::internal)??;
+    live.disk().touch();
     Ok(Json(json!({})))
 }
 
@@ -94,7 +109,7 @@ async fn upload(State(state): State<AppState>, a: Access, form: Form) -> Answer 
             need_idle(&state.servers.get(&a.server))?;
             let d = dir(&state, &a.server)?;
             // Die Übertragung kann dauern, deshalb ohne Sperre. Sichtbar wird die Datei erst mit `commit`
-            let new = receive(form, &mut what, |path, name| {
+            let new = receive(form, &mut what, disk::left(&state, &a.server), |path, name| {
                 let new = d.create(d.resolve(&if path.is_empty() { name.to_owned() } else { format!("{path}/{name}") })?)?;
                 Ok((new.file()?, new))
             }).await?;
@@ -119,7 +134,8 @@ async fn import_files(state: &AppState, a: &Access, form: Form, what: &mut Strin
     let live = state.servers.get(&a.server);
     live.need_stopped()?;
     let d = dir(state, &a.server)?;
-    let got = receive(form, what, |_, name| {
+    let left = disk::left(state, &a.server);
+    let got = receive(form, what, left, |_, name| {
         let name = name.to_lowercase();
         if name.ends_with(".jar") {
             let new = d.create("server.jar")?;
@@ -137,7 +153,7 @@ async fn import_files(state: &AppState, a: &Access, form: Form, what: &mut Strin
     let java = spec(state, &a.server)?.kind.java();
     spawn_blocking(move || match got {
         Import::Jar(new) => new.commit(),
-        Import::Zip(file) => unpack(&d, file, java),
+        Import::Zip(file) => unpack(&d, file, java, left),
     }).await.map_err(Error::internal)??;
     Ok(Json(json!({})))
 }
@@ -153,8 +169,9 @@ fn spool(state: &AppState) -> Result<File> {
 }
 
 /// Serverdateien aus einem ZIP übernehmen. Liegt alles in einem einzigen Ordner, zählt dessen Inhalt.
-fn unpack(d: &ServerDir, file: File, java: bool) -> Result<()> {
-    let mut archive = Archive::open(file, Limits::default())?;
+fn unpack(d: &ServerDir, file: File, java: bool, left: u64) -> Result<()> {
+    let limits = Limits::default();
+    let mut archive = Archive::open(file, Limits { bytes: limits.bytes.min(left), ..limits })?;
     let wanted = |n: &str| !n.starts_with("__MACOSX/");
     let top = {
         let mut tops = archive.names().filter(|n| wanted(n)).map(|n| n.split_once('/').map(|x| x.0));
@@ -168,8 +185,8 @@ fn unpack(d: &ServerDir, file: File, java: bool) -> Result<()> {
 }
 
 /// Formular mit `path` (optional, zuerst) und `file` lesen. `open` bekommt beide und nennt, wohin der Inhalt geht;
-/// er wird direkt dorthin geschrieben und nie ganz im Speicher gehalten. `what` wird um den Dateinamen ergänzt.
-async fn receive<T>(form: Form, what: &mut String, open: impl Fn(&str, &str) -> Result<(File, T)>) -> Result<T> {
+/// er wird direkt dorthin geschrieben, höchstens `left` Bytes, und nie ganz im Speicher gehalten. `what` wird um den Dateinamen ergänzt.
+async fn receive<T>(form: Form, what: &mut String, left: u64, open: impl Fn(&str, &str) -> Result<(File, T)>) -> Result<T> {
     let mut form = form.map_err(|e| Error::User(e.status(), INCOMPLETE.into()))?;
     let (mut path, mut got) = (String::new(), None);
     while let Some(mut field) = form.next().await.map_err(aborted)? {
@@ -189,7 +206,7 @@ async fn receive<T>(form: Form, what: &mut String, open: impl Fn(&str, &str) -> 
                 what.push_str(&if path.is_empty() { name.clone() } else { format!("{path}/{name}") });
                 if name.chars().any(char::is_control) { return Err(Error::bad("Ungültiger Dateiname")); }
                 let (file, target) = open(&path, &name)?;
-                let mut room = Room::new(file.try_clone()?);
+                let mut room = Room::within(file.try_clone()?, left);
                 let mut file = tokio::fs::File::from_std(file);
                 while let Some(part) = field.chunk().await.map_err(aborted)? { room.need(part.len()).map_err(explain)?; file.write_all(&part).await.map_err(explain)?; }
                 file.flush().await.map_err(explain)?;
@@ -294,6 +311,27 @@ mod tests {
         let r = Request::post("/mc").header(COOKIE, &t.chef).header("x-key", t.p.key(&t.chef)).header("content-type", "multipart/form-data; boundary=GRENZE").body(Body::from(form(&[("file", Some("x"), &[0; 200_000])]))).unwrap();
         assert_eq!(small.oneshot(r).await.unwrap().status(), StatusCode::PAYLOAD_TOO_LARGE);
         assert_eq!(files(&t, "").await.1, json!({"dir": ["eula.txt", "server.jar"]}), "kein Rest");
+    }
+
+    #[tokio::test]
+    async fn removes_and_respects_the_limit() {
+        let t = Test::new().await;
+        std::fs::create_dir_all(root(&t).join("logs/alt")).unwrap();
+        std::os::unix::fs::symlink("../../panel.db", root(&t).join("logs/link")).unwrap();
+        let remove = async |path: &str| t.p.post("/api/servers/mc/remove", &t.chef, json!({"path": path})).await.0.as_u16();
+        for bad in ["", ".", "..", "../mc", "../../panel.db", "/tmp", "logs/.."] { assert_eq!(remove(bad).await, 400, "{bad}"); }
+        assert_eq!(remove("fehlt").await, 404);
+        assert_eq!(remove("logs").await, 200);
+        assert!(!root(&t).join("logs").exists() && t.p.state.config.data.join("panel.db").exists());
+        assert!(t.p.audit().iter().any(|x| x.1 == "Datei gelöscht: logs"));
+        // In Tests ist ein GB der Einstellung ein MB
+        assert_eq!(t.act("port", json!({"port": "25565", "ram": "2", "disk": "1"})).await, StatusCode::OK);
+        let full = (507, "Dafür reicht der Speicherplatz dieses Servers nicht".to_owned());
+        assert_eq!(upload(&t, "", "a", &vec![1; 2 << 20]).await, full);
+        assert_eq!(import(&t, "a.jar", &vec![1; 2 << 20]).await, full);
+        assert_eq!(import(&t, "a.zip", &zip(&[("a", &vec![1; 2 << 20])])).await.0, 400);
+        assert_eq!(upload(&t, "", "b", b"x").await.0, 200);
+        assert_eq!(files(&t, "").await.1, json!({"dir": ["b", "eula.txt", "server.jar"]}), "keine Reste");
     }
 
     #[tokio::test]

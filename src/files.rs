@@ -6,18 +6,26 @@
 use crate::error::{Error, Result};
 use axum::http::StatusCode;
 use cap_std::{ambient_authority, fs::{Dir, File, MetadataExt, OpenOptions, OpenOptionsExt, Permissions, PermissionsExt}};
-use std::{ffi::{OsStr, OsString}, io::{self, ErrorKind, Read, Write}, path::{Path, PathBuf}};
+use std::{collections::HashSet, ffi::{OsStr, OsString}, io::{self, ErrorKind, Read, Write}, path::{Path, PathBuf}};
 
 const MAX_ENTRIES: usize = 20_000;
 /// So viele Bytes belegen die noch nicht besuchten Ordner, die sich `walk` merkt.
 const MAX_WAITING: usize = 128 << 20;
 /// So viele Einträge besucht `walk`. Sonst nimmt es kein Ende, wenn ein Server schneller neue anlegt.
 const MAX_WALK: usize = 10_000_000;
+/// So viele Dateien mit mehreren Namen merkt sich `size`, danach zählt jeder Name.
+const MAX_LINKED: usize = 1_000_000;
+/// Längere Pfade nimmt der Kernel nicht, `size` geht sie in Stücken.
+const MAX_PATH: usize = 4000;
 
 pub struct ServerDir(Dir);
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Entry { pub name: String, pub dir: bool }
+
+/// Belegter Platz und Zahl der Einträge eines Ordners.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Size { pub bytes: u64, pub files: u64 }
 
 /// Was `ServerDir::walk` antrifft. Sockets, FIFOs und Geräte werden übergangen.
 pub enum Node { Dir, File(std::fs::File), Link(PathBuf) }
@@ -34,6 +42,7 @@ pub fn explain(e: io::Error) -> Error {
         (ErrorKind::IsADirectory, _) => Error::bad("Das ist ein Ordner"),
         (ErrorKind::NotFound, _) => Error::not_found("Datei nicht gefunden"),
         (ErrorKind::AlreadyExists, _) => Error::conflict("Name existiert schon"),
+        (ErrorKind::QuotaExceeded, None) => Error::User(StatusCode::INSUFFICIENT_STORAGE, "Dafür reicht der Speicherplatz dieses Servers nicht".into()), // aus `Room`
         (ErrorKind::StorageFull | ErrorKind::QuotaExceeded, _) => Error::User(StatusCode::INSUFFICIENT_STORAGE, "Kein Speicherplatz mehr frei".into()),
         _ => Error::internal(e),
     }
@@ -190,6 +199,49 @@ impl ServerDir {
         visit(&path, node)
     }
 
+    /// Belegter Platz. Zählt wirklich belegte Blöcke, eine Datei mit mehreren Namen nur einmal und folgt keinem Link. Öffnet
+    /// keine Dateien. Was sich nicht lesen lässt, fehlt, und nach `MAX_WALK` Einträgen ist Schluss: Es ist mindestens so viel.
+    pub fn size(&self) -> Size {
+        let weight = |p: &PathBuf| p.as_os_str().len() + size_of::<PathBuf>();
+        let (mut waiting, mut held, mut linked, mut sum) = (vec![PathBuf::from(".")], 0, HashSet::new(), Size::default());
+        while let Some(at) = waiting.pop() {
+            held -= if at == Path::new(".") { 0 } else { weight(&at) };
+            let Ok(entries) = self.deep(&at).and_then(|d| d.entries()) else { continue };
+            for e in entries {
+                let Some((e, meta)) = e.ok().and_then(|e| { let m = e.metadata().ok()?; Some((e, m)) }) else { continue };
+                sum.files += 1;
+                if meta.is_dir() {
+                    let path = at.join(e.file_name());
+                    held += weight(&path);
+                    waiting.push(path);
+                } else if meta.nlink() > 1 && linked.len() < MAX_LINKED && !linked.insert((meta.dev(), meta.ino())) { continue; }
+                sum.bytes = sum.bytes.saturating_add(meta.blocks().saturating_mul(512));
+                if sum.files >= MAX_WALK as u64 || held > MAX_WAITING { return sum; }
+            }
+        }
+        sum
+    }
+
+    /// Ordner öffnen, auch wenn sein Pfad zu lang ist oder der Server ihm die Rechte genommen hat: Sonst ließe sich dort etwas verstecken.
+    fn deep(&self, path: &Path) -> io::Result<Dir> {
+        let open = |dir: &Dir, p: &Path| dir.open_dir(p).and_then(|d| d.entries().map(|_| d)).or_else(|e| {
+            // Ohne Code stammt der Fehler von cap-std, dann führt der Pfad hinaus
+            if e.kind() != ErrorKind::PermissionDenied || e.raw_os_error().is_none() { return Err(e); }
+            let parent = dir.open_dir(p.parent().filter(|x| !x.as_os_str().is_empty()).unwrap_or(Path::new(".")))?;
+            unlock(&parent, p.file_name().unwrap_or_default())?;
+            dir.open_dir(p)
+        });
+        if path.as_os_str().len() <= MAX_PATH { return open(&self.0, path); }
+        // Sehr tief verschachtelt: Hier soll auch das Zählen ein Ende haben
+        if path.as_os_str().len() > 16 * MAX_PATH { return Err(ErrorKind::InvalidFilename.into()); }
+        let (mut dir, mut part) = (self.0.try_clone()?, PathBuf::new());
+        for name in path {
+            if part.as_os_str().len() + name.len() >= MAX_PATH { dir = open(&dir, &part)?; part.clear(); }
+            part.push(name);
+        }
+        open(&dir, &part)
+    }
+
     /// Warten, bis alles auf der Platte ist. Einmal nach vielen `NewFile::commit_later`.
     pub fn sync(&self) -> Result<()> {
         // cap-std hält Ordner nur mit O_PATH offen, das reicht syncfs nicht
@@ -278,19 +330,39 @@ impl Drop for NewFile {
 /// in seine Datenbank schreiben, und niemand kann sich noch anmelden.
 const RESERVE: u64 = 1 << 30;
 
+/// Was auf einer Platte frei ist und davon mindestens frei bleiben soll. Auch die Zahl der Dateien ist begrenzt; wo nicht
+/// (btrfs), gilt sie als unendlich.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Free { pub bytes: u64, pub keep: u64, pub files: u64, pub keep_files: u64 }
+
+impl Free {
+    pub fn at(path: &Path) -> io::Result<Self> { Ok(Self::of(&rustix::fs::statvfs(path)?)) }
+    fn of(d: &rustix::fs::StatVfs) -> Self {
+        let endless = d.f_files == 0;
+        Self {
+            bytes: d.f_bavail.saturating_mul(d.f_frsize),
+            keep: RESERVE.min((d.f_blocks / 20).saturating_mul(d.f_frsize)),
+            files: if endless { u64::MAX } else { d.f_favail },
+            keep_files: if endless { 0 } else { (d.f_files / 20).min(100_000) },
+        }
+    }
+}
+
 /// Schreibt in eine Datei, solange genug Platz frei bleibt.
-pub struct Room { file: std::fs::File, unchecked: usize }
+pub struct Room { file: std::fs::File, unchecked: usize, left: u64 }
 
 impl Room {
-    pub fn new(file: std::fs::File) -> Self { Self { file, unchecked: 0 } }
+    pub fn new(file: std::fs::File) -> Self { Self::within(file, u64::MAX) }
+    /// Höchstens `left` Bytes, so viel darf der Server noch belegen.
+    pub fn within(file: std::fs::File, left: u64) -> Self { Self { file, unchecked: 0, left } }
     /// Vor dem Schreiben von `n` Bytes aufrufen, `write` macht das selbst.
     pub fn need(&mut self, n: usize) -> io::Result<()> {
         if self.unchecked < n {
-            let disk = rustix::fs::fstatvfs(&self.file)?;
-            let keep = RESERVE.min((disk.f_blocks / 20).saturating_mul(disk.f_frsize));
-            if disk.f_bavail.saturating_mul(disk.f_frsize) < keep.saturating_add(n as u64) { return Err(ErrorKind::StorageFull.into()); }
+            let free = Free::of(&rustix::fs::fstatvfs(&self.file)?);
+            if free.bytes < free.keep.saturating_add(n as u64) || free.files < free.keep_files { return Err(ErrorKind::StorageFull.into()); }
             self.unchecked = n.max(16 << 20);
         }
+        self.left = self.left.checked_sub(n as u64).ok_or(ErrorKind::QuotaExceeded)?;
         self.unchecked -= n;
         Ok(())
     }
@@ -505,6 +577,47 @@ mod tests {
         room.write_all(b"passt").unwrap();
         assert_eq!(room.need(usize::MAX).unwrap_err().kind(), ErrorKind::StorageFull);
         assert_eq!(fs::read(t.0.join("x")).unwrap(), b"passt");
+    }
+
+    #[test]
+    fn counts_what_is_really_used() {
+        let (t, d) = setup();
+        let empty = d.size();
+        assert_eq!(empty, Size::default());
+        d.create_dir("a/b").unwrap();
+        d.write("a/b/x", &[1; 100_000]).unwrap();
+        let one = d.size();
+        assert!(one.files == 3 && (100_000..200_000).contains(&one.bytes), "{one:?}");
+        // Dünne Datei, zweiter Name, Link nach draußen und FIFO belegen (fast) nichts
+        fs::File::create(t.root().join("dünn")).unwrap().set_len(1 << 40).unwrap();
+        d.hard_link("a/b/x", "a/y").unwrap();
+        fs::write(t.0.join("geheim/groß"), vec![1; 5_000_000]).unwrap();
+        symlink("../geheim", t.root().join("raus")).unwrap();
+        assert!(std::process::Command::new("mkfifo").arg(t.root().join("fifo")).status().unwrap().success());
+        let more = d.size();
+        assert!(more.files == 7 && more.bytes < one.bytes + 50_000, "{more:?}");
+    }
+
+    /// Weder gesperrte Rechte noch ein Pfad über 4096 Zeichen versteckt etwas.
+    #[test]
+    fn size_finds_hidden_folders() {
+        let (t, d) = setup();
+        d.create_dir("zu/innen").unwrap();
+        d.write("zu/innen/x", &[1; 1_000_000]).unwrap();
+        for p in ["zu/innen", "zu"] { fs::set_permissions(t.root().join(p), fs::Permissions::from_mode(0)).unwrap(); }
+        assert!(d.size().bytes >= 1_000_000);
+        let mut at = d.0.try_clone().unwrap();
+        for _ in 0..40 { let n = "n".repeat(200); at.create_dir(&n).unwrap(); at = at.open_dir(&n).unwrap(); }
+        at.write("x", vec![1; 1_000_000]).unwrap();
+        assert!(d.size().bytes >= 2_000_000);
+    }
+
+    #[test]
+    fn room_of_one_server() {
+        let (t, _d) = setup();
+        let mut room = Room::within(fs::File::create(t.0.join("x")).unwrap(), 5);
+        room.write_all(b"passt").unwrap();
+        assert_eq!(explain(room.write_all(b"!").unwrap_err()).to_string(), "Dafür reicht der Speicherplatz dieses Servers nicht");
     }
 
     /// Ein zweiter Faden tauscht ständig Ordner gegen Symlink nach draußen.

@@ -355,8 +355,8 @@ impl Docker {
         }
     }
 
-    /// Verbrauchte CPU-Zeit in ns und belegter RAM.
-    async fn sample(&self, id: &str) -> Result<Option<(Instant, u64, u64)>> {
+    /// Verbrauchte CPU-Zeit in ns, belegter RAM und auf die Platte geschriebene Bytes.
+    async fn sample(&self, id: &str) -> Result<Option<(Instant, u64, u64, u64)>> {
         let options = StatsOptionsBuilder::new().stream(false).one_shot(true).build();
         let stats = match self.0.client.stats(id, Some(options)).next().await {
             Some(Ok(stats)) => stats,
@@ -365,12 +365,15 @@ impl Docker {
             Some(Err(e)) => return Err(api(e)),
             None => return Ok(None),
         };
+        // Mit LVM oder Verschlüsselung zählt dasselbe auf mehreren Geräten
+        let written = stats.blkio_stats.and_then(|b| b.io_service_bytes_recursive).unwrap_or_default().into_iter()
+            .filter(|e| e.op.as_deref().is_some_and(|op| op.eq_ignore_ascii_case("write"))).filter_map(|e| e.value).max().unwrap_or(0);
         let (Some(cpu), Some(memory)) = (stats.cpu_stats.and_then(|c| c.cpu_usage?.total_usage), stats.memory_stats)
             else { return Ok(None) };
         // Wie `docker stats`: Dateipuffer, die der Kernel jederzeit freigeben kann, zählen nicht (cgroup v2 und v1)
         let details = memory.stats.unwrap_or_default();
         let cache = details.get("inactive_file").or(details.get("total_inactive_file")).copied().unwrap_or(0);
-        Ok(memory.usage.map(|used| (Instant::now(), cpu, used.saturating_sub(cache))))
+        Ok(memory.usage.map(|used| (Instant::now(), cpu, used.saturating_sub(cache), written)))
     }
 }
 
@@ -512,20 +515,20 @@ impl Runtime for Docker {
         let (last_at, last_cpu, last_percent) = match last {
             Some((at, cpu, percent)) => (at, cpu, Some(percent)),
             None => {
-                let Some((at, cpu, _)) = self.sample(&found.id).await? else { return Ok(None) };
+                let Some((at, cpu, ..)) = self.sample(&found.id).await? else { return Ok(None) };
                 tokio::time::sleep(Duration::from_millis(250)).await;
                 (at, cpu, None)
             }
         };
-        let Some((at, cpu, memory_bytes)) = self.sample(&found.id).await? else { return Ok(None) };
+        let Some((at, cpu, memory_bytes, written_bytes)) = self.sample(&found.id).await? else { return Ok(None) };
         let elapsed = at.saturating_duration_since(last_at);
         // Mehrere offene Browser sollen sich die Messung nicht verkürzen
         if let Some(cpu_percent) = last_percent.filter(|_| elapsed < Duration::from_secs(1)) {
-            return Ok(Some(Usage { cpu_percent, memory_bytes }));
+            return Ok(Some(Usage { cpu_percent, memory_bytes, written_bytes }));
         }
         let cpu_percent = cpu.saturating_sub(last_cpu) as f64 / elapsed.as_nanos().max(1) as f64 * 100.0;
         self.0.cpu.lock().unwrap().insert(found.id, (at, cpu, cpu_percent));
-        Ok(Some(Usage { cpu_percent, memory_bytes }))
+        Ok(Some(Usage { cpu_percent, memory_bytes, written_bytes }))
     }
 
     async fn reach(&self, server: &str, port: u16, published: bool) -> Result<Vec<SocketAddr>> {

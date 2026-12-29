@@ -91,7 +91,7 @@ impl Job<'_> {
     }
 
     async fn install(&self, choice: Choice, dir: &Arc<ServerDir>, new: &str) -> Result<()> {
-        let fetch = Fetch::new()?;
+        let fetch = Fetch::new()?.within(servers::disk::left(self.state, self.server));
         let mut spec = servers::spec(self.state, self.server)?;
         let (upload, title, version, slug_) = match choice.source {
             // Bleibt bei einem Fehler liegen, damit ein neuer Versuch möglich ist

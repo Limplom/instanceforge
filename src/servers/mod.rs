@@ -1,5 +1,6 @@
 //! Server anlegen, bedienen und löschen.
 mod backups;
+pub mod disk;
 mod files_api;
 mod manager;
 mod stats;
@@ -48,6 +49,12 @@ fn whole(j: &Input, key: &str) -> Result<Option<u32>> {
     if v.is_empty() { return Ok(None); }
     v.parse().ok().filter(|n| (1..=4096).contains(n)).map(Some).ok_or_else(|| Error::bad("RAM und Kerne als ganze Zahl"))
 }
+/// Speicherplatz in GB, leer: keine eigene Grenze.
+fn disk_limit(j: &Input) -> Result<Option<u32>> {
+    let v = text(j, "disk");
+    if v.is_empty() { return Ok(None); }
+    v.parse().ok().filter(|n| (1..=1_000_000).contains(n)).map(Some).ok_or_else(|| Error::bad("Speicherplatz als ganze Zahl in GB, mindestens 1"))
+}
 /// Steam-Spiele, deren Port in ihrer eigenen Config steht, dürfen ohne auskommen: 0 heißt keiner.
 fn port(j: &Input, kind: Kind) -> Result<u16> {
     if kind == Kind::Steam && text(j, "port").is_empty() { return Ok(0); }
@@ -81,8 +88,11 @@ fn status(state: &AppState, spec: &ServerSpec, admin: bool) -> Value {
         if spec.kind == Kind::Steam { steam::install::version_text(&d, spec, version.as_deref()) } else { version_text::version_text(&d, spec, version.as_deref()) }
     }).unwrap_or_default();
     let phase = live.state();
+    let problem = disk::over(spec, &live).or(live.problem().filter(|p| !disk::own_limit(p)));
+    let no_room = problem.as_ref().is_some_and(|p| disk::own_limit(p) || live.no_room());
     json!({
-        "players": live.players(), "problem": live.problem(), "fixed_ports": games::fixed_ports(spec),
+        "players": live.players(), "problem": problem, "no_room": no_room, "warning": disk::warning(state, spec, &live),
+        "stored": live.disk().bytes(), "stored_limit": spec.disk.map(|gb| u64::from(gb) * disk::GB), "fixed_ports": games::fixed_ports(spec),
         "state": phase, "ver": ver, "backup": live.backing_up(), "cpucores": cores,
         "cpu": usage.map(|u| (u.cpu_percent / f64::from(cores)).clamp(0.0, 100.0)),
         "used": usage.map(|u| u.memory_bytes),
@@ -151,7 +161,7 @@ async fn create_server(state: &AppState, user: &User, j: &Input) -> Answer {
     let pack = if pack.is_empty() { None } else { Some(modpacks::choose(state, &pack, None).await?) };
     // Das Modpack legt Art und Version fest, die genauen Angaben kommen beim Einrichten aus dem Pack selbst
     if let Some(p) = &pack { (kind, game, version) = (p.kind, modrinth::slug(p.kind), p.game.clone()); }
-    let mut spec = ServerSpec { name: name.clone(), kind, game, version, port, ram, cores, installed: None, loader: None, cmd, java, ports: more_ports(j, port)?, autostart: None, steam };
+    let mut spec = ServerSpec { name: name.clone(), kind, game, version, port, ram, cores, disk: disk_limit(j)?, installed: None, loader: None, cmd, java, ports: more_ports(j, port)?, autostart: None, steam };
     // Ohne Angabe gilt, was die Beschreibung des Spiels vorsieht. `+1` passt nur zu einem Hauptport
     if !j.contains_key("ports") && let Some(ports) = games::of(&spec).and_then(|g| g.ports.as_ref()).filter(|p| extra_ports(p, port).is_some()) { spec.ports = ports.clone(); }
 
@@ -207,6 +217,7 @@ async fn action(State(state): State<AppState>, a: Access, Path(path): Path<HashM
             let ram = if old.kind == Kind::Steam { "mem" } else { "ram" };
             let ram = if j.contains_key(ram) { ram } else { "ram" };
             let mut list = vec![("Port", if old.port == 0 { String::new() } else { old.port.to_string() }, text(&j, "port")), ("RAM", show(old.ram), text(&j, ram)), ("Kerne", show(old.cores), text(&j, "cores"))];
+            if j.contains_key("disk") { list.push(("Speicherplatz in GB", show(old.disk), text(&j, "disk"))); }
             if j.contains_key("ports") { list.push(("Weitere Ports", old.ports.clone(), text(&j, "ports"))); }
             let word = |on: bool| if on { "an" } else { "aus" }.to_owned();
             if let Some(new) = j.get("autostart").and_then(Value::as_bool) { list.push(("Autostart", word(old.autostart != Some(false)), word(new))); }
@@ -285,6 +296,7 @@ async fn run_action(state: &AppState, a: &Access, action: &str, j: &Input) -> An
             let mut s = spec(state, name)?;
             (s.port, s.ram, s.cores) = (port(j, s.kind)?, whole(j, "ram")?, whole(j, "cores")?);
             if j.contains_key("ports") { s.ports = more_ports(j, s.port)?; }
+            if j.contains_key("disk") { s.disk = disk_limit(j)?; }
             if let Some(on) = j.get("autostart").and_then(Value::as_bool) { s.autostart = Some(on); }
             if s.kind == Kind::Steam && let Some(on) = j.get("autoupdate").and_then(Value::as_bool) { s.steam.autoupdate = Some(on); }
             if s.kind.java() && s.ram.is_none() { return Err(Error::bad("Minecraft braucht eine RAM-Angabe")); }

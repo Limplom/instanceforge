@@ -50,6 +50,7 @@ fn endpoints() -> Vec<(&'static str, &'static str, Value, &'static [&'static str
         ("POST", "backups", json!({}), &[]),
         ("GET", "files", json!({}), &["files"]),
         ("POST", "save", json!({"path": "a", "text": ""}), &["files"]),
+        ("POST", "remove", json!({"path": "fehlt"}), &["files"]),
         ("POST", "upload", json!({}), &["files"]),
         ("POST", "import", json!({}), &["files"]),
         ("POST", "port", json!({"port": "25565", "ram": "2"}), &[]),
@@ -248,8 +249,8 @@ async fn users_see_only_known_fields() {
     t.p.state.db.lock().execute("INSERT INTO servers (name, spec) VALUES ('st', ?1)", [steam]).unwrap();
     std::fs::create_dir_all(t.p.state.config.data.join("servers/st")).unwrap();
     for s in ["mc", "st"] { t.p.grant("kim", s, &Rights::all().keys().join(" ")); }
-    let known = ["appid", "autostart", "autoupdate", "backup", "beta", "cores", "cpu", "cpucores", "fixed_ports", "game", "installed", "java", "limit", "loader", "mem", "mod", "name", "pack", "players", "port", "ports",
-        "problem", "ram", "rights", "state", "type", "used", "ver", "version"];
+    let known = ["appid", "autostart", "autoupdate", "backup", "beta", "cores", "cpu", "cpucores", "disk", "fixed_ports", "game", "installed", "java", "limit", "loader", "mem", "mod", "name", "no_room", "pack", "players", "port", "ports",
+        "problem", "ram", "rights", "state", "stored", "stored_limit", "type", "used", "ver", "version", "warning"];
     let list = t.p.get("/api/servers", &kim).await.1;
     assert_eq!(list.as_array().unwrap().len(), 2);
     for s in list.as_array().unwrap() { for key in s.as_object().unwrap().keys() { assert!(known.contains(&key.as_str()), "{key}"); } }

@@ -17,7 +17,7 @@ The name says what it does: you forge your own servers, and each one runs as its
 - **Minecraft**: Paper, Vanilla, Fabric, Forge and NeoForge, Bedrock Edition, and as an experiment [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin). Mods, plugins and modpacks from Modrinth; modpacks also from CurseForge (your own API key) or as a file.
 - **Steam games**: download, update and start them, with proper settings per game instead of hand-edited config files.
 - **Mods for Steam games**: Garry's Mod, Project Zomboid, ARK, Arma 3 and DayZ (Workshop), Valheim (Thunderstore), Rust (uMod).
-- **Operations**: console, resource usage, file manager, manual and scheduled backups with a limit, whitelists and ban lists.
+- **Operations**: console, resource usage, disk space limit per server, file manager, manual and scheduled backups with a limit, whitelists and ban lists.
 - **Multiple users**: permissions per user and server, plus a log of who did what.
 - **Interface**: German, English, French, Spanish, Polish and Turkish, several colour themes, works on phones.
 

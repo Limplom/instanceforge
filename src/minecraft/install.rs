@@ -1,7 +1,7 @@
 //! Serverdateien laden und Startbefehle. Forge- und NeoForge-Installer führen fremden Code aus und laufen
 //! deshalb im Container: `prepare` lädt sie nur und gibt den Befehl zurück, `finish` prüft das Ergebnis.
 use super::{gateway, get, get_json, label, native, numbers, unreachable, versions::{self, valid_version}};
-use crate::{error::{Error, Result}, files::ServerDir, model::{Kind, ServerSpec}};
+use crate::{error::{Error, Result}, files::{Room, ServerDir, explain}, model::{Kind, ServerSpec}};
 use futures_util::StreamExt;
 use serde_json::Value;
 use sha2::Digest;
@@ -169,16 +169,17 @@ pub(super) async fn download(http: &reqwest::Client, url: &str, dir: &ServerDir,
     if res.status() == 404 { return Err(unavailable()); }
     let mut body = res.error_for_status().map_err(|e| unreachable(url, &e))?.bytes_stream();
     let new = dir.create(name)?;
-    let mut out = tokio::fs::File::from_std(new.file()?);
+    let (mut out, mut room) = (tokio::fs::File::from_std(new.file()?), Room::new(new.file()?));
     let (mut sha1, mut sha256, mut size) = (sha1::Sha1::new(), sha2::Sha256::new(), 0);
     while let Some(part) = tokio::time::timeout(wait, body.next()).await.map_err(stalled)? {
         let part = part.map_err(|e| unreachable(url, &e))?;
         size += part.len() as u64;
         if size > MAX_DOWNLOAD { return Err(gateway("Die Datei ist unerwartet groß")); }
         match sum { Some(Sum::Sha1(_)) => sha1.update(&part), Some(Sum::Sha256(_)) => sha256.update(&part), None => {} }
-        out.write_all(&part).await?;
+        room.need(part.len()).map_err(explain)?;
+        out.write_all(&part).await.map_err(explain)?;
     }
-    out.flush().await?;
+    out.flush().await.map_err(explain)?;
     let ok = match &sum {
         Some(Sum::Sha1(want)) => hex(&sha1.finalize()).eq_ignore_ascii_case(want),
         Some(Sum::Sha256(want)) => hex(&sha256.finalize()).eq_ignore_ascii_case(want),
@@ -192,7 +193,7 @@ fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
 
 #[cfg(test)]
 pub(super) fn spec(kind: Kind, version: &str) -> ServerSpec {
-    ServerSpec { name: "s".into(), kind, game: "mc".into(), version: version.into(), port: 25565, ram: Some(2), cores: None, installed: None, loader: None, cmd: None, java: None, ports: String::new(), autostart: None, steam: Default::default() }
+    ServerSpec { name: "s".into(), kind, game: "mc".into(), version: version.into(), port: 25565, ram: Some(2), cores: None, disk: None, installed: None, loader: None, cmd: None, java: None, ports: String::new(), autostart: None, steam: Default::default() }
 }
 
 #[cfg(test)]

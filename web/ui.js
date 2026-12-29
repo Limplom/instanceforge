@@ -87,8 +87,8 @@ export function lamp(){const e=h('span',{class:'lamp'});return{e,set(s){const c=
 
 export function meter(label){const v=h('span'),i=h('i'),e=h('div',{class:'meter'},h('div',{},h('b',{},label),v),h('div',{class:'track'},i));
 return{e,set(pct,text){say(v,text);i.style.width=Math.min(100,pct||0)+'%';i.className=pct>85?'high':''}}}
-export function usage(){const c=meter('CPU'),r=meter('RAM');r.e.title=tr('Grenze bei Minecraft: eingestellter RAM und 1 GB Reserve für Java');
-return{e:h('div',{class:'meters use'},c.e,r.e),set(s){c.set(s.cpu,s.cpu==null?'–':s.cpu.toFixed(0)+' %');c.e.title=s.cpucores?tr(s.cpucores==1?'Anteil an einem Kern':`Anteil an ${s.cpucores} Kernen`):'';r.set(s.used&&s.limit?100*s.used/s.limit:0,s.used==null?'–':s.limit?`${gb(s.used)} von ${gb(s.limit)} GB`:gb(s.used)+' GB')}}}
+export function usage(){const c=meter('CPU'),r=meter('RAM'),d=meter('Speicherplatz');r.e.title=tr('Grenze bei Minecraft: eingestellter RAM und 1 GB Reserve für Java');
+return{e:h('div',{class:'meters use'},c.e,r.e,d.e),set(s){d.set(s.stored_limit?100*s.stored/s.stored_limit:0,s.stored==null?'–':s.stored_limit?`${gb(s.stored)} von ${gb(s.stored_limit)} GB`:gb(s.stored)+' GB');c.set(s.cpu,s.cpu==null?'–':s.cpu.toFixed(0)+' %');c.e.title=s.cpucores?tr(s.cpucores==1?'Anteil an einem Kern':`Anteil an ${s.cpucores} Kernen`):'';r.set(s.used&&s.limit?100*s.used/s.limit:0,s.used==null?'–':s.limit?`${gb(s.used)} von ${gb(s.limit)} GB`:gb(s.used)+' GB')}}}
 
 /// Starten, Stoppen, Neu starten: nur die Knöpfe, für die das Recht da ist und die gerade etwas bewirken
 export function controls(name,after){let state,rights=[],busy=false;

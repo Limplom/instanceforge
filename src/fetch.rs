@@ -2,13 +2,13 @@
 //! Weiterleitungen werden einzeln verfolgt und jede Station genauso geprüft wie die erste. Ins lokale Netz und auf
 //! den eigenen Rechner führt kein Weg: Der Namensauflöser gibt nur öffentliche Adressen heraus, und genau mit denen
 //! wird verbunden. Ein Proxy würde das umgehen und wird deshalb nicht benutzt.
-use crate::error::{Error, Result};
+use crate::{error::{Error, Result}, files::{Room, explain}};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header::{ACCEPT_ENCODING, LOCATION}};
 use futures_util::StreamExt;
 use reqwest::{RequestBuilder, Response, Url, dns::{Addrs, Name, Resolve, Resolving}, redirect::Policy};
 use serde_json::Value;
 use sha2::Digest;
-use std::{io::Seek, net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket}, time::Duration};
+use std::{io::Seek, net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket}, sync::{Arc, atomic::{AtomicU64, Ordering}}, time::Duration};
 use tokio::io::AsyncWriteExt;
 
 const REDIRECTS: usize = 5;
@@ -115,7 +115,7 @@ fn check(url: &Url, hosts: Hosts) -> Result<()> {
 
 /// Für die Dauer eines Vorgangs, hält Verbindungen offen.
 #[derive(Clone)]
-pub struct Fetch(reqwest::Client);
+pub struct Fetch(reqwest::Client, Arc<AtomicU64>);
 
 /// `Net`: Ein neuer Versuch kann helfen.
 enum Fail { Net(Error), Final(Error) }
@@ -143,8 +143,10 @@ impl Fetch {
         let client = reqwest::Client::builder().user_agent("instanceforge/1.0 (selfhosted)").default_headers(headers).redirect(Policy::none());
         // Nur der Debug-Build achtet auf HTTPS_PROXY: Darüber leitet tests/run.py ins nachgebaute Internet um
         let client = if cfg!(debug_assertions) { client } else { client.no_proxy() };
-        client.dns_resolver(PublicOnly).connect_timeout(Duration::from_secs(20)).read_timeout(WAIT).build().map(Self).map_err(Error::internal)
+        client.dns_resolver(PublicOnly).connect_timeout(Duration::from_secs(20)).read_timeout(WAIT).build().map(|c| Self(c, Arc::new(u64::MAX.into()))).map_err(Error::internal)
     }
+    /// Alle Dateien zusammen dürfen höchstens `left` Bytes belegen, so viel hat der Server noch frei.
+    pub fn within(self, left: u64) -> Self { self.1.store(left, Ordering::Relaxed); self }
 
     /// Anfrage an eine feste Schnittstelle. Weiterleitungen folgt `json` nicht, damit kein Schlüssel woanders landet.
     pub fn request(&self, method: Method, url: Url) -> RequestBuilder {
@@ -200,6 +202,7 @@ impl Fetch {
         let mut file = file.try_clone()?;
         file.set_len(0)?;
         file.rewind()?;
+        let mut room = Room::within(file.try_clone()?, self.1.load(Ordering::Relaxed));
         let (mut out, mut body) = (tokio::fs::File::from_std(file), res.bytes_stream());
         let (mut sha1, mut sha256, mut sha512, mut size) = (sha1::Sha1::new(), sha2::Sha256::new(), sha2::Sha512::new(), 0);
         while let Some(part) = body.next().await {
@@ -207,15 +210,17 @@ impl Fetch {
             size += part.len() as u64;
             if size > max { return Err(Error::bad(format!("Die Datei ist größer als {} MB", max >> 20)).into()); }
             match sum { Some(Sum::Sha1(_)) => sha1.update(&part), Some(Sum::Sha256(_)) => sha256.update(&part), Some(Sum::Sha512(_)) => sha512.update(&part), None => {} }
-            out.write_all(&part).await?;
+            room.need(part.len()).map_err(explain)?;
+            out.write_all(&part).await.map_err(explain)?;
         }
-        out.flush().await?;
+        out.flush().await.map_err(explain)?;
         let ok = match sum {
             Some(Sum::Sha1(want)) => hex(&sha1.finalize()) == *want,
             Some(Sum::Sha256(want)) => hex(&sha256.finalize()) == *want,
             Some(Sum::Sha512(want)) => hex(&sha512.finalize()) == *want,
             None => true,
         };
+        let _ = self.1.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |left| Some(left.saturating_sub(size)));
         if ok { Ok(size) } else { Err(gateway("Prüfsumme stimmt nicht").into()) }
     }
 }
@@ -300,6 +305,11 @@ mod tests {
         assert!(save("https://evil.example/selbst", Hosts::Public, None, 9).await.is_err());
 
         assert!(save("https://cdn.modrinth.com/a", only, None, 2).await.unwrap_err().starts_with("Die Datei ist größer"));
+        let tight = Fetch::new().unwrap().within(5);
+        let t = crate::files::TestDir::new();
+        let mut results = Vec::new();
+        for _ in 0..2 { results.push(tight.save("https://cdn.modrinth.com/a", only, None, 9, std::fs::File::create(t.0.join("x")).unwrap()).await.map_err(|e| e.to_string())); }
+        assert_eq!(results, [Ok(3), Err("Dafür reicht der Speicherplatz dieses Servers nicht".to_owned())], "zählt über alle Dateien");
         let sha1 = |s: &str| Some(Sum::from_hashes(&serde_json::json!({ "sha1": s })).unwrap());
         assert!(save("https://cdn.modrinth.com/a", only, sha1("A9993E364706816ABA3E25717850C26C9CD0D89D"), 9).await.is_ok());
         assert_eq!(save("https://cdn.modrinth.com/a", only, sha1("00"), 9).await.unwrap_err(), "Prüfsumme stimmt nicht");

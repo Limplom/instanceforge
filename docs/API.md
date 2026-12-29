@@ -42,7 +42,7 @@ The server answers with German texts; the web interface translates them. German 
 | GET, POST `/api/servers/{n}/config` | `config` | server.properties, in Rust also the settings of Steam games |
 | GET, POST `/api/servers/{n}/players` | `players` | whitelist, blacklist |
 | GET, POST `/api/servers/{n}/lists` | `players` | Rust: lists of Steam games (admins, banned players) |
-| GET `/api/servers/{n}/files`, POST `save`, `upload`, `import` | `files` | files |
+| GET `/api/servers/{n}/files`, POST `save`, `upload`, `import`, `remove` | `files` | files |
 | GET, POST `/api/servers/{n}/mods` | `mods` | search and install mods and plugins |
 | GET `/api/servers/{n}/addons`, `addons/search?q=&offset=` | `mods` | mods for Steam games: installed entries, search only for Thunderstore and uMod |
 | POST `/api/servers/{n}/addons` | `mods` | `do`: `add` (`id`: number, link, `Author-Name` or for uMod the plugin's name), `remove`, `update`, `parts` (`id`, `on`). Workshop only while the server is stopped, downloads in the background (`loading`). `restart`: only takes effect on the next start |
@@ -100,7 +100,7 @@ Codes follow RFC 6238 (SHA-1, 6 digits, 30 seconds). One step before and after t
 | `mods` | Mods & plugins | GET and POST `/mods` and `/addons`; with `config` also the settings marked `mods` |
 | `backup` | Create backups | view, create (`run`) and download backups |
 | `restore` | Restore backups | `restore`, `delete` and `plan`; requires `backup` |
-| `files` | Files | `/files`, `save`, `upload`, `import` |
+| `files` | Files | `/files`, `save`, `upload`, `import`, `remove` |
 
 Everything else is reserved for admins, including `settings` for backups.
 
@@ -138,7 +138,9 @@ Every `POST` by a signed-in user and every backup download is recorded with its 
 | `cpu`, `used`, `limit`, `cpucores` | percent of the allowed cores, bytes without file cache, limit in bytes (Minecraft: `ram` plus a quarter, at least 1 GB); `null` if not measurable or stopped |
 | `players` | **Rust:** `null` (unknown or stopped) or `{online, max, map, name, names: [..]}`, asked from the server itself about every 10 s (A2S, for Minecraft Server List Ping). All texts come from the server and are not trustworthy. `names` can be empty or shorter than `online` |
 | `fixed_ports` | **Rust:** ports besides the main one that the panel enters into the game itself; always open, whatever `ports` says |
-| `problem` | **Rust:** why the last run ended unintentionally, currently only for missing RAM; otherwise `null`. Valid until the next start |
+| `problem` | **Rust:** why the last run ended unintentionally, missing RAM or disk space; otherwise `null`. Valid until the next start or installation, for the server's own disk limit until there is room again |
+| `disk`, `stored`, `stored_limit` | **Rust:** the server's own disk limit in GB (`null`: none); bytes its folder really occupies, counted now and then (`null`: not yet); the limit in bytes |
+| `no_room`, `warning` | **Rust:** `problem` is about disk space; text shown before anything is stopped: own limit 90 % full, or the machine's disk almost full |
 | `java`, `installed`, `loader`, `pack` | `pack`: `{title, version, slug, missing?: [{name, url}]}` |
 | `autostart` | start again after a reboot of the machine if the server was running before; missing = on |
 | `appid`, `mod`, `beta`, `autoupdate` | Steam only; `autoupdate` missing = on |
@@ -146,19 +148,19 @@ Every `POST` by a signed-in user and every backup download is recorded with its 
 | `cmd`, `backup_path`, `backup_src` | for admins only |
 | `steam` | for admins only: `""` anonymous, `own` own account, `other` another profile's account |
 
-**POST `/api/servers`** `{name, type, game, version, port, ram, cores, mem, java, cmd, eula, appid, mod, beta, account, pack}`. Creates the server and installs it in the background (`installing`, then `stopped`; errors appear in the console as `[Panel] Fehler: …`, success as `[Panel] Installation fertig.`). `manual` downloads nothing.
+**POST `/api/servers`** `{name, type, game, version, port, ram, cores, disk, mem, java, cmd, eula, appid, mod, beta, account, pack}`. Creates the server and installs it in the background (`installing`, then `stopped`; errors appear in the console as `[Panel] Fehler: …`, success as `[Panel] Installation fertig.`). `manual` downloads nothing.
 - 409 `Name existiert schon` (name already exists). 400: name, unknown type, port outside 1 to 65535 (empty is allowed), Minecraft without `eula: true`, version not `[0-9.]+` (except for `manual` and with `pack`).
 - Steam, 400: `appid` not 1 to 10 digits, empty `cmd`, `mod` or `beta` with forbidden characters. `account: true` downloads with the Steam account of whoever creates the server.
 - `pack`: Modrinth project or `upload:<16 hex digits>` from `POST /api/modpacks`; determines type, version and loader. Unknown: 400, expired or nothing suitable: 404. No half-finished server is left behind.
 - **Rust:** a missing or nonsensical `ram` already gives 400 here. If the field `ports` is missing for Steam, the ports from the game description apply; an empty text still means: none.
 
-**GET `/api/servers/{n}/log`** → `{log, state, backup, ver, cpu, used, limit, cpucores}`. `log`: the last 400 lines; `backup`: a backup or restore is currently running. **Rust:** plus `rights`, `players` and `problem` as in the server list; without `console`, `log` is empty.
+**GET `/api/servers/{n}/log`** → `{log, state, backup, ver, cpu, used, limit, cpucores}`. `log`: the last 400 lines; `backup`: a backup or restore is currently running. **Rust:** plus `rights`, `players`, `problem`, `no_room`, `warning`, `stored` and `stored_limit` as in the server list; without `console`, `log` is empty.
 
 **POST `/api/servers/{n}/…`**
 
 | Action | Fields | Behaviour |
 |---|---|---|
-| `start` | – | 409 if not stopped. 400: `server.jar` missing (manual without `cmd`), port missing although the start command has `{PORT}`, Forge files missing. Enters the port and the remembered config. Steam: update first (`updating`), unless `autoupdate` is off or the server downloads through someone else's account (update skipped) |
+| `start` | – | 409 if not stopped. **Rust:** 507 while the server is over its disk limit or the machine's disk is practically full; the same for `restart`, which then leaves the server running. 400: `server.jar` missing (manual without `cmd`), port missing although the start command has `{PORT}`, Forge files missing. Enters the port and the remembered config. Steam: update first (`updating`), unless `autoupdate` is off or the server downloads through someone else's account (update skipped) |
 | `stop` | – | Minecraft: command `stop`, Steam: SIGINT. **Rust:** if the game has its own shutdown command, it gets that; if it does not react for 60 s, SIGINT follows. Cancels a restart. Stopped: no error. 409 during a backup |
 | `restart` | – | `restarting` without showing `stopped` in between; also starts a stopped server. 409 during a backup or an installation |
 | `kill` | – | end immediately (`stopping`, then `stopped`); stopped: no error |
@@ -166,7 +168,7 @@ Every `POST` by a signed-in user and every backup download is recorded with its 
 | `install` | – | download the server files again; world and own files stay. Must be stopped. 403 for another admin's Steam account |
 | `delete` | – | Must be stopped. Removes folder, assignments and Steam link; backups stay |
 | `command` | `cmd` | replace the start command of Steam and custom servers, takes effect on the next start |
-| `port` | `port, ram, cores, autostart?, autoupdate?` | also while running, takes effect on the next start. 400 for nonsense, Minecraft needs `ram`. Empty `cores` = unlimited |
+| `port` | `port, ram, cores, disk?, autostart?, autoupdate?` | also while running, takes effect on the next start. 400 for nonsense, Minecraft needs `ram`. Empty `cores` or `disk` = unlimited; `disk` applies immediately |
 | `version` | `version` | Must be stopped. 400 `Version nicht verfügbar` (version not available) if it is not in the version list. Installs again afterwards |
 | `steam` | `use` | only type `steam` (otherwise 400), must be stopped. `true`: download through the own account, `false`: anonymously |
 
@@ -223,6 +225,7 @@ Paths are relative to the server folder. Anything leading outside (also through 
 
 - **GET `/files?path=`** → folder: `{dir: ["config/", "a.txt", …]}` (sorted, folders with `/`), file: `{text}`. Over 500,000 bytes 400.
 - **POST `/save`** `{path, text}`.
+- **POST `/remove`** `{path}` deletes a file or a folder with its contents, also while the server is running. Of a symlink only the link. 404 if missing.
 - **POST `/upload`** form `file`, `path` (target folder). Only the last part of the file name counts.
 - **POST `/import`** form `file`: `.jar` becomes `server.jar`, `.zip` is unpacked (a common top folder and `__MACOSX/` are dropped, `eula.txt` is set). Must be stopped, other extensions 400.
 - **Rust:** missing things give 404 or 400, a damaged ZIP 400 (old version: 500 with the full path). Panel settings are not stored in the server folder. Files the panel itself reads or writes (`server.properties`, `mods/*.jar`, `whitelist.json`) must not be symlinks leading outside either.
