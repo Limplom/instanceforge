@@ -279,6 +279,8 @@ dialog .actions{justify-content:flex-end}
 .rights,.presets{padding-left:0}
 .person summary{flex-wrap:wrap}.person summary small{flex-basis:100%;order:3}}
 @media(max-width:560px){
+.file-row{flex-wrap:wrap;justify-content:flex-end;gap:0 8px;padding-bottom:4px}
+.file-row .entry{flex:1 0 100%}
 .server{grid-template-columns:96px minmax(0,1fr);padding:14px}
 .server .cover{grid-row:auto}
 .server .state,.server .use,.server .actions{grid-column:1/-1;grid-row:auto}

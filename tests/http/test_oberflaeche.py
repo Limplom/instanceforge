@@ -254,6 +254,12 @@ class Oberflaeche(PanelTest):
         self.assertEqual(d.value.suggested_filename, "config.zip")
         with zipfile.ZipFile(d.value.path()) as z: self.assertEqual((z.testzip(), z.read("config/tief/a.toml")), (None, b"x=1"))
         if os.environ.get("BILDER"): b.screenshot(path=os.environ["BILDER"] + "/dateien.png")
+        # Am Handy bleibt Platz für den Namen
+        b.set_viewport_size({"width": 360, "height": 740})
+        self.assertGreater(b.locator(".file-row .entry").first.bounding_box()["width"], 200)
+        self.assertLessEqual(b.evaluate("document.documentElement.scrollWidth"), 360)
+        if os.environ.get("BILDER"): b.screenshot(path=os.environ["BILDER"] + "/dateien-handy.png")
+        b.set_viewport_size({"width": 1200, "height": 800})
         b.click(".entry:has-text('#1?.html')"); b.wait_for_selector("textarea")
         with b.expect_download() as d: b.locator(".actions").get_by_text("Herunterladen").click()
         # Schon gelöscht: Meldung in der Oberfläche statt einer nackten Fehlerseite
