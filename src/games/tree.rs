@@ -285,7 +285,21 @@ pub fn get(p: &Place, text: &str) -> Result<Option<String>> {
 /// Zahl nach den Regeln von JSON, `true` oder `false`.
 pub fn literal(v: &str) -> bool { matches!(v, "true" | "false") || serde_json::from_str::<serde_json::Number>(v).is_ok() }
 
+/// Mehr gleichnamige Einträge entfernt `set` nicht. Jeder kostet einen ganzen Durchgang.
+const MAX_DOUBLE: usize = 100;
+
 pub fn set(p: &Place, text: &str, value: Option<&str>) -> Result<String> {
+    let mut new = set_one(p, text, value)?;
+    if value.is_some() { return Ok(new); }
+    // Doppelte Einträge ebenfalls. Nicht rekursiv: Eine präparierte Datei brächte sonst den Stapel zum Überlaufen
+    for _ in 0..MAX_DOUBLE {
+        if get(p, &new)?.is_none() { return Ok(new); }
+        new = set_one(p, &new, None)?;
+    }
+    Err(broken())
+}
+
+fn set_one(p: &Place, text: &str, value: Option<&str>) -> Result<String> {
     let lua = p.format == Format::Lua;
     let text = if text.trim().is_empty() && !lua { "{\n}\n" } else { text };
     let quote = |v: &str| if lua { format!("\"{}\"", v.replace('\\', "\\\\").replace('"', "\\\"")) } else { serde_json::Value::from(v).to_string() };
@@ -316,9 +330,7 @@ pub fn set(p: &Place, text: &str, value: Option<&str>) -> Result<String> {
             if text[cut.clone()].contains(if lua { "--" } else { "/" }) && !text[e.start..e.node.span.end].contains(if lua { "--" } else { "/" }) {
                 return Err(super::format::forbidden("Entfernen"));
             }
-            let new = splice(text, vec![(cut, String::new())]);
-            // Doppelte Einträge ebenfalls
-            if get(p, &new)?.is_some() { set(p, &new, None) } else { Ok(new) }
+            Ok(splice(text, vec![(cut, String::new())]))
         }
         (Found::Missing(..), None) => Ok(text.into()),
         (Found::Missing(table, rest), Some(v)) => {
@@ -347,5 +359,18 @@ pub fn set(p: &Place, text: &str, value: Option<&str>) -> Result<String> {
             let (at, item) = if x.eat(",") || lua && x.eat(";") { (x.i, format!("{gap}{item},")) } else { (last.node.span.end, format!(",{gap}{item}")) };
             Ok(splice(text, vec![(at..at, item)]))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn many_double_entries() {
+        let p = Place { format: Format::Json, name: "a", section: None, unreal: false, text: false };
+        let file = |n: usize| format!("{{{}\"b\":2}}", "\"a\":1,".repeat(n));
+        assert_eq!(set(&p, &file(50), None).unwrap(), "{\"b\":2}");
+        assert!(set(&p, &file(500), None).is_err());
     }
 }
