@@ -14,7 +14,7 @@
   },
   "notes": ["Rundenzahl und Rundenzeit gelten je Spielmodus. Es zählt die Gruppe des Modus, der im Startbefehl hinter der Karte steht, z. B. +map bastogne stronghold."],
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["bastogne", "bastogne"], ["breville", "breville"], ["brittany", "brittany"], ["comacchio", "comacchio"], ["crete", "crete"], ["dog_red", "dog_red"], ["dunkirk", "dunkirk"], ["flakturm", "flakturm"], ["foy", "foy"], ["ortona", "ortona"], ["reichswald", "reichswald"], ["rhineland", "rhineland"], ["saint_lo", "saint_lo"], ["salerno", "salerno"], ["shooting_range", "shooting_range"], ["sicily", "sicily"]], "custom": true, "hint": "Der Modus dahinter bleibt stehen und lässt sich nur im Startbefehl ändern. Nicht jede Karte kennt jeden Modus"},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["bastogne", "bastogne"], ["breville", "breville"], ["brittany", "brittany"], ["comacchio", "comacchio"], ["crete", "crete"], ["dog_red", "dog_red"], ["dunkirk", "dunkirk"], ["flakturm", "flakturm"], ["foy", "foy"], ["ortona", "ortona"], ["reichswald", "reichswald"], ["rhineland", "rhineland"], ["saint_lo", "saint_lo"], ["salerno", "salerno"], ["shooting_range", "shooting_range"], ["sicily", "sicily"]], "custom": true, "hint": "Der Modus dahinter bleibt stehen und lässt sich nur im Startbefehl ändern. Nicht jede Karte kennt jeden Modus", "mods": "workshop"},
     {"key": "mp_tkpunish", "label": "Teamkiller bestrafen", "group": "Teams", "type": "select", "in": "main", "options": [["0", "Nein"], ["1", "Verwarnen"], ["2", "Töten"]], "default": "1"},
     {"key": "mp_autokick", "label": "Teamkiller entfernen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
     {"key": "mp_autoteambalance", "label": "Teams automatisch ausgleichen", "group": "Teams", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
@@ -26,7 +26,7 @@
     {"key": "sv_hud_deathmessages", "label": "Todesmeldungen anzeigen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
     {"key": "sv_hud_targetindicator", "label": "Namen der Mitspieler anzeigen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
     {"key": "sv_deadvoice", "label": "Tote dürfen mit Lebenden sprechen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
-    {"key": "mp_theater_override", "label": "Eigenes Theater (Waffen- und Klassen-Mod)", "group": "Spielregeln", "type": "text", "in": "main", "hint": "Name der Theater-Datei"},
+    {"key": "mp_theater_override", "label": "Eigenes Theater (Waffen- und Klassen-Mod)", "group": "Spielregeln", "type": "text", "in": "main", "hint": "Name der Theater-Datei", "mods": "always"},
     {"key": "sv_allow_votes", "label": "Abstimmungen erlauben", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
     {"key": "sv_map_voting", "label": "Kartenabstimmung am Ende", "group": "Abstimmungen", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"},
     {"key": "mp_coop_lobbysize", "label": "Spieler im Koop-Modus", "group": "Bots", "type": "int", "in": "main", "min": 1, "max": 10, "default": "6"},

@@ -6,9 +6,9 @@
     "main": {"path": "garrysmod/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
   },
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["gm_construct", "gm_construct"], ["gm_flatgrass", "gm_flatgrass"]], "custom": true},
-    {"key": "gamemode", "label": "Spielmodus", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+gamemode", "options": [["sandbox", "Sandbox"], ["terrortown", "Trouble in Terrorist Town"]], "custom": true},
-    {"key": "workshop_collection", "label": "Workshop-Sammlung", "group": "Welt", "type": "text", "in": "cmd", "arg": "+host_workshop_collection", "hint": "Nummer der Sammlung aus dem Steam-Workshop"},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["gm_construct", "gm_construct"], ["gm_flatgrass", "gm_flatgrass"]], "custom": true, "mods": "workshop"},
+    {"key": "gamemode", "label": "Spielmodus", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+gamemode", "options": [["sandbox", "Sandbox"], ["terrortown", "Trouble in Terrorist Town"]], "custom": true, "mods": "own"},
+    {"key": "workshop_collection", "label": "Workshop-Sammlung", "group": "Welt", "type": "text", "in": "cmd", "arg": "+host_workshop_collection", "hint": "Nummer der Sammlung aus dem Steam-Workshop", "mods": "always"},
     {"key": "tickrate", "label": "Tickrate", "group": "Leistung", "type": "int", "in": "cmd", "arg": "-tickrate", "min": 11, "max": 100},
     {"key": "token", "label": "Steam-Token des Servers", "group": "Netzwerk", "type": "password", "in": "cmd", "arg": "+sv_setsteamaccount", "hint": "Empfohlen, App-ID 4000, von steamcommunity.com/dev/managegameservers"},
     {"key": "sv_loadingurl", "label": "Adresse des Ladebildschirms", "group": "Allgemein", "type": "text", "in": "main", "hint": "Webseite, die beim Beitreten erscheint"},

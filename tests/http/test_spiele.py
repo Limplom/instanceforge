@@ -27,6 +27,19 @@ class Spiele(PanelTest):
         zeilen = str(self.admin.get("/api/audit?server=" + s.name).json)
         self.assertIn("passwort: Passwort geändert", zeilen); self.assertNotIn("streng-geheim", zeilen)
 
+    def test_mods_in_der_config_brauchen_eigenes_recht(self):
+        s = self.spiel(); u = self.benutzer(server=[s]); self.zuweisen(u.name, s, rechte=("config",))
+        self.gut(s.post("/config", {"mods": "7"}))
+        def pruefe():
+            for f in ({"mods": "1"}, {"mods": ""}, {"xp": "3", "mods": "1"}, {"karte": "Fremd"}, {"start": "workshop/1"}):
+                with self.subTest(f): self.fehler(s.post("/config", f, wer=u), 403, "Mods und Plugins installieren")
+            c = s.config(); self.assertEqual((c["mods"]["value"], c["xp"]["value"], c["mods"]["mods"]), ("7", None, "always"))
+        pruefe()
+        self.gut(s.post("/config", {"mods": "7", "karte": "Berg", "start": "eigene"}, wer=u))
+        s.start(); s.warte_log("bereit"); pruefe()
+        self.zuweisen(u.name, s, rechte=("config", "mods"))
+        self.assertEqual(self.gut(s.post("/config", {"mods": "1", "karte": "Fremd"}, wer=u)).json, {"restart": True})
+
     def test_startbefehl_bleibt_dicht(self):
         s = self.spiel(); boese = "'; touch gehackt; $(touch gehackt) `touch gehackt` '".replace(";", " &")
         self.gut(s.post("/config", {"name": boese}))

@@ -81,9 +81,9 @@ The server answers with German texts; the web interface translates them. German 
 | `start`, `stop`, `restart`, `kill` | Start, Stop, Restart, Kill now | the action; `restart` also starts a stopped server |
 | `console` | View console | `log` in GET `/log`, otherwise it is empty |
 | `command` | Console commands | `cmd`; requires `console` |
-| `config` | Config | GET and POST `/config`. For Steam this also changes single values in the start command, but never its structure |
-| `players` | Whitelist & blacklist | GET and POST `/players` and `/lists`, plus POST `/config` with only `white-list` |
-| `mods` | Mods & plugins | GET and POST `/mods` and `/addons` |
+| `config` | Config | GET and POST `/config`. For Steam this also changes single values in the start command, but never its structure. Values that load mods additionally require `mods` |
+| `players` | Whitelist & blacklist | GET and POST `/players` and `/lists`, plus POST `/config` with only `white-list`. For some games `/lists` includes the game's admin list (ARK, Don't Starve Together, HumanitZ, Insurgency: Sandstorm, Operation: Harsh Doorstop, Sven Co-op, Valheim) |
+| `mods` | Mods & plugins | GET and POST `/mods` and `/addons`; with `config` also the settings marked `mods` |
 | `backup` | Create backups | view, create (`run`) and download backups |
 | `restore` | Restore backups | `restore`, `delete` and `plan`; requires `backup` |
 | `files` | Files | `/files`, `save`, `upload`, `import` |
@@ -92,6 +92,8 @@ Everything else is reserved for admins, including `settings` for backups.
 
 - Console commands that end the server additionally require `stop`: `stop`, `restart`, `quit`, `exit`, `exit-nosave`, `shutdown`, also with `/`, spaces, `minecraft:`, in capitals and behind `execute … run`, plus the game's own shutdown command (`stop` in the game description), also with different numbers.
 - `command` is deliberately powerful: it also allows `op`, `ban` and `whitelist`. Anyone who makes themselves OP in the game can shut the server down from there.
+- `config` is more than it seems, too: it sets passwords, for many games also the one for admins in the game, and `online-mode` for Minecraft. Without `online-mode` anyone can sign in under an operator's name.
+- `command` can load mods in some games as well, for example `host_workshop_map` in Source games.
 - `files` and `mods` bring foreign code onto the server. Whoever has them can do practically everything there that the server itself can (only inside its container).
 - A revoked right takes effect at the next check, also for uploads already started. A running installation, backup or download is completed.
 
@@ -185,10 +187,12 @@ This section applies to Minecraft Java Edition and `manual`. `bedrock` and `pump
 | `custom` | for `select`: custom values are allowed |
 | `value` | always text, for `bool` always `true` or `false`. `null`: not set or unreadable |
 | `default` | what the game uses without an entry, `null` unknown |
+| `mods` | which values require the right `mods`: `always`, `own` (not in `options`) or `workshop`, see [GAMES.md](GAMES.md). Missing: none |
 
 Settings into which the panel enters the port are missing. 400 if a config file is damaged, larger than 1 MB or a link leading outside; the text names the file.
 
 **POST `/config`** `{key: value, …}` → `{restart: bool}`, only send changed settings. All or nothing.
+- Changing a value that requires the right `mods` without having it gives 403 and saves nothing, also while the server is installing or running. Unchanged values do not count.
 - For `int`, `float` and `select`, empty means “not set”: the entry disappears from the file. If that is not possible, `default` is written, without `default` 400. For `text` and `password`, empty is a value; only in the start command does the argument disappear for them too.
 - Characters that cannot be written safely in a format give 400 with a reason. In the start command these are `"`, `;` (except for arguments such as `-mod=`), `\` at the end and words starting with `-`, `+` or `/`, depending on the form also `=`, `?` and `#`.
 - Running server: remembered (`pending`, `restart: true`) and entered right before the next start. If that fails, the server starts anyway, the console names the reason and the change stays remembered.

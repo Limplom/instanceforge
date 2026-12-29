@@ -70,6 +70,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 ## Game descriptions
 - `build.rs` embeds `games/*.json`. A faulty description is merely missing at runtime (message in the log); `cargo test games::` fails on it. In debug builds, `INSTANCEFORGE_GAMES=<folder>` loads additional ones, which the HTTP tests use.
 - The right `config` must not open a way into the shell, even though the start command goes through `bash -c`. `games/cmd.rs` therefore always writes values in single quotes, and `{PORT}` inside them is made harmless. Tests really send nasty values through bash.
+- `config` must not load mods either: `mods` in the game descriptions marks such settings, `games::settings::check` enforces it. `games::api::write` skips this check and is only for the panel itself, after the right `mods` was checked.
 - The start scripts of some games split their arguments at spaces a second time. Words starting with `-`, `+` or `/` are therefore forbidden; otherwise a server name could smuggle in another argument.
 - Every file format reads the value back after writing and refuses if it does not come out exactly.
 

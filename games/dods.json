@@ -6,7 +6,7 @@
     "main": {"path": "dod/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
   },
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dod_anzio", "dod_anzio"], ["dod_argentan", "dod_argentan"], ["dod_avalanche", "dod_avalanche"], ["dod_colmar", "dod_colmar"], ["dod_donner", "dod_donner"], ["dod_flash", "dod_flash"], ["dod_jagd", "dod_jagd"], ["dod_kalt", "dod_kalt"], ["dod_palermo", "dod_palermo"]], "custom": true},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dod_anzio", "dod_anzio"], ["dod_argentan", "dod_argentan"], ["dod_avalanche", "dod_avalanche"], ["dod_colmar", "dod_colmar"], ["dod_donner", "dod_donner"], ["dod_flash", "dod_flash"], ["dod_jagd", "dod_jagd"], ["dod_kalt", "dod_kalt"], ["dod_palermo", "dod_palermo"]], "custom": true, "mods": "workshop"},
     {"key": "mp_winlimit", "label": "Siege bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
     {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
     {"key": "dod_bonusroundtime", "label": "Pause nach der Runde (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 5, "max": 15, "default": "15"},

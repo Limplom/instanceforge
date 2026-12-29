@@ -6,7 +6,10 @@
     { "key": "passwort", "label": "Passwort", "type": "password", "in": "main", "section": "Server", "name": "Password" },
     { "key": "pvp", "label": "PvP", "group": "Spielregeln", "type": "bool", "in": "main", "section": "Server", "name": "PvP" },
     { "key": "xp", "label": "XP", "group": "Spielregeln", "type": "float", "min": 0, "max": 10, "in": "main", "section": "Server", "name": "XP", "default": 1 },
-    { "key": "port", "type": "int", "in": "main", "section": "Server", "name": "Port", "port": true }
+    { "key": "port", "type": "int", "in": "main", "section": "Server", "name": "Port", "port": true },
+    { "key": "mods", "label": "Mods", "group": "Welt", "type": "text", "in": "main", "section": "Server", "name": "Mods", "mods": "always" },
+    { "key": "karte", "label": "Karte", "group": "Welt", "type": "select", "custom": true, "options": [["Insel", "Insel"], ["Berg", "Berg"]], "in": "main", "section": "Server", "name": "Map", "mods": "own" },
+    { "key": "start", "label": "Startkarte", "group": "Welt", "type": "text", "in": "main", "section": "Server", "name": "Start", "mods": "workshop" }
   ],
   "query": { "port": "arg:-query" },
   "saves": "welt", "stop": "ende",

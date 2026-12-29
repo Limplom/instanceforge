@@ -7,7 +7,7 @@
   },
   "notes": ["Ohne Steam-Konto kommt nur ein Bruchteil des Programms (245 MB), die Spieldaten fehlen. Es braucht ein Konto, dem Blade Symphony gehört."],
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "+map"}
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "text", "in": "cmd", "arg": "+map", "mods": "workshop"}
   ],
   "remove": ["mp_friendlyfire", "sv_gravity"]
 }

@@ -112,6 +112,19 @@ struct List {
 #[serde(rename_all = "lowercase")]
 enum Type { Text, Password, Int, Float, Bool, Select }
 
+/// Welche Werte einer Einstellung fremde Inhalte laden oder bestimmen, welche Mods laufen. Sie zu setzen verlangt zusätzlich
+/// das Recht `mods`.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum NeedsMods {
+    /// Jeder, auch leeren.
+    Always,
+    /// Alles, was nicht in `options` steht.
+    Own,
+    /// Verweise in den Workshop, z. B. `+map workshop/123`. Karten, die schon auf dem Server liegen, sind frei.
+    Workshop,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Setting {
@@ -151,6 +164,7 @@ struct Setting {
     /// Solange hier niemand etwas anderes angibt, trägt das Panel die Adresse des Rechners ein.
     #[serde(default)]
     address: bool,
+    mods: Option<NeedsMods>,
 }
 
 fn general() -> String { "Allgemein".into() }

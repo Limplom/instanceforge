@@ -674,6 +674,51 @@ fn every_description() {
     assert!(errors.is_empty(), "\n{}\n{} Fehler in {} Beschreibungen", errors.join("\n"), errors.len(), games.len());
 }
 
+/// Klingen nach Mods oder fremden Inhalten, laden auf dem Server aber nichts. Wer hier etwas einträgt, hat das geprüft.
+const HARMLESS: [(&str, &str); 22] = [
+    ("sv_downloadurl", "laden nur die Spieler"), ("sv_allowdownload", "laden nur die Spieler"), ("sv_workshop_clientdownload", "laden nur die Spieler"), ("Allow_Download", "laden nur die Spieler"),
+    ("sv_loadingurl", "Webseite beim Spieler"), ("BannerURL", "Bild beim Spieler"), ("ClickURL", "Verweis beim Spieler"), ("server.url", "Verweis beim Spieler"), ("ServerWebsiteURL", "Verweis beim Spieler"),
+    ("mods_optioning", "Regel für die Spieler"), ("bDisableClientMods", "Regel für die Spieler"), ("bAllowClientMod", "Regel für die Spieler"), ("allowAssetsMismatch", "Regel für die Spieler"), ("checkAssetsDigest", "Regel für die Spieler"), ("texturepack-required", "Regel für die Spieler"),
+    ("verifySignatures", "Regel für die Spieler"), ("serverCommandPassword", "nur ein Passwort"), ("profiles", "Ordner für Protokolle"), ("bCustomServer", "schaltet nur Funktionen frei"),
+    ("mutators", "wählt Regeln aus, die schon auf dem Server liegen"), ("CollectionDropRate", "Ertrag beim Sammeln"), ("CollectionObjectRespawnSpeedRate", "Ertrag beim Sammeln"),
+];
+
+/// Klingt diese Einstellung danach, als lüde sie Mods oder andere fremde Inhalte?
+fn suspicious(s: &Setting) -> bool {
+    let text = [&s.key, &s.label, &s.hint, s.name.as_deref().unwrap_or_default(), s.arg.as_deref().unwrap_or_default()].join(" ");
+    // `ActiveMods` in Wörter teilen, sonst träfe „mod“ auch „Modus“
+    let mut words = String::new();
+    for c in text.chars() { if c.is_uppercase() { words.push(' '); } words.push(c); }
+    words.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|w| w.ends_with("mod") || w.ends_with("mods"))
+        || ["workshop", "ugc", "plugin", "addon", "collection", "theater", "mutator", "download", "url", "texturepack", "assets"].iter().any(|w| text.to_lowercase().contains(w))
+        // Nimmt auch `workshop/123`
+        || s.arg() == Some("+map")
+}
+
+#[test]
+fn fields_that_load_mods_are_marked() {
+    let raw: Vec<(String, String)> = EMBEDDED.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    let (games, _) = load(&raw);
+    let shown = || games.iter().flat_map(|(g, game)| game.settings.iter().filter(|s| s.port.is_none()).map(move |s| (g, s)));
+    let missing: Vec<_> = shown().filter(|(_, s)| s.mods.is_none() && suspicious(s) && !HARMLESS.iter().any(|h| h.0 == s.key)).map(|(g, s)| format!("{g}: {}", s.key)).collect();
+    assert!(missing.is_empty(), "Laden diese Felder Mods oder fremde Inhalte? Dann \"mods\" setzen (docs/GAMES.md), sonst in HARMLESS eintragen: {missing:?}");
+    for (key, _) in HARMLESS { assert!(shown().any(|(_, s)| s.key == key && s.mods.is_none() && suspicious(s)), "{key} gehört nicht mehr in HARMLESS"); }
+    // Das Kennzeichen passt zum Feld, und was die Beschreibung selbst anbietet, bleibt frei
+    for (g, s) in shown() {
+        match s.mods {
+            None | Some(NeedsMods::Always) => {}
+            Some(NeedsMods::Own) => assert!(s.custom, "{g}: {}", s.key),
+            Some(NeedsMods::Workshop) => assert!(s.custom || s.kind == Type::Text, "{g}: {}", s.key),
+        }
+        if s.mods != Some(NeedsMods::Always) { for o in &s.options { assert!(!s.needs_mods(&o.0), "{g}: {} {}", s.key, o.0); } }
+    }
+    for (game, key, v, want) in [
+        ("ark", "ActiveMods", "", true), ("ark", "map", "Ragnarok", false), ("ark", "map", "/Game/Mods/1/X", true), ("rust", "levelurl", "https://a/b.map", true), ("pz", "Map", "Muldraugh, KY", true),
+        ("tf2", "map", "cp_eigene", false), ("tf2", "map", "workshop/123", true), ("tf2", "map", "WORKSHOP\\123", true), ("tf2", "map", "cp_x.ugc123", true), ("bs", "map", "workshop/1", true),
+        ("pvr", "map", "UGC1234", true), ("pvr", "map", "eigene", false), ("ql", "serverstartup", "steam_downloadugc 1", true), ("ql", "serverstartup", "startRandomMap", false), ("gmod", "gamemode", "darkrp", true),
+    ] { assert_eq!(games[game].setting(key).unwrap().needs_mods(v), want, "{game} {key} {v}"); }
+}
+
 /// Die Prüfung oben muss Fehler auch finden.
 #[test]
 fn mistakes_are_found() {

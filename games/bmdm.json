@@ -6,7 +6,7 @@
     "main": {"path": "bms/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
   },
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dm_boom", "dm_boom"], ["dm_bounce", "dm_bounce"], ["dm_chopper", "dm_chopper"], ["dm_crossfire", "dm_crossfire"], ["dm_gasworks", "dm_gasworks"], ["dm_lambdabunker", "dm_lambdabunker"], ["dm_power", "dm_power"], ["dm_rail", "dm_rail"], ["dm_stack", "dm_stack"], ["dm_stalkyard", "dm_stalkyard"], ["dm_subtransit", "dm_subtransit"], ["dm_undertow", "dm_undertow"]], "custom": true},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dm_boom", "dm_boom"], ["dm_bounce", "dm_bounce"], ["dm_chopper", "dm_chopper"], ["dm_crossfire", "dm_crossfire"], ["dm_gasworks", "dm_gasworks"], ["dm_lambdabunker", "dm_lambdabunker"], ["dm_power", "dm_power"], ["dm_rail", "dm_rail"], ["dm_stack", "dm_stack"], ["dm_stalkyard", "dm_stalkyard"], ["dm_subtransit", "dm_subtransit"], ["dm_undertow", "dm_undertow"]], "custom": true, "mods": "workshop"},
     {"key": "mp_timelimit", "label": "Zeit je Karte (Sekunden)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "900 = 15 Minuten, 0 = kein Zeitlimit"},
     {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze"},
     {"key": "mp_teamplay", "label": "Team gegen Team", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},

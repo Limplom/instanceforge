@@ -373,6 +373,7 @@ async fn save_config(state: &AppState, a: &Access, j: &Input) -> Answer {
         // Nicht auf das Ende der Installation warten: vormerken, der nächste Start trägt es ein
         let _notes = live.notes.lock().await;
         if live.loading() {
+            a.require(right)?; // das Warten kann dauern
             properties::defer(&d, &store, &properties::check(&d, &spec(state, &a.server)?, j)?)?;
             return Ok(Json(json!({ "restart": false })));
         }

@@ -46,6 +46,7 @@ svg.i.full{fill:currentColor;stroke:none}
 input:not([type=checkbox],[type=file]),select{height:38px;padding:0 11px;border:1px solid var(--line);border-radius:7px;background:var(--surface);min-width:0;max-width:100%}
 textarea{width:100%;min-height:56vh;padding:12px;border:1px solid var(--line);border-radius:7px;background:var(--sunk);font:13px/1.55 var(--mono);resize:vertical}
 input::placeholder{color:var(--muted);opacity:.8}
+input:disabled{background:var(--bg);color:var(--muted);cursor:not-allowed}
 input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--strong)}
 .field{display:flex;flex-direction:column;gap:5px;font-weight:550;font-size:14px;min-width:0}
 .field>input,.field>select{width:100%;font-weight:400;font-size:15px}
