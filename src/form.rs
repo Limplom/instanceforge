@@ -24,7 +24,7 @@ impl<S: Send + Sync> FromRequest<S> for Form {
     type Rejection = MultipartRejection;
     async fn from_request(request: Request, state: &S) -> Result<Self, MultipartRejection> {
         let held = Held::default();
-        let request = request.map(|b| Body::from_stream(Portions { body: b.into_data_stream(), held: held.clone(), now: 0, stalled: None }));
+        let request = request.map(|b| Body::from_stream(Portions { body: b.into_data_stream(), held: held.clone(), now: 0, stalled: None, ended: false }));
         Ok(Self { form: Multipart::from_request(request, state).await?, held })
     }
 }
@@ -43,7 +43,7 @@ impl Part<'_> {
     }
 }
 
-struct Portions { body: BodyDataStream, held: Held, now: usize, stalled: Option<Pin<Box<Sleep>>> }
+struct Portions { body: BodyDataStream, held: Held, now: usize, stalled: Option<Pin<Box<Sleep>>>, ended: bool }
 
 impl Stream for Portions {
     type Item = Result<Bytes, axum::Error>;
@@ -66,6 +66,12 @@ impl Stream for Portions {
                 self.now += data.len();
                 self.held.fetch_add(data.len(), Ordering::Relaxed);
                 Poll::Ready(Some(Ok(data)))
+            }
+            // Vor dem Ende einmal absetzen: `Multipart` fragt am Anfang zweimal nach und hielte ein Formular sonst für
+            // unvollständig, wenn Inhalt und Ende erst beim zweiten Mal da sind
+            Poll::Ready(None) if !std::mem::replace(&mut self.ended, true) => {
+                cx.waker().wake_by_ref();
+                Poll::Pending
             }
             other => other,
         }
@@ -107,6 +113,24 @@ mod tests {
             let (size, pulled) = read(start, 200, false).await;
             assert!(size.is_none() && pulled <= 2 * MAX_HELD, "{pulled}");
         }
+    }
+
+    /// Kommt alles auf einmal an, aber erst nach dem ersten Nachsehen, sähe `Multipart` nur das Ende.
+    #[tokio::test]
+    async fn small_forms_arriving_at_once_are_complete() {
+        let mut late = true;
+        let mut data = Some(Bytes::from_static(b"--G\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nx\r\n--G--\r\n"));
+        let body = stream::poll_fn(move |cx| {
+            if std::mem::take(&mut late) { cx.waker().wake_by_ref(); return Poll::Pending; }
+            Poll::Ready(data.take().map(Ok::<_, io::Error>))
+        });
+        let request = Request::post("/").header("content-type", "multipart/form-data; boundary=G").body(Body::from_stream(body)).unwrap();
+        let mut form = Form::from_request(request, &()).await.unwrap();
+        let mut part = form.next().await.unwrap().unwrap();
+        assert_eq!(part.chunk().await.unwrap().unwrap(), "x");
+        assert!(part.chunk().await.unwrap().is_none());
+        drop(part);
+        assert!(form.next().await.unwrap().is_none());
     }
 
     #[tokio::test(start_paused = true)]
