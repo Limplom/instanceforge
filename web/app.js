@@ -1,6 +1,6 @@
 // Einstieg: Anmeldung, Menü, Seitenwechsel, regelmäßiges Aktualisieren
 import{tr,setLang,setLook}from'./i18n.js';
-import{setKey,clockHint,isJava,web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
+import{field,setKey,clockHint,isJava,web,$,h,raw,versionText,api,ApiError,session,isAdmin,icon,go,serverPath,gameOf,cover,lamp,usage,meter,controls,playersText,stateClass,gb}from'./ui.js';
 import{serverPage}from'./server.js';
 import{addPage}from'./add.js';
 import{usersPage,accountPage,steamPage,cursePage,auditPage,httpsPage,guardPage,settingsPage}from'./admin.js';
@@ -17,9 +17,14 @@ function menu(){const [a,b]=parts(),side=$('side'),link=(path,on,...kids)=>h('a'
 const items=[link('/',false,'InstanceForge'),link('/',a=='','Übersicht'),
 session.servers.length>0&&h('p',{},'Server'),...session.servers.map(s=>link(serverPath(s.name),a=='server'&&b==s.name,h('span',{class:'dot '+stateClass(s.state)}),h('span',{class:'name'},raw(s.name)))),
 isAdmin()&&link('/neu',a=='neu',icon('plus'),'Neuer Server'),h('span',{class:'rest'}),
-h('p',{},raw(session.me.name)),isAdmin()&&link('/einstellungen',a=='einstellungen','Einstellungen'),link('/konto',a=='konto','Mein Konto'),h('button',{onclick:async()=>{await api('/api/logout',{});setKey('');location.replace('/')}},'Abmelden'),h('small',{class:'version'},`Version ${session.me.version}`)].filter(Boolean);
+h('p',{},raw(session.me.name)),isAdmin()&&link('/einstellungen',a=='einstellungen','Einstellungen'),link('/konto',a=='konto','Mein Konto'),h('button',{onclick:async()=>{await api('/api/logout',{});setKey('');location.replace('/')}},'Abmelden'),h('small',{class:'version'},`Version ${session.me.version}`),session.update&&h('button',{class:'update',onclick:()=>news(session.update)},`Version ${session.update.version} verfügbar`)].filter(Boolean);
 items[0].className='brand';
-const key=JSON.stringify([a,b,session.servers.map(s=>[s.name,stateClass(s.state)])]);if(side.dataset.key!=key){const old=side.scrollTop,f=side.contains(document.activeElement)?[...side.children].indexOf(document.activeElement):-1;side.dataset.key=key;side.replaceChildren(...items);side.scrollTop=old;if(f>=0)side.children[f]?.focus()}}
+const key=JSON.stringify([a,b,session.update?.version,session.servers.map(s=>[s.name,stateClass(s.state)])]);if(side.dataset.key!=key){const old=side.scrollTop,f=side.contains(document.activeElement)?[...side.children].indexOf(document.activeElement):-1;side.dataset.key=key;side.replaceChildren(...items);side.scrollTop=old;if(f>=0)side.children[f]?.focus()}}
+/// Neue Version: Das Panel kann sich nicht selbst aktualisieren, also zeigt es den Befehl
+function news(u){const d=$('ask'),cmd=h('input',{readOnly:true,value:u.command,spellcheck:false,onfocus:()=>cmd.select()});d.onclose=null;
+d.replaceChildren(h('h2',{},`Version ${u.version} ist da`),h('p',{},'Führe diesen Befehl auf dem Rechner aus, auf dem das Panel läuft. Laufende Server, Welten und Konten bleiben.'),field('Befehl zum Aktualisieren',cmd),
+h('div',{class:'actions'},h('a',{class:'button',href:u.url,target:'_blank',rel:'noopener'},'Was ist neu?'),h('button',{class:'primary',onclick:()=>d.close()},'Schließen')));d.showModal()}
+async function lookForUpdate(){if(!isAdmin())return;const u=await api('/api/update',null,{quiet:true}).catch(()=>null);if(u){session.update=u.version?u:null;menu()}}
 function drawer(on){$('side').classList.toggle('open',on);$('burger').setAttribute('aria-expanded',on)}
 
 function overview(){const list=h('div',{class:'servers'}),none=h('div',{class:'empty'},isAdmin()?['Noch keine Server. ',h('a',{href:'#/neu'},'Ersten Server erstellen')]:'Für dich ist noch kein Server freigegeben. Das macht ein Admin beim jeweiligen Server unter „Einstellungen“.'),cpu=meter('CPU'),ram=meter('RAM'),disk=meter('Festplatte'),rows=new Map(),box=h('section',{class:'meters',style:'margin-bottom:28px','aria-label':'Auslastung des Rechners'},cpu.e,ram.e,disk.e);
@@ -48,7 +53,7 @@ async function poll(){if(polling||!session.me||document.hidden)return;polling=tr
 try{const p=page;await Promise.all([refresh(),p.tick?.().catch(()=>{})]);
 if(p==page&&p.server){const s=session.servers.find(s=>s.name==p.server);if(!s)go('/');else if(s.rights.join()!=p.rights){delete games[s.name];await route()}}}catch{}finally{polling=false}}
 
-async function start(){const me=await api('/api/me',null,{quiet:true});setLook(me.mode,me.color);if(setLang(me.lang))return;session.me=me;await refresh();$('login').hidden=true;$('app').hidden=false;await route()}
+async function start(){const me=await api('/api/me',null,{quiet:true});setLook(me.mode,me.color);if(setLang(me.lang))return;session.me=me;await refresh();$('login').hidden=true;$('app').hidden=false;await route();lookForUpdate()}
 
 for(const e of $('login').querySelectorAll('h1,label,button'))e.firstChild.data=tr(e.firstChild.data);$('burger').ariaLabel=tr('Menü');$('side').ariaLabel=tr('Hauptmenü');
 $('burger').append(icon('menu'));$('burger').onclick=()=>drawer(!$('side').classList.contains('open'));
@@ -56,5 +61,5 @@ $('login').onsubmit=async e=>{e.preventDefault();const f=e.target,err=f.querySel
 try{const r=await api('/api/login',{name:f.elements.name.value,password:f.elements.password.value,code:code.value},{quiet:true});if(r.code)return ask(true);setKey(r.key);f.reset();ask(false);await start()}
 catch(x){const hint=code.required&&x.status==401&&tr(clockHint());err.textContent=x.status?tr(x.message)+'.'+(hint?' '+hint:''):tr('Das Panel ist nicht erreichbar.');err.hidden=false;if(code.required){code.value='';code.focus()}}finally{b.disabled=false}};
 addEventListener('hashchange',()=>session.me&&route());addEventListener('visibilitychange',poll);
-setInterval(poll,2500);
+setInterval(poll,2500);setInterval(()=>session.me&&lookForUpdate(),3600000);
 start().catch(()=>{$('login').hidden=false;$('login').elements.name.focus()});

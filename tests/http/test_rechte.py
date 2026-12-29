@@ -48,7 +48,7 @@ class Rechte(PanelTest):
 
     def test_admin_seiten_gesperrt(self):
         u = self.benutzer()
-        for p in ("/api/audit", "/api/users", "/api/steam", "/api/stats", "/api/curseforge", "/api/modpacks", "/api/modpacks/loader?id=x", "/api/versions/paper"):
+        for p in ("/api/audit", "/api/users", "/api/steam", "/api/stats", "/api/curseforge", "/api/modpacks", "/api/modpacks/loader?id=x", "/api/update", "/api/versions/paper"):
             with self.subTest("GET " + p): self.fehler(u.get(p), 403, "Admin")
         for p in ("/api/users", "/api/servers", "/api/steam", "/api/steam/code", "/api/steam/cancel", "/api/steam/logout", "/api/curseforge", "/api/modpacks"):
             with self.subTest("POST " + p): self.fehler(u.post(p, {"name": u.name, "servers": [], "role": "admin"}), 403, "Admin")

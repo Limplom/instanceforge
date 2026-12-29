@@ -300,6 +300,16 @@ class Oberflaeche(PanelTest):
         s.set_viewport_size({"width": 390, "height": 800}); s.click("#burger"); v.scroll_into_view_if_needed(); self.assertTrue(v.is_visible())
         self.sauber(s)
 
+    def test_neue_version(self):
+        """Admins sehen den Hinweis mit dem Befehl, andere nicht"""
+        s = self.seite(); s.click("#side .update:has-text('Version 99.1.0 verfügbar')")
+        self.assertIn("releases/latest/download/install.sh | sudo bash", s.locator("dialog input").input_value())
+        self.assertTrue(s.locator("dialog a").get_attribute("href").endswith("/releases/tag/v99.1.0"))
+        if os.environ.get("BILDER"): s.screenshot(path=os.environ["BILDER"] + "/update.png")
+        s.click("dialog button:has-text('Schließen')"); self.sauber(s)
+        u = self.benutzer("user"); s = self.seite(name=u.name, passwort=u.passwort)
+        s.wait_for_selector("#side .version"); s.wait_for_load_state("networkidle"); self.assertEqual(s.locator("#side .update").count(), 0)
+
     def test_server_loeschen(self):
         """Erst der eingetippte Name gibt den Knopf frei, auch die Eingabetaste umgeht das nicht"""
         srv = self.server("vanilla"); s = self.seite()

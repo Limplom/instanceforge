@@ -48,6 +48,7 @@ The server answers with German texts; the web interface translates them. German 
 | GET `/api/servers/{n}/addons`, `addons/search?q=&offset=` | `mods` | mods for Steam games: installed entries, search only for Thunderstore and uMod |
 | POST `/api/servers/{n}/addons` | `mods` | `do`: `add` (`id`: number, link, `Author-Name` or for uMod the plugin's name), `remove`, `update`, `parts` (`id`, `on`). Workshop only while the server is stopped, downloads in the background (`loading`). `restart`: only takes effect on the next start |
 | GET, POST `/api/modpacks` | admin | search, upload or link modpacks |
+| GET `/api/update` | admin | newer release, `{version, url, command}` or `{version: null}` |
 | GET `/api/modpacks/loader` | admin | loader a modpack will use |
 | POST `/api/servers/{n}/modpack` | admin | install a modpack into an existing server |
 | GET, POST `/api/curseforge` | admin | own API key |

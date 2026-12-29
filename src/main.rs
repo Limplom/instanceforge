@@ -23,6 +23,7 @@ mod serve;
 mod servers;
 mod state;
 mod steam;
+mod updates;
 
 use axum::{Router, extract::{Path, State}, http::header::{CACHE_CONTROL, CONTENT_TYPE}, response::{Html, IntoResponse}, routing::get};
 
@@ -42,6 +43,7 @@ async fn main() -> Result<std::process::ExitCode, Box<dyn std::error::Error>> {
     servers::resume(&state).await?;
     tokio::spawn(servers::schedule(state.clone()));
     tokio::spawn(servers::disk::watch(state.clone()));
+    tokio::spawn(updates::watch(state.clone()));
     let app = app(state);
     let listener = tokio::net::TcpListener::bind(listen).await?;
     tracing::info!("InstanceForge läuft auf http://{listen}");
@@ -66,6 +68,7 @@ fn app(state: state::AppState) -> Router {
         .merge(games::api::routes())
         .merge(https::routes())
         .merge(netguard::routes())
+        .merge(updates::routes())
         .layer(axum::middleware::from_fn_with_state(state.clone(), auth::recheck_session))
         .layer(axum::middleware::from_fn(auth::require_panel_header)) // nach allen Routen
         .layer(axum::middleware::from_fn(auth::protect))

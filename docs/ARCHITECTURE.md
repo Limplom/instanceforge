@@ -129,6 +129,7 @@ A game server must not fill the machine's disk: the panel could no longer write 
 | `games` | game descriptions: loading (`mod`), file formats (`format`, `lines`, `tree`, `xml`), start command (`cmd`), settings (`settings`), lists (`lists`), player count (`query`), endpoints (`api`) |
 | `addons` | mods for Steam games (Workshop, Thunderstore, uMod) |
 | `steam` | the profiles' Steam accounts, downloading and updating Steam servers, start command, version |
+| `updates` | asks GitHub once a day for the newest release, never installs anything |
 | `curseforge` | key per profile and requests made with it |
 | `servers` | `disk` disk space; create, delete, states, start, stop, console, config, player lists; `files_api` file manager, upload and import, `download` files and folders as a ZIP, `backups` backups |
 

@@ -13,7 +13,7 @@ CF_SCHLUESSEL = "cf-test-schluessel-123"
 SPIELER = {"notch": "Notch", "jeb_": "jeb_", "dinnerbone": "Dinnerbone", "grumm": "Grumm"}
 HOSTS = ["fill.papermc.io", "fill-data.papermc.io", "api.papermc.io", "meta.fabricmc.net", "piston-meta.mojang.com", "launchermeta.mojang.com", "piston-data.mojang.com",
          "files.minecraftforge.net", "maven.minecraftforge.net", "maven.neoforged.net", "api.mojang.com", "api.minecraftservices.com", "api.modrinth.com", "cdn.modrinth.com",
-         "api.curseforge.com", "edge.forgecdn.net", "mediafilez.forgecdn.net", "github.com", "pack.test", "boese.test"]
+         "api.curseforge.com", "edge.forgecdn.net", "mediafilez.forgecdn.net", "github.com", "api.github.com", "pack.test", "boese.test"]
 
 
 def zertifikate(ordner):
@@ -193,6 +193,9 @@ class Quelle:
         if not x[2]: return kurz(p)
         passt = lambda v, k, feld: k not in q or set(json.loads(q[k])) & set(v[feld])
         return [v for v in p["versions"] if passt(v, "loaders", "loaders") and passt(v, "game_versions", "game_versions")]
+
+    # ---------- GitHub ----------
+    def h_api_github_com(self, m, pfad, q, h, b): return {"tag_name": "v99.1.0"}
 
     # ---------- CurseForge ----------
     def cf_mod(self, mod, datei, name, klasse=6, daten=b"mod", gesperrt=False, bekannt=True):

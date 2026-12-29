@@ -50,7 +50,7 @@ Dazu kommt [Caddy](https://caddyserver.com) auf den Rechner, holt ein HTTPS-Zert
 - im Router eine Freigabe der Ports **80 und 443 (TCP)** auf diesen Rechner, für Mitspieler auch die Ports der Spielserver. Port 8080 bleibt zu.
 - eine eigene öffentliche IPv4-Adresse. Bei manchen Anschlüssen (DS-Lite, CGNAT) fehlt sie, dort hilft nur ein VPN oder ein gemieteter Server.
 
-**Aktualisieren:** denselben Befehl noch einmal ausführen, er holt immer das neueste [Release](https://github.com/Limplom/instanceforge/releases). Von selbst aktualisiert sich das Panel nicht; welche Version läuft, steht unten im Menü. Laufende Server bleiben an. Startet die neue Version nicht, kommt die alte samt Datenbank zurück.
+**Aktualisieren:** denselben Befehl noch einmal ausführen, er holt immer das neueste [Release](https://github.com/Limplom/instanceforge/releases). Von selbst aktualisiert sich das Panel nicht, es fragt aber einmal am Tag bei GitHub nach und zeigt Admins unten im Menü, wenn es eine neuere Version gibt. Zum Abschalten `INSTANCEFORGE_UPDATE_CHECK=off` in `/etc/instanceforge.env` eintragen. Laufende Server bleiben an. Startet die neue Version nicht, kommt die alte samt Datenbank zurück.
 
 **Entfernen:** `curl -fsSL … | sudo bash -s -- --remove`. Server, Welten und Backups bleiben in `/var/lib/instanceforge`.
 
