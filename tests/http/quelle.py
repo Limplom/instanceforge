@@ -97,7 +97,7 @@ class Quelle:
         self.dateien[url] = data
         return url
 
-    def projekt(self, pid, titel, art="mod", loader=("fabric",), spiele=("26.4.1",), server="required", fassungen=None):
+    def projekt(self, pid, titel, art="mod", loader=("fabric",), spiele=("26.4.1",), server="required", fassungen=None, client="optional"):
         """Modrinth-Projekt anlegen. fassungen: Liste von dict(nummer, dateiname, daten, typ, braucht)."""
         slug = titel.lower().replace(" ", "-")
         versionen = []
@@ -109,7 +109,7 @@ class Quelle:
                 "dependencies": [{"project_id": x, "version_id": None, "dependency_type": "required"} for x in f.get("braucht", ())]
                     + [{"project_id": x, "version_id": None, "dependency_type": "optional"} for x in f.get("wahlweise", ())],
                 "files": [{"primary": True, "filename": name, "url": url, "size": len(daten), "hashes": {"sha1": sha("sha1", daten), "sha512": sha("sha512", daten)} | f.get("pruefsummen", {})}]})
-        self.projekte[pid] = {"id": pid, "slug": slug, "title": titel, "project_type": art, "server_side": server, "versions": versionen, "loader": list(loader), "spiele": list(spiele)}
+        self.projekte[pid] = {"id": pid, "slug": slug, "title": titel, "project_type": art, "server_side": server, "client_side": client, "versions": versionen, "loader": list(loader), "spiele": list(spiele)}
         return pid
 
     def antwort(self, methode, url, header, body):
@@ -177,10 +177,10 @@ class Quelle:
         if pfad == "/v2/search":
             hits = []
             for p in self.projekte.values():
-                hat = {"project_type": [p["project_type"]], "categories": p["loader"], "versions": p["spiele"], "server_side": [p["server_side"]]}
+                hat = {"project_type": [p["project_type"]], "categories": p["loader"], "versions": p["spiele"], "server_side": [p["server_side"]], "client_side": [p["client_side"]]}
                 if all(any(f.split(":", 1)[1] in hat[f.split(":", 1)[0]] for f in gruppe) for gruppe in json.loads(q.get("facets", "[]"))) and q.get("query", "").lower() in p["title"].lower():
                     hits.append({"project_id": p["id"], "slug": p["slug"], "title": p["title"], "description": "Beschreibung", "icon_url": None, "author": "tester", "downloads": 5,
-                                 "categories": p["loader"], "server_side": p["server_side"], "project_type": p["project_type"]})
+                                 "categories": p["loader"], "server_side": p["server_side"], "client_side": p["client_side"], "project_type": p["project_type"]})
             o, n = int(q.get("offset", 0)), int(q.get("limit", 10))
             return {"hits": hits[o:o + n], "offset": o, "limit": n, "total_hits": len(hits)}
         if pfad == "/v2/version_files":

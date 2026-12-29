@@ -71,6 +71,7 @@ pub async fn search(fetch: &Fetch, q: &HashMap<String, String>, facets: Vec<Vec<
             "id": h["project_id"], "title": h["title"], "desc": h["description"], "icon": h["icon_url"], "author": h["author"].as_str().unwrap_or(""),
             "downloads": h["downloads"].as_u64().unwrap_or(0), "slug": h["slug"].as_str().or(h["project_id"].as_str()),
             "loaders": LOADERS.iter().filter(|k| categories.contains(&slug(**k).into())).map(|k| label(*k)).collect::<Vec<_>>(),
+            "both": !plugins && h["client_side"] == "required",
         })
     }).collect();
     let next = offset + PAGE;

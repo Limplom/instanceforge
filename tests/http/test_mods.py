@@ -18,10 +18,19 @@ class Mods(PanelTest):
             s = self.server(typ)
             self.fehler(s.get("/mods?q="), 400, "weder Mods noch Plugins"); self.fehler(s.post("/mods", {"id": "x"}), 400, "weder Mods noch Plugins")
 
+    def test_nur_was_auf_dem_server_reicht(self):
+        q, t = basis.quelle, self.kennung("Seite")
+        for name, client, server in (("Leistung", "optional", "optional"), ("Nurserver", "unsupported", "required"), ("Inhalt", "required", "required"), ("Karte", "required", "optional"), ("Grafik", "required", "unsupported")):
+            q.projekt(self.pid(), f"{t} {name}", server=server, client=client)
+        s = self.server("fabric", version="26.4.1")
+        treffer = lambda **k: {x["title"].split()[-1]: x["both"] for x in self.suche(s, t, **k)["hits"]}
+        self.assertEqual(treffer(), {"Leistung": False, "Nurserver": False})
+        self.assertEqual(treffer(all=1), {"Leistung": False, "Nurserver": False, "Inhalt": True})
+
     def test_felder_und_seiten(self):
         s = self.server("fabric", version="26.4.1")
         a = self.suche(s, "Füllmod")
-        self.assertEqual(set(a["hits"][0]), {"id", "title", "desc", "icon", "author", "downloads", "slug", "loaders"})
+        self.assertEqual(set(a["hits"][0]), {"id", "title", "desc", "icon", "author", "downloads", "slug", "loaders", "both"})
         self.assertEqual((len(a["hits"]), a["total"], a["next"], a["hits"][0]["loaders"]), (24, 30, 24, ["Fabric"]))
         b = self.suche(s, "Füllmod", offset=a["next"])
         self.assertEqual((len(b["hits"]), b["next"]), (6, None))

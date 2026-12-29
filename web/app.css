@@ -53,6 +53,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(
 .field small{font-weight:400}
 .check{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .check input{margin-top:2px}
+.lead+.check{margin:12px 0}
 .check small{display:block}
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}

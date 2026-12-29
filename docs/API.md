@@ -212,7 +212,7 @@ Paths are relative to the server folder. Anything leading outside (also through 
 ## Mods and modpacks
 Search result: `{hits: [{id, title, desc, icon, author, downloads, slug, loaders: ["Fabric", …]}], total, next}`, 24 per page, `next` is the next `offset` or `null`. `offset` not a number: 400.
 
-- **GET `/api/servers/{n}/mods?q=&offset=`** Modrinth search matching type and version: plugins for Paper; mods for Fabric, Forge and NeoForge without client-only mods. Other types 400.
+- **GET `/api/servers/{n}/mods?q=&offset=&all=`** Modrinth search matching type and version: plugins for Paper; for Fabric, Forge and NeoForge only mods that work without the players installing them. `all=1` adds those every player needs too (`both: true` in the hit); client mods are never listed. Other types 400.
 - **POST `/api/servers/{n}/mods`** `{id, title?}` installs the newest matching version with its required dependencies into `mods/` or `plugins/` → `{missing: [title…]}` (dependencies without a matching version). 404 `Keine passende Version gefunden` (no matching version found). **Rust:** checks Modrinth's checksum; the old version does not do so here.
 - **GET `/api/modpacks?q=&loader=&version=&offset=`** Modrinth search for modpacks.
 - **POST `/api/modpacks`** form `file` or JSON `{url}` → `{id: "upload:…", title, slug, game, loaders}`. Formats: Modrinth `.mrpack`, CurseForge ZIP, export from Prism Launcher or MultiMC. Links: direct address, modrinth.com, curseforge.com, `curseforge://install?addonId=&fileId=`. Everything unusable gives 400 with a reason (Quilt, Technic, before 1.18, pre-release, damaged, missing CurseForge key, link unreachable). Uploads expire after a day.

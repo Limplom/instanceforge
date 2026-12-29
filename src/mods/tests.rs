@@ -54,6 +54,7 @@ async fn modrinth() -> Arc<Mutex<Vec<String>>> {
         Json(json!({"total_hits": 30, "hits": [
             {"project_id": "a", "slug": "aa", "title": "A", "description": "d", "categories": ["fabric", "forge", "magic"], "server_side": "required", "downloads": 5, "author": "x"},
             {"project_id": "b", "title": "B", "description": "d", "categories": [], "server_side": "unsupported"},
+            {"project_id": "c", "title": "C", "description": "d", "categories": [], "server_side": "required", "client_side": "required"},
         ]}))
     }));
     internet(r).await;
@@ -97,15 +98,17 @@ async fn searching() {
     let (p, chef) = panel("fabric");
     let asked = modrinth().await;
     let (_, j) = p.get("/api/servers/s/mods?q=a%26b", &chef).await;
-    assert_eq!(j, json!({"total": 30, "next": 24, "hits": [{"id": "a", "slug": "aa", "title": "A", "desc": "d", "icon": null, "author": "x", "downloads": 5, "loaders": ["Fabric", "Forge"]}]}));
+    assert_eq!(j, json!({"total": 30, "next": 24, "hits": [{"id": "a", "slug": "aa", "title": "A", "desc": "d", "icon": null, "author": "x", "downloads": 5, "loaders": ["Fabric", "Forge"], "both": false}, {"id": "c", "slug": "c", "title": "C", "desc": "d", "icon": null, "author": "", "downloads": 0, "loaders": [], "both": true}]}));
     let q = asked.lock().unwrap()[0].clone();
-    for part in ["query=a%26b", "project_type%3Amod", "categories%3Afabric", "versions%3A1.21.1", "server_side%3Aoptional"] { assert!(q.contains(part), "{part} fehlt: {q}"); }
+    for part in ["query=a%26b", "project_type%3Amod", "categories%3Afabric", "versions%3A1.21.1", "server_side%3Aoptional", "client_side%3Aoptional%22%2C%22client_side%3Aunsupported%22%5D"] { assert!(q.contains(part), "{part} fehlt: {q}"); }
+    p.get("/api/servers/s/mods?all=1", &chef).await;
+    assert!(asked.lock().unwrap()[1].contains("client_side%3Aunsupported%22%2C%22server_side%3Arequired%22%5D"));
     assert_eq!(p.get("/api/servers/s/mods?q=&offset=24", &chef).await.1["next"], Value::Null);
     assert_eq!(p.get("/api/servers/s/mods?offset=x", &chef).await.0, StatusCode::BAD_REQUEST);
     let (p, chef) = panel("paper");
-    assert_eq!(p.get("/api/servers/s/mods", &chef).await.1["hits"].as_array().unwrap().len(), 2);
+    assert_eq!(p.get("/api/servers/s/mods", &chef).await.1["hits"].as_array().unwrap().len(), 3);
     let q = asked.lock().unwrap().last().unwrap().clone();
-    assert!(q.contains("project_type%3Aplugin") && q.contains("categories%3Apaper") && !q.contains("project_type%3Amod"), "{q}");
+    assert!(q.contains("project_type%3Aplugin") && q.contains("categories%3Apaper") && !q.contains("project_type%3Amod") && !q.contains("client_side"), "{q}");
 }
 
 #[tokio::test]

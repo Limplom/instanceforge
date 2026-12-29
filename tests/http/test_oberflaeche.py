@@ -148,8 +148,8 @@ class Oberflaeche(PanelTest):
         for pfad in ("/", "/neu", "/konto", *("/einstellungen/" + x for x in ("benutzer", "zugriff", "steam", "curseforge", "protokoll")),
                      *(f"/server/{s.name}/{x}" for x in ("konsole", "config", "spieler", "mods", "backups", "dateien", "einstellungen")), f"/server/{st.name}/einstellungen"): self.geh(b, pfad)
         self.geh(b, "/neu", ".game"); b.click(".game:has-text('Paper')"); b.wait_for_selector(".new")
-        self.geh(b, "/einstellungen/benutzer", ".panel")
-        self.assertEqual(b.evaluate("getComputedStyle(document.querySelector('.panel form')).marginTop"), "14px", "Abstände aus style gelten weiter")
+        self.geh(b, "/einstellungen/benutzer", ".panel:has-text('Benutzer anlegen') form")
+        self.assertEqual(b.eval_on_selector(".panel:has-text('Benutzer anlegen') form", "e=>getComputedStyle(e).marginTop"), "14px", "Abstände aus style gelten weiter")
         self.sauber(b)
         laden = "u=>new Promise(r=>{const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);i.src=u})"
         for u in BILDER: self.assertTrue(b.evaluate(laden, u), u)
@@ -188,6 +188,18 @@ class Oberflaeche(PanelTest):
             s = self.seite(ersatz={"/game": spiel, typ + "/log": {"log": "", "state": "stopped"}, "/api/servers": [eintrag]}); s.goto(f"{s.wurzel}/#/server/{typ}")
             s.wait_for_selector("text=Konsole")
             self.assertEqual([s.get_by_role("link", name=n, exact=True).count() for n in ("Config", "Spieler")], [1, int(spieler)], typ)
+
+    def test_mods_nur_fuer_den_server(self):
+        t = self.kennung("Haken")
+        for name, client in (("Leistung", "optional"), ("Inhalt", "required")): basis.quelle.projekt(t + name, f"{t} {name}", client=client)
+        s = self.seite(); srv = self.server("fabric", version="26.4.1")
+        self.geh(s, f"/server/{srv.name}/mods", ".hit"); s.fill("[type=search]", t)
+        s.wait_for_selector(".hits > .hit:only-child:has-text('Leistung')")
+        self.assertIn("Leistung", s.inner_text(".hit"))
+        s.check("input[type=checkbox]"); s.wait_for_selector(".hit:has-text('Inhalt')")
+        self.assertIn("auch für alle Spieler nötig", s.inner_text(".hits"))
+        if b := os.environ.get("MODBILD"): s.screenshot(path=b)
+        self.sauber(s)
 
     def test_backup_herunterladen(self):
         srv = self.server("vanilla")

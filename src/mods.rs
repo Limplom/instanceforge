@@ -32,9 +32,13 @@ async fn search(State(state): State<AppState>, a: Access, Query(q): Query<HashMa
     a.require(Right::Mods)?;
     let spec = servers::spec(&state, &a.server)?;
     folder(spec.kind)?;
-    // Reine Client-Mods (z. B. Sodium) bringen auf einem Server nichts
-    let mut facets = if spec.kind == Kind::Paper { vec![vec!["project_type:plugin".into()]] }
-        else { vec![vec!["project_type:mod".into()], vec!["server_side:required".into(), "server_side:optional".into()]] };
+    let mut facets = if spec.kind == Kind::Paper { vec![vec!["project_type:plugin".into()]] } else {
+        // Nur was auf dem Server reicht. Mit `all` auch, was alle Spieler ebenfalls installieren müssen. Client-Mods, die der
+        // Server höchstens ergänzt (z. B. Minimaps), bringen hier in keinem Fall etwas
+        let mut client = vec!["client_side:optional".into(), "client_side:unsupported".into()];
+        if q.get("all").is_some_and(|v| v == "1") { client.push("server_side:required".into()); }
+        vec![vec!["project_type:mod".into()], vec!["server_side:required".into(), "server_side:optional".into()], client]
+    };
     facets.extend([vec![format!("categories:{}", slug(spec.kind))], vec![format!("versions:{}", spec.version)]]);
     modrinth::search(&Fetch::new()?, &q, facets).await.map(Json)
 }

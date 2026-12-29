@@ -5,7 +5,7 @@ import{h,raw,say,api,short,field,form,filePick,upload,count,work}from'./ui.js';
 function card(m,kind,label,run,loader){const ico=h('div',{class:'ico'},m.title[0]);
 if(m.icon){const i=new Image();i.alt='';i.onload=()=>ico.replaceChildren(i);i.src=m.icon}
 const b=h('button',{disabled:!!m.installed},m.installed?'Installiert':label);b.onclick=()=>run(m,b,t=>b.before(h('p',{class:'need'},t)));
-return h('article',{class:'hit'},ico,h('div',{},h('a',{href:m.url||`https://modrinth.com/${kind}/${encodeURIComponent(m.slug)}`,target:'_blank',rel:'noopener',title:m.title},raw(m.title)),h('small',{},`von ${m.author}`),h('small',{},raw(tr(`${short(m.downloads)} Downloads`)+(loader?', '+m.loaders.join(', '):'')+(m.players?', '+tr('auch für Spieler gedacht'):'')))),h('p',{title:m.desc},raw(m.desc)),b)}
+return h('article',{class:'hit'},ico,h('div',{},h('a',{href:m.url||`https://modrinth.com/${kind}/${encodeURIComponent(m.slug)}`,target:'_blank',rel:'noopener',title:m.title},raw(m.title)),h('small',{},`von ${m.author}`),h('small',{},raw(tr(`${short(m.downloads)} Downloads`)+(loader?', '+m.loaders.join(', '):'')+(m.players?', '+tr('auch für Spieler gedacht'):'')+(kind=='mod'&&m.both?', '+tr('auch für alle Spieler nötig'):'')))),h('p',{title:m.desc},raw(m.desc)),b)}
 
 /// Trefferliste mit „Mehr anzeigen“. path endet so, dass &offset= angehängt werden kann.
 export function results(o){const note=h('p',{class:'note muted',role:'status'}),hits=h('div',{class:'hits'}),more=h('button',{class:'more',hidden:true},'Mehr anzeigen');let run=0;
