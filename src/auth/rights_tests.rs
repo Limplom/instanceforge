@@ -90,6 +90,7 @@ fn others() -> Vec<(&'static str, &'static str, Value, Who)> {
         ("POST", "/api/curseforge", json!({}), Admins),
         ("GET", "/api/https", json!({}), Admins),
         ("POST", "/api/https", json!({}), Admins),
+        ("GET", "/api/netguard", json!({}), Admins),
         ("GET", "/api/steam", json!({}), Admins),
         ("POST", "/api/steam", json!({}), Admins),
         ("POST", "/api/steam/code", json!({}), Admins),
