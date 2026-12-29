@@ -19,13 +19,15 @@ bollard = "0.22.0"
 cap-std = "4.0.3"
 flate2 = "1.1.11"
 futures-util = "0.3.34"
+hyper = { version = "1.13.1", features = ["http1", "server"] }
+hyper-util = { version = "0.1.22", features = ["service", "tokio"] }
 jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo"] }
 libc = "0.2.192"
 md-5 = "0.11.0"
 rand = "0.10.5"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream"] }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
-rustix = { version = "1.1.7", features = ["fs"] }
+rustix = { version = "1.1.7", features = ["fs", "process"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha1 = "0.11.0"

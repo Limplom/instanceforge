@@ -37,7 +37,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 - Sign-in: 429 for more than 5 simultaneous attempts per name. Failed attempts take 2 seconds, also for `/api/password`. At most 5 log entries per name and minute.
 - Changing the password, changing the role and deleting end the sessions of the person affected.
 - `X-Panel: 1` applies to everything except GET. Requests without the header are not in the activity log.
-- `POST …/upload`: the field `path` must come before `file` (the interface does it that way). More than 4 GB: 413.
+- `POST …/upload`: the field `path` must come before `file` (the interface does it that way). More than 4 GB: 413. Uploads, unpacking and backups always leave 1 GB free (5 % on small disks): 507 or a failed backup.
 - `save` and `upload` answer 409 while the server is installing or restoring a backup.
 - `import` shows the server as `installing` while unpacking. An archive with a symlink, a device file, a path leading outside, more than 100,000 entries or more than 32 GB unpacked is rejected as a whole. `\` counts as a separator. If unpacking fails later (disk full, wrong checksum), files already unpacked stay.
 - Backup settings are in `state/<name>/backup.json`. The target folder must not be anywhere inside the panel data except in `<data>/backups`; symlinks in the path are resolved and checked again on every access.
@@ -89,6 +89,8 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 | `minecraft` | version lists, downloads, server.properties, whitelist, blacklist; `native`: Bedrock and Pumpkin, which run without Java in the image `instanceforge/native` |
 | `files` | access to server files. The only permitted way, never `std::fs` in the server folder |
 | `archive` | check a ZIP and unpack it through `ServerDir`: `Archive::open(file, limits)`, `names`, `read`, `unpack(dir, pick)`. For import and modpacks |
+| `serve` | accept connections: 30 s for a request head or an idle connection, at most 2000 connections and 200 per foreign address (never more than half of the open file limit). Replaces `axum::serve` |
+| `form` | `Form` instead of axum's `Multipart`, which would collect up to 4 GB in memory when a field's headers never end. Uploads stop after 2 minutes without data |
 | `fetch` | the only way for addresses supplied by others: https only, every redirect checked, never into the local network, size and checksum. In tests, `fetch::testing::internet` replaces the internet |
 | `modrinth`, `mods` | Modrinth interface, single mods and plugins |
 | `modpacks` | search, upload, fetch by link, set up with swap-back |

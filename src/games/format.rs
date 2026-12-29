@@ -57,10 +57,15 @@ pub fn set(p: &Place, text: &str, value: Option<&str>) -> Result<String> {
 
 /// Stellen ersetzen. Sie dürfen sich nicht überschneiden.
 pub fn splice(text: &str, mut edits: Vec<(Range<usize>, String)>) -> String {
-    edits.sort_by_key(|e| e.0.start);
-    let mut out = text.to_owned();
-    for (at, new) in edits.into_iter().rev() { out.replace_range(at, &new); }
-    out
+    edits.sort_by_key(|e| (e.0.start, e.0.end));
+    // In einem Durchgang: Bei zigtausend Stellen dauerte das Verschieben des Rests sonst Minuten
+    let (mut out, mut done) = (String::with_capacity(text.len()), 0);
+    for (at, new) in edits {
+        out += &text[done..at.start];
+        out += &new;
+        done = at.end;
+    }
+    out + &text[done..]
 }
 
 /// Zeilenende der Datei.

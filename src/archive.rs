@@ -3,7 +3,7 @@
 //! Geschrieben wird nur über `ServerDir`.
 //!
 //! Die Funktionen blockieren und gehören in `spawn_blocking`.
-use crate::{error::{Error, Result}, files::{ServerDir, explain}};
+use crate::{error::{Error, Result}, files::{Room, ServerDir, explain}};
 use std::{
     fs::File,
     io::{self, BufReader, Read, Seek, SeekFrom, Write},
@@ -75,7 +75,7 @@ impl Archive {
                 last = parent.into();
             }
             let new = dir.create(path)?;
-            copy(&mut self.zip.by_index(*i).map_err(broken)?, &mut new.file()?, &mut self.left)?;
+            copy(&mut self.zip.by_index(*i).map_err(broken)?, &mut Room::new(new.file()?), &mut self.left)?;
             new.commit_later()?;
         }
         dir.sync()?;

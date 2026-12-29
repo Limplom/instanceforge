@@ -14,6 +14,8 @@ use sha2::{Digest, Sha256};
 
 const COOKIE_NAME: &str = "instanceforge_session";
 const LIFETIME: i64 = 30 * 24 * 3600;
+/// So viele Geräte bleiben je Benutzer angemeldet, danach endet die älteste Sitzung.
+const PER_USER: i64 = 50;
 
 /// Kommt die Anfrage per HTTPS vom Reverse-Proxy, schickt der Browser das Cookie danach auch nur noch darüber.
 fn cookie(headers: &HeaderMap, token: &str, max_age: i64) -> AppendHeaders<[(axum::http::HeaderName, String); 1]> {
@@ -62,6 +64,8 @@ pub fn open(state: &AppState, name: &str, password_hash: &str) -> Result<Option<
         "INSERT INTO sessions (token_hash, user, expires) SELECT ?1, name, ?2 FROM users WHERE name = ?3 AND hash = ?4",
         params![digest(&token), audit::now() + LIFETIME, name, password_hash],
     )?;
+    // Mit einem einzigen Konto ließe sich die Tabelle sonst endlos füllen
+    c.execute("DELETE FROM sessions WHERE user = ?1 AND rowid NOT IN (SELECT rowid FROM sessions WHERE user = ?1 ORDER BY expires DESC, rowid DESC LIMIT ?2)", params![name, PER_USER])?;
     Ok((added == 1).then_some(token))
 }
 

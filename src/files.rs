@@ -249,6 +249,32 @@ impl Drop for NewFile {
     fn drop(&mut self) { if !self.done { let _ = self.dir.remove_file(&self.temp); } }
 }
 
+/// So viel bleibt auf der Platte mindestens frei, bei kleinen Platten 5 %. Ist sie ganz voll, kann das Panel nichts mehr
+/// in seine Datenbank schreiben, und niemand kann sich noch anmelden.
+const RESERVE: u64 = 1 << 30;
+
+/// Schreibt in eine Datei, solange genug Platz frei bleibt.
+pub struct Room { file: std::fs::File, unchecked: usize }
+
+impl Room {
+    pub fn new(file: std::fs::File) -> Self { Self { file, unchecked: 0 } }
+    /// Vor dem Schreiben von `n` Bytes aufrufen, `write` macht das selbst.
+    pub fn need(&mut self, n: usize) -> io::Result<()> {
+        if self.unchecked < n {
+            let disk = rustix::fs::fstatvfs(&self.file)?;
+            let keep = RESERVE.min((disk.f_blocks / 20).saturating_mul(disk.f_frsize));
+            if disk.f_bavail.saturating_mul(disk.f_frsize) < keep.saturating_add(n as u64) { return Err(ErrorKind::StorageFull.into()); }
+            self.unchecked = n.max(16 << 20);
+        }
+        self.unchecked -= n;
+        Ok(())
+    }
+}
+impl Write for Room {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> { self.need(data.len())?; self.file.write(data) }
+    fn flush(&mut self) -> io::Result<()> { self.file.flush() }
+}
+
 /// Leerer Ordner für Tests, wird am Ende gelöscht.
 #[cfg(test)]
 pub struct TestDir(pub std::path::PathBuf);
@@ -424,6 +450,15 @@ mod tests {
         }
         d.remove("tief").unwrap();
         assert!(d.list("").unwrap().is_empty());
+    }
+
+    #[test]
+    fn keeps_some_space_free() {
+        let (t, _d) = setup();
+        let mut room = Room::new(fs::File::create(t.0.join("x")).unwrap());
+        room.write_all(b"passt").unwrap();
+        assert_eq!(room.need(usize::MAX).unwrap_err().kind(), ErrorKind::StorageFull);
+        assert_eq!(fs::read(t.0.join("x")).unwrap(), b"passt");
     }
 
     /// Ein zweiter Faden tauscht ständig Ordner gegen Symlink nach draußen.

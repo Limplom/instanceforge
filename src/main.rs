@@ -8,6 +8,7 @@ mod db;
 mod error;
 mod fetch;
 mod files;
+mod form;
 mod games;
 mod https;
 mod minecraft;
@@ -16,6 +17,7 @@ mod modpacks;
 mod modrinth;
 mod mods;
 mod runtime;
+mod serve;
 mod servers;
 mod state;
 mod steam;
@@ -39,7 +41,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = app(state);
     let listener = tokio::net::TcpListener::bind(listen).await?;
     tracing::info!("InstanceForge läuft auf http://{listen}");
-    axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await?;
+    serve::run(listener, app).await;
     Ok(())
 }
 
