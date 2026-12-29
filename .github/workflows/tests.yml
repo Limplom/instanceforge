@@ -26,7 +26,7 @@ jobs:
       - name: Translations
         run: python3 tests/sprache/texte.py
       - name: Installer
-        run: shellcheck install.sh https.sh paket.sh tests/installer.sh
+        run: shellcheck install.sh https.sh netguard.sh paket.sh tests/installer.sh
       - name: Installer against a compromised panel
         run: bash tests/installer.sh
       - name: Images

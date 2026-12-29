@@ -17,6 +17,17 @@ A panel for game servers. Every server runs in its own container.
 ## Reboot of the machine
 `<data>/state/<name>/laeuft` exists as long as a server is meant to run. Stopping it in the panel or shutting it down in the game removes the file; a crash or a system shutdown does not. When the panel starts, `resume` starts these servers again one after another, unless `autostart` is off.
 
+## Network protection
+Containers may only reach the internet. `netguard.sh`, a systemd service with root rights (`instanceforge-netguard`), loads the rules; the panel only reads its state from `/run/instanceforge-netguard/status` (`netguard.rs`), rewritten at least every 30 s, so an old file means the service is dead.
+- **Own nftables tables** (`inet instanceforge`, `bridge instanceforge`) instead of `DOCKER-USER`: that chain does not see traffic to the machine itself, and Docker's nftables backend does not have it. A drop in one table is final whatever other tables allow, so ufw, firewalld and Docker cannot undo it. An `accept` is not: exceptions are still subject to the machine's own firewall.
+- **Recognised by name**: the panel names its bridge `iforge-<8 hex digits>` (`docker::bridge`). Networks from versions before that are called `br-<id>`. The service finds them by their label and remembers them in `/var/lib/instanceforge-netguard/bridges`, because Docker is not running yet when it starts. An update therefore covers running servers without touching them. If nothing is running, `install.sh` removes the old network and the panel creates it anew.
+- **Blocked**: every address of the machine (hook `input`), private and reserved ranges and the networks the machine is directly connected to (hook `forward`), with IPv6 everything except public addresses. Refused with an ICMP error, so that plugins fail at once instead of waiting. Replies (`ct direction reply`) are always allowed; that is how players at home and the panel's own player count get through. Connections started by a container are checked packet by packet, so a removed exception also ends existing ones.
+- **DNS**: containers ask Docker at `127.0.0.11`. Since version 28 Docker passes that on from the machine's network, nothing has to be opened. Older versions, and servers entered under `dns` in `daemon.json`, are asked from inside the container: only for these is port 53 opened, to exactly those addresses.
+- **Between servers**: Docker separates containers (`enable_icc=false`), the bridge table does so again without depending on Docker's rules. The detour through a published port on the machine's address is closed by the `input` rule.
+- **Staying loaded**: the service hears of every change to its tables at once (`nft monitor`, back within about 0.3 s) and also compares the loaded rules every 30 s. That covers `nft flush ruleset`, which is what stopping or restarting `nftables.service` does. Docker loses its own rules that way too and needs a restart. Stopping it leaves the rules in place; `/opt/instanceforge/netguard.sh --off` removes them until the next update.
+- **Exceptions** in `/etc/instanceforge-lan.conf`: IPv4 address and port, `/udp` if needed. The file only counts if it belongs to root and nobody else can write to it. No names, because whoever controls the DNS answer would choose the target.
+- **Limits**: the router's public address counts as internet. Images are built in Docker's own network, without these rules. Panels started by hand (`cargo run`) are not protected unless the installer has set up the service on the same machine.
+
 ## Security rules
 - The panel only trusts the `X-Forwarded-For` header from a reverse proxy on the same machine (loopback or the address the panel listens on), and then only its last entry.
 - A container only sees its own folder (`/server`). Never mount the container interface, panel data or other servers. No `privileged`, all capabilities dropped, `no-new-privileges`, not root inside the container, limits for RAM, CPU and processes.
@@ -92,6 +103,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 | `archive` | check a ZIP and unpack it through `ServerDir`: `Archive::open(file, limits)`, `names`, `read`, `unpack(dir, pick)`. For import and modpacks |
 | `serve` | accept connections: 30 s for a request head or an idle connection, at most 2000 connections and 200 per foreign address (never more than half of the open file limit). Replaces `axum::serve` |
 | `form` | `Form` instead of axum's `Multipart`, which would collect up to 4 GB in memory when a field's headers never end. Uploads stop after 2 minutes without data |
+| `netguard` | state of the network protection, see above |
 | `fetch` | the only way for addresses supplied by others: https only, every redirect checked, never into the local network, size and checksum. In tests, `fetch::testing::internet` replaces the internet |
 | `modrinth`, `mods` | Modrinth interface, single mods and plugins |
 | `modpacks` | search, upload, fetch by link, set up with swap-back |

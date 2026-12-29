@@ -48,6 +48,7 @@ The server answers with German texts; the web interface translates them. German 
 | POST `/api/servers/{n}/modpack` | admin | install a modpack into an existing server |
 | GET, POST `/api/curseforge` | admin | own API key |
 | GET, POST `/api/https` | admin | access from outside: `{domain}`, empty turns it off. GET: `available` (only with `install.sh`), `domain`, `state` (`off`, `busy`, `waiting`, `ready`, `error`), `error`, `detail` (message from Let's Encrypt), `points` (addresses behind the name), `local`, `port` |
+| GET `/api/netguard` | admin | network protection: `available` (only with `install.sh`), `on`, `error`, `open` (exceptions, `address:port/tcp`), `skipped` (invalid lines of the file, `0`: the whole file) |
 | GET, POST `/api/servers/{n}/backups` | `backup`, `restore`, admin | backups |
 | GET `/api/servers/{n}/backups/{file}` | `backup` | download a backup |
 | GET `/api/servers/{n}/backups/{file}/link` | `backup` | `{link}`: append as `?link=` to download without `X-Key`, valid for 60 s in this session |

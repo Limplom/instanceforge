@@ -145,7 +145,7 @@ class Oberflaeche(PanelTest):
         csp = self.admin.get("/").header["content-security-policy"]
         self.assertNotIn("unsafe", csp); self.assertNotRegex(csp, r"https:(;| )")
         b = self.seite()
-        for pfad in ("/", "/neu", "/konto", *("/einstellungen/" + x for x in ("benutzer", "zugriff", "steam", "curseforge", "protokoll")),
+        for pfad in ("/", "/neu", "/konto", *("/einstellungen/" + x for x in ("benutzer", "zugriff", "netzschutz", "steam", "curseforge", "protokoll")),
                      *(f"/server/{s.name}/{x}" for x in ("konsole", "config", "spieler", "mods", "backups", "dateien", "einstellungen")), f"/server/{st.name}/einstellungen"): self.geh(b, pfad)
         self.geh(b, "/neu", ".game"); b.click(".game:has-text('Paper')"); b.wait_for_selector(".new")
         self.geh(b, "/einstellungen/benutzer", ".panel")
@@ -157,6 +157,21 @@ class Oberflaeche(PanelTest):
         for u in ("https://fremd.example/zaehler.png?wer=admin", "https://thunderstore.io.fremd.example/a.png"): self.assertFalse(b.evaluate(laden, u), u)
         self.assertFalse(any("fremd.example" in u for u, _ in b.fremd))
         self.assertEqual(b.evaluate("(()=>{const e=document.createElement('p');e.innerHTML='<b style=\"position:fixed\">x</b>';document.body.append(e);return getComputedStyle(e.firstChild).position})()"), "static")
+
+    def test_netzschutz(self):
+        """Der Stand kommt vom Hilfsdienst des Installers: aktiv, ausgefallen, ohne Installer"""
+        self.assertEqual(self.admin.get("/api/netguard").json, {"available": False})
+        an = {"available": True, "on": True, "error": "", "open": ["192.168.1.10:3306/tcp"], "skipped": ["4"]}
+        for stand, da, weg in (
+                (an, ("Aktiv", "192.168.1.10:3306/tcp", "übergangen: 4"), ("Nicht aktiv", "journalctl")),
+                (an | {"skipped": ["0"]}, ("Sie muss root gehören",), ("übergangen: 0",)),
+                (an | {"on": False, "error": "Der Hilfsdienst läuft nicht", "open": []}, ("Nicht aktiv", "Der Hilfsdienst läuft nicht", "journalctl", "nichts freigegeben"), ()),
+                ({"available": False}, ("Nicht aktiv", "nicht mit dem Installer"), ("Ausnahmen", "journalctl"))):
+            b = self.seite(ersatz={"/api/netguard": stand}); self.geh(b, "/einstellungen/netzschutz", ".panel")
+            text = b.inner_text("#page")
+            for x in da: self.assertIn(x, text)
+            for x in weg: self.assertNotIn(x, text)
+            self.sauber(b)
 
     def test_webseite_eines_spielservers(self):
         """Dieselbe Adresse, anderer Port: Sie bekommt das Cookie, kommt damit aber nicht ins Panel"""

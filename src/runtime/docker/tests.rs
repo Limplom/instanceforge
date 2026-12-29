@@ -370,6 +370,13 @@ async fn container_cannot_escape() {
         let c = p.docker.0.client.inspect_container(&format!("{}.fremd", p.instance), None).await.unwrap();
         let address = c.network_settings.unwrap().networks.unwrap().into_values().next().unwrap().ip_address.unwrap();
         assert!(!address.is_empty());
+        if !p.docker.0.podman {
+            // Daran erkennt netguard.sh die Container des Panels
+            let options = p.docker.0.client.inspect_network(&p.instance, None).await.unwrap().options.unwrap();
+            let name = &options["com.docker.network.bridge.name"];
+            assert!(name.starts_with("iforge-") && name.len() == 15 && std::path::Path::new("/sys/class/net").join(name).exists(), "{name}");
+            assert_ne!(*name, bridge("instanceforge-00000001"), "je Panel ein eigener Name");
+        }
 
         let data = p.data.to_str().unwrap();
         // Symlinks aus dem eigenen Ordner heraus zeigen im Container ins Leere

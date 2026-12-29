@@ -82,6 +82,8 @@ Beim ersten Start steht das Passwort für `admin` im Terminal, nur dieses eine M
 - Nach 10 falschen Passwörtern ist eine Adresse 15 Minuten gesperrt. Nimm trotzdem lange Passwörter, vor allem für Admins. Noch sicherer als offen im Internet ist ein VPN.
 - Das Konto aus der Installation ist das Hauptkonto: Andere Admins können es nicht herabstufen, löschen oder sein Passwort ändern.
 - Wer Docker benutzen darf, hat praktisch Root-Rechte auf dem Rechner. Das gilt auch für den Benutzer, unter dem das Panel läuft. Am besten bekommt es eine eigene VM.
+- Spielserver führen fremden Code aus (Mods, Plugins). Sie erreichen das Internet, aber weder diesen Rechner noch dein Heimnetz noch einander. Ob das aktiv ist, zeigt **Einstellungen**, **Netzschutz**.
+  Braucht ein Plugin eine Datenbank im Heimnetz oder muss ein Proxy wie Velocity einen anderen Server auf diesem Rechner erreichen, trag die Adresse mit Port in `/etc/instanceforge-lan.conf` ein, zum Beispiel `192.168.1.10:3306`. Für alles, was auf dem Rechner selbst läuft, nimm dessen Adresse im Heimnetz, nicht `127.0.0.1`.
 - Für Steam-Spiele, die eine Anmeldung brauchen, nimm ein eigenes Steam-Konto nur für Server.
 - Lücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
 

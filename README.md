@@ -82,6 +82,8 @@ On first start the password for `admin` is printed to the terminal, once only. T
 - After 10 wrong passwords an address is locked for 15 minutes. Still use long passwords, especially for admins. A VPN is even safer than being open to the internet.
 - The account created during installation is the main account: other admins cannot demote or delete it or change its password.
 - Access to Docker is effectively root access to the machine, and the user running the panel has it. A dedicated VM is best.
+- Game servers run foreign code (mods, plugins). They can reach the internet, but neither this machine nor your home network nor each other. **Settings**, **Network protection** shows whether this is active.
+  If a plugin needs a database in your home network, or a proxy such as Velocity has to reach another server on this machine, enter the address with its port in `/etc/instanceforge-lan.conf`, for example `192.168.1.10:3306`. Use the machine's own address in the home network for things that run on it, not `127.0.0.1`.
 - For Steam games that need a login, use a separate Steam account just for servers.
 - Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 

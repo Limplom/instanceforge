@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Prüft install.sh und https.sh gegen ein übernommenes Panel: Als Root dürfen sie keinem Verweis folgen, den es in
-# seinem Datenordner anlegt. Läuft nur in einem Wegwerf-Container ohne Netz, am Rechner selbst ändert sich nichts.
+# seinem Datenordner anlegt. Dazu die Regeln von netguard.sh. Läuft nur in einem Wegwerf-Container ohne Netz, am Rechner selbst ändert sich nichts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ "${1:-}" != --innen ]; then
     exec docker run --rm --network none --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add SETUID --cap-add SETGID \
-        -v "$PWD/install.sh:/p/install.sh:ro" -v "$PWD/https.sh:/p/https.sh:ro" -v "$PWD/tests/installer.sh:/p/tests/installer.sh:ro" \
+        -v "$PWD/install.sh:/p/install.sh:ro" -v "$PWD/https.sh:/p/https.sh:ro" -v "$PWD/netguard.sh:/p/netguard.sh:ro" -v "$PWD/tests/installer.sh:/p/tests/installer.sh:ro" \
         docker.io/library/debian:trixie bash /p/tests/installer.sh --innen
 fi
 
@@ -17,13 +17,13 @@ sed '$d' install.sh >/tmp/install.sh
 cat >/tmp/nachbau.sh <<'EOF'
 . /tmp/install.sh
 systemctl() { :; }; journalctl() { :; }; selinux() { return 1; }; build_images() { :; }; healthy() { return "${KRANK:-0}"; }; finish() { :; }
-LISTEN='' TMP=/tmp/paket
+LISTEN='' PM='' TMP=/tmp/paket
 EOF
 echo instanceforge:x:900:900::/:/bin/false >>/etc/passwd; echo instanceforge:x:900: >>/etc/group
 
 fresh() {
     rm -rf /ziel /var/lib/instanceforge /opt/instanceforge* /tmp/paket
-    mkdir -p /ziel /tmp/paket/new /opt/instanceforge /etc/systemd/system; echo geheim >/ziel/panel.db
+    mkdir -p /ziel /tmp/paket/new; cp netguard.sh /tmp/paket/new; mkdir -p /opt/instanceforge /etc/systemd/system; echo geheim >/ziel/panel.db
     install -d -o instanceforge -g instanceforge -m 700 /var/lib/instanceforge
     runuser -u instanceforge -- sh -c 'echo alt >/var/lib/instanceforge/panel.db'
     echo 1 >/opt/instanceforge/VERSION; echo 2 >/tmp/paket/new/VERSION; echo alt >/etc/systemd/system/instanceforge.service
@@ -69,4 +69,39 @@ check "https.sh verlegt Caddys Verwaltung" "$(https >/dev/null; head -n 2 /etc/c
 printf ':81 {\n}\n' >/tmp/eigene
 check "https.sh lässt eine eigene Caddyfile in Ruhe" "$(rm -f /etc/caddy/*; cp /tmp/eigene /etc/caddy/Caddyfile; PATH=/tmp/bin:$PATH bash https.sh >/dev/null 2>&1; grep -c admin /etc/caddy/*.caddy; head -n 1 /etc/caddy/Caddyfile)" "0
 :81 {"
+
+# netguard.sh: Nur vollständige Adressen mit Port öffnen etwas, der Rest wird übergangen und schaltet nichts ab
+list=/etc/instanceforge-lan.conf run=/run/instanceforge-netguard
+guard() { rm -rf "$run"; bash netguard.sh 2>/dev/null; echo "$?|$(tr '\n' '|' <"$run/status")"; }
+rm -f "$list"; check "netguard.sh ohne nft bricht nichts ab" "$(guard)" "0|nft|||"
+cat >"$list" <<'LISTE'
+# Kommentar mit 10.0.0.9:9
+192.168.1.10:3306   # Datenbank
+
+  192.168.1.11:9987/udp
+LISTE
+check "netguard.sh liest Ausnahmen" "$(guard)" "0|nft|192.168.1.10:3306/tcp 192.168.1.11:9987/udp||"
+# shellcheck disable=SC2016
+for text in 192.168.1.10 192.168.1.10: :80 192.168.1.10:0 192.168.1.10:65536 192.168.1.10:080 192.168.1.010:80 192.168.1.256:80 1.2.3:80 0.0.0.0:80 0.0.0.0/0:80 192.168.0.0/16:80 127.0.0.1:80 224.0.0.1:80 255.255.255.255:80 \
+    '192.168.1.10:80-90' '192.168.1.10:*' '192.168.1.10:80/sctp' '192.168.1.10:80 accept' '192.168.1.10:80;accept' '192.168.1.10:80}' '192.168.1.10:80,1.1.1.1:1' 'nas.local:80' '[fd00::1]:80' '$(id):80' '*:80' $'192.168.1.10:80\v'; do
+    printf '%s\n10.1.1.1:1' "$text" >"$list"; check "netguard.sh übergeht: $(printf %q "$text")" "$(guard)" "0|nft|10.1.1.1:1/tcp|1|"
+done
+printf '10.1.1.1:1\r\n' >"$list"; check "netguard.sh verträgt Zeilenenden aus Windows" "$(guard)" "0|nft|10.1.1.1:1/tcp||"
+for mode in 664 646; do chmod $mode "$list"; check "netguard.sh: Datei mit Rechten $mode zählt nicht" "$(guard)" "0|nft||0|"; done
+chmod 644 "$list"; chown instanceforge "$list"; check "netguard.sh: fremde Datei zählt nicht" "$(guard)" "0|nft||0|"; rm "$list"
+
+# Mit nachgestelltem nft: was geladen würde, und dass ein Fehler gemeldet wird
+# shellcheck disable=SC2016
+printf '#!/bin/sh\n[ "$1" != -f ] || cat "$2" >>/tmp/regeln\n[ -z "$NFT_KAPUTT" ]\n' >/tmp/bin/nft; chmod 755 /tmp/bin/nft
+echo '10.1.1.1:1' >"$list"; rm -f /tmp/regeln
+check "netguard.sh lädt die Regeln" "$(PATH=/tmp/bin:$PATH guard)$(grep -c 'iifname "iforge-\*" jump' /tmp/regeln)$(grep -c '192.168.0.0/16' /tmp/regeln)$(grep -c '10.1.1.1 . 1' /tmp/regeln)" "0|on|10.1.1.1:1/tcp||211"
+check "netguard.sh meldet abgelehnte Regeln" "$(NFT_KAPUTT=1 PATH=/tmp/bin:$PATH guard)" "0|rules|10.1.1.1:1/tcp||"
+
+echo '10.1.1.1:1' >"$list"; fresh; run update
+check "Update lässt die Ausnahmen, wie sie sind" "$(cat "$list")" "10.1.1.1:1"
+rm "$list"; fresh; run update
+check "Update legt die Datei für Ausnahmen an, ohne etwas zu öffnen" "$(stat -c '%U %a' "$list") $(guard)" "root 644 0|nft|||"
+check "Update richtet den Dienst ein" "$(grep -c '^ExecStart=/opt/instanceforge/netguard.sh --watch$' /etc/systemd/system/instanceforge-netguard.service)" 1
+fresh; KRANK=1 run update
+check "Zurück zu einer Version ohne Netzschutz" "$(test -e /etc/systemd/system/instanceforge-netguard.service; echo $?)" 1
 exit $bad
