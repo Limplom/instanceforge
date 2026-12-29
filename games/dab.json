@@ -6,7 +6,7 @@
     "main": {"path": "dab/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
   },
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["da_cocaine", "da_cocaine"], ["da_doubletrouble", "da_doubletrouble"], ["da_holdingcell", "da_holdingcell"], ["da_megachat", "da_megachat"], ["da_morgendorffer", "da_morgendorffer"], ["da_official", "da_official"], ["da_rooftops", "da_rooftops"], ["da_sacred", "da_sacred"], ["da_streets", "da_streets"], ["da_trainingday", "da_trainingday"]], "custom": true},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["da_cocaine", "da_cocaine"], ["da_doubletrouble", "da_doubletrouble"], ["da_holdingcell", "da_holdingcell"], ["da_megachat", "da_megachat"], ["da_morgendorffer", "da_morgendorffer"], ["da_official", "da_official"], ["da_rooftops", "da_rooftops"], ["da_sacred", "da_sacred"], ["da_streets", "da_streets"], ["da_trainingday", "da_trainingday"]], "custom": true, "mods": "workshop"},
     {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze"},
     {"key": "mp_teamplay", "label": "Team gegen Team", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0"},
     {"key": "mp_forcerespawn", "label": "Sofort neu einsteigen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aus: Der Spieler drückt selbst eine Taste"},

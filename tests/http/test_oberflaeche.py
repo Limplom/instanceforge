@@ -23,7 +23,7 @@ class Oberflaeche(PanelTest):
         except Exception as e: raise unittest.SkipTest(f"Chromium startet nicht: {str(e).splitlines()[0]}")
         cls.addClassCleanup(cls.browser.close)
 
-    def seite(self, sprache="de-DE", ersatz={}):
+    def seite(self, sprache="de-DE", ersatz={}, wer=("admin", ADMIN_PASSWORT)):
         """Angemeldeter Browser. ersatz: Teil der Adresse -> Antwort als JSON. Nichts davon verlässt den Rechner."""
         c = self.browser.new_context(locale=sprache, viewport={"width": 1200, "height": 800})
         self.addCleanup(c.close)
@@ -41,7 +41,7 @@ class Oberflaeche(PanelTest):
         c.add_init_script("window.csp=[];addEventListener('securitypolicyviolation',e=>csp.push(e.violatedDirective+' '+e.blockedURI))")
         s.on("pageerror", lambda e: s.fehler.append(str(e)))
         s.goto(s.wurzel)
-        s.fill("[name=name]", "admin"); s.fill("[name=password]", ADMIN_PASSWORT); s.click("#login button")
+        s.fill("[name=name]", wer[0]); s.fill("[name=password]", wer[1]); s.click("#login button")
         s.wait_for_selector("#app:not([hidden])")
         return s
 
@@ -188,6 +188,26 @@ class Oberflaeche(PanelTest):
             s = self.seite(ersatz={"/game": spiel, typ + "/log": {"log": "", "state": "stopped"}, "/api/servers": [eintrag]}); s.goto(f"{s.wurzel}/#/server/{typ}")
             s.wait_for_selector("text=Konsole")
             self.assertEqual([s.get_by_role("link", name=n, exact=True).count() for n in ("Config", "Spieler")], [1, int(spieler)], typ)
+
+    def test_felder_fuer_mods_ohne_recht(self):
+        """Mit Config allein sind sie sichtbar, aber gesperrt; die Rechtevergabe nennt die Folgen"""
+        s = self.server("steam", game="testspiel", cmd="perl spiel.pl -name x -query 27999"); self.gut(s.post("/config", {"mods": "7", "karte": "Berg"}))
+        b = self.seite(); self.geh(b, f"/server/{s.name}/config", ".settings"); self.assertTrue(b.is_enabled(".field:has-text('Mods') input")); self.assertNotIn("Gesperrt", b.inner_text("#page"))
+        u = self.benutzer(server=[s]); self.zuweisen(u.name, s, rechte=("config",))
+        b = self.seite(wer=(u.name, u.passwort)); self.geh(b, f"/server/{s.name}/config", ".settings")
+        self.assertTrue(b.is_disabled(".field:has-text('Gesperrt') input")); self.assertEqual(b.input_value(".field:has-text('Gesperrt') input"), "7")
+        self.assertEqual(b.eval_on_selector_all(".field:has-text('Eigene Werte') select option", "l=>l.map(o=>o.value)"), ["Insel", "Berg"])
+        self.assertTrue(b.is_enabled(".field:has-text('Workshop') input"))
+        gesendet = []; b.on("request", lambda r: r.method == "POST" and gesendet.append(r.post_data_json))
+        b.fill(".field:has-text('Servername') input", "Neu"); b.click("text=Config speichern"); b.wait_for_selector("text=Gespeichert.")
+        self.assertEqual(gesendet, [{"name": "Neu"}], "nur Geändertes")
+        if os.environ.get("BILDER"): b.screenshot(path=os.environ["BILDER"] + "/config.png", full_page=True)
+        self.sauber(b)
+        b = self.seite(); self.geh(b, f"/server/{s.name}/einstellungen", ".person"); b.click(".person summary")
+        text = b.inner_text(".rights")
+        for t in ("Admin-Liste", "fremde Karten laden", "Auch Passwörter"): self.assertIn(t, text)
+        if os.environ.get("BILDER"): b.screenshot(path=os.environ["BILDER"] + "/rechte.png", full_page=True)
+        self.sauber(b)
 
     def test_backup_herunterladen(self):
         srv = self.server("vanilla")

@@ -6,7 +6,7 @@
     "main": {"path": "dmc/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\npausable 0\nsv_aim 0\nexec listip.cfg\nexec banned.cfg\n"}
   },
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dcdm5", "dcdm5"], ["dmc_dm2", "dmc_dm2"], ["dmc_dm3", "dmc_dm3"], ["dmc_dm4", "dmc_dm4"], ["dmc_dm6", "dmc_dm6"], ["dmc_e1m2", "dmc_e1m2"], ["p_se_3", "p_se_3"]], "custom": true},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dcdm5", "dcdm5"], ["dmc_dm2", "dmc_dm2"], ["dmc_dm3", "dmc_dm3"], ["dmc_dm4", "dmc_dm4"], ["dmc_dm6", "dmc_dm6"], ["dmc_e1m2", "dmc_e1m2"], ["p_se_3", "p_se_3"]], "custom": true, "mods": "workshop"},
     {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze"},
     {"key": "mp_teamplay", "label": "Team gegen Team", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
     {"key": "mp_weaponstay", "label": "Waffen bleiben liegen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aufgehobene Waffen bleiben auch für andere da"},

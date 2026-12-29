@@ -7,7 +7,7 @@
   },
   "notes": ["Ohne Konto lädt Steam nur das Serverprogramm (150 MB), Karten und Spieldaten fehlen. Sie gehören zum Spiel selbst: notfalls den Ordner nucleardawn vom eigenen PC in den Serverordner hochladen."],
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["clocktower", "clocktower"], ["coast", "coast"], ["downtown", "downtown"], ["gate", "gate"], ["hydro", "hydro"], ["metro", "metro"], ["metro_training", "metro_training"], ["oasis", "oasis"], ["oilfield", "oilfield"], ["silo", "silo"], ["sk_metro", "sk_metro"], ["training", "training"]], "custom": true},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["clocktower", "clocktower"], ["coast", "coast"], ["downtown", "downtown"], ["gate", "gate"], ["hydro", "hydro"], ["metro", "metro"], ["metro_training", "metro_training"], ["oasis", "oasis"], ["oilfield", "oilfield"], ["silo", "silo"], ["sk_metro", "sk_metro"], ["training", "training"]], "custom": true, "mods": "workshop"},
     {"key": "mp_maxrounds", "label": "Runden je Karte", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze"},
     {"key": "mp_roundtime", "label": "Rundenzeit (Minuten)", "group": "Spielregeln", "type": "int", "in": "main", "min": 0},
     {"key": "mp_limitteams", "label": "Erlaubter Unterschied zwischen den Teams", "group": "Teams", "type": "int", "in": "main", "min": 0, "hint": "Spieler, 0 = beliebig"},

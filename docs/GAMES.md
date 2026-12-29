@@ -63,6 +63,18 @@ Every field except `checked` and `sources` may be omitted. Texts shown to users 
 | `before` | Only with `port`: text in front of the port, e.g. `0.0.0.0:`. |
 | `address` | `true`: the panel enters the address of this computer before each start until someone enters a different one. |
 | `arg` | For `in: "cmd"`, see below. |
+| `mods` | The setting loads content from elsewhere or decides which mods run, see below. |
+
+### Settings that load mods (`mods`)
+Mods run their own code in the container. Changing such a setting therefore requires the right `mods` in addition to `config`.
+
+| `mods` | Requires the right |
+|---|---|
+| `always` | every change, also clearing it (mod lists, Workshop collections, addresses of maps) |
+| `own` | every value that is not in `options` (a game mode or map that can only come from a mod) |
+| `workshop` | values that point into the Workshop (`workshop/123`, `UGC123`). Needed for every `+map`, because Source games download such maps themselves. Names of maps already on the server stay free |
+
+The test `fields_that_load_mods_are_marked` reports settings whose name or text sounds like mods, the Workshop or downloads and that lack `mods`. If such a setting loads nothing on the server, add it to `HARMLESS` in `src/games/tests.rs` with the reason.
 
 ### File formats
 | `format` | Structure | `name` |

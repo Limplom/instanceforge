@@ -68,6 +68,9 @@ pub async fn describe(state: &AppState, name: &str, input: &Map<String, Value>) 
     }).await
 }
 
+/// Darf dieser Benutzer die Config ändern, und dabei auch, was Mods lädt?
+fn may_change(a: &Access) -> Result<bool> { a.require(Right::Config)?; Ok(a.rights()?.has(Right::Mods)) }
+
 /// Einstellungen speichern. Das Recht hat der Aufrufer geprüft, nach dem Warten wird es noch einmal geprüft.
 pub async fn save(state: &AppState, a: &Access, input: &Map<String, Value>) -> Answer {
     let name = a.server.as_str();
@@ -76,11 +79,12 @@ pub async fn save(state: &AppState, a: &Access, input: &Map<String, Value>) -> A
         // Nicht auf das Ende der Installation warten: vormerken, der nächste Start trägt es ein
         let _notes = live.notes.lock().await;
         if live.loading() {
+            let mods = may_change(a)?;
             let (s, n, input) = (state.clone(), name.to_owned(), input.clone());
             blocking(move || {
                 let (d, store, spec) = (dir(&s, &n)?, store(&s, &n), spec(&s, &n)?);
                 let game = of(&spec);
-                let new = settings::check(&d, &store, &spec, game, &input)?;
+                let new = settings::check(&d, &store, &spec, game, &input, mods)?;
                 if let Some(game) = game { settings::defer(&d, &store, &spec, game, &new, true)?; }
                 Ok(())
             }).await?;
@@ -88,23 +92,23 @@ pub async fn save(state: &AppState, a: &Access, input: &Map<String, Value>) -> A
         }
     }
     let stopped = live.state() == Phase::Stopped;
-    Ok(Json(json!({ "restart": write_if(state, name, input, stopped, || a.require(Right::Config)).await? })))
+    Ok(Json(json!({ "restart": write_if(state, name, input, stopped, || may_change(a)).await? })))
 }
 
-/// Eintragen oder, wenn der Server läuft, für den nächsten Start vormerken. Rückgabe: Ist ein Neustart nötig?
+/// Für das Panel selbst, ohne Prüfung der Rechte: eintragen oder, wenn der Server läuft, für den nächsten Start vormerken. Rückgabe: Ist ein Neustart nötig?
 pub async fn write(state: &AppState, name: &str, input: &Map<String, Value>, stopped: bool) -> Result<bool> {
-    write_if(state, name, input, stopped, || Ok(())).await
+    write_if(state, name, input, stopped, || Ok(true)).await
 }
-async fn write_if(state: &AppState, name: &str, input: &Map<String, Value>, stopped: bool, allowed: impl Fn() -> Result<()>) -> Result<bool> {
+async fn write_if(state: &AppState, name: &str, input: &Map<String, Value>, stopped: bool, allowed: impl Fn() -> Result<bool>) -> Result<bool> {
     let live = state.servers.get(name);
     let _files = live.files.lock().await;
     let _notes = live.notes.lock().await;
-    allowed()?;
+    let mods = allowed()?;
     let (s, n, input) = (state.clone(), name.to_owned(), input.clone());
     blocking(move || {
         let (d, store, mut spec) = (dir(&s, &n)?, store(&s, &n), spec(&s, &n)?);
         let game = of(&spec);
-        let new = settings::check(&d, &store, &spec, game, &input)?;
+        let new = settings::check(&d, &store, &spec, game, &input, mods)?;
         let Some(game) = game.filter(|_| !new.is_empty()) else { return Ok(false) };
         if !stopped { return settings::defer(&d, &store, &spec, game, &new, false); }
         settings::save(&d, &mut spec, game, &store, &new)?;

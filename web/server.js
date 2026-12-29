@@ -14,6 +14,13 @@ const NAMES=Object.fromEntries(RIGHTS.flatMap(g=>g[1].map(r=>[r[0],r[1]])));
 const NEEDS={command:'console',restore:'backup'};
 const PRESETS=[['Nur starten',['start']],['Bedienen',['start','stop','restart','console']],['Alles',Object.keys(NAMES)]];
 
+/// Was ein Recht auf diesem Server zusätzlich bedeutet
+function extraHint(k,s,game){const steam=s.type=='steam';
+if(k=='config')return!steam?'Auch „Spielerkonten prüfen“: Ist das aus, kann sich jeder unter dem Namen eines Operators anmelden.':'Auch Passwörter, bei vielen Spielen das für Admins im Spiel.';
+if(k=='players'&&game.lists?.some(l=>l.key=='admins'))return'Bei diesem Spiel gehört die Admin-Liste dazu: Wer darauf steht, ist im Spiel Admin.';
+if(k=='mods'&&steam)return'Gilt auch für die Felder unter „Config“, die Mods oder fremde Karten laden.';
+if(k=='command'&&steam)return'Bei manchen Spielen laden Befehle auch Mods oder Karten aus dem Workshop.'}
+
 /// Reiter dieses Servers für den angemeldeten Benutzer
 function tabsOf(s,g){const r=x=>s.rights.includes(x),mc=isJava(s);
 return[['konsole','Konsole',r('console')],['config','Config',(mc||g.has_config)&&r('config')],['spieler','Spieler',(mc||g.lists?.length>0)&&r('players')],['mods',LOADER[s.type]||g.mods?'Mods':'Plugins',r('mods')&&(s.type=='paper'||!!LOADER[s.type]||!!g.mods)],['backups','Backups',r('backup')],['dateien','Dateien',r('files')],['einstellungen','Einstellungen',isAdmin()]].filter(t=>t[2])}
@@ -36,7 +43,7 @@ body.append(log);if(s.rights.includes('command'))body.append(form({class:'prompt
 const quick=game.commands?.length&&s.rights.includes('command')&&h('div',{class:'actions quick'},game.commands.map(c=>h('button',{onclick:async e=>{let cmd=c.cmd;if(cmd.includes('{text}')){const t=await prompt_(c.label);if(!t)return;cmd=cmd.replaceAll('{text}',t)}await api(url('cmd'),{cmd});toast(`„${c.label}“ gesendet.`);tick()}},c.label)));if(quick)body.append(quick);
 return{tick(j){if(quick)quick.hidden=j.state!='running';const end=first||log.scrollTop+log.clientHeight>=log.scrollHeight-20,t=plain(j.log)?.replace(/^\[Panel\] .*/gm,x=>tr(x))||tr('Noch keine Ausgabe. Sie erscheint hier, sobald der Server startet.');if(log.textContent!=t)log.textContent=t;if(end)log.scrollTop=log.scrollHeight;first=false}}}
 
-function config({s,url,body,game}){const box=h('div'),msg=h('span',{class:'muted',role:'status'}),b=h('button',{class:'primary'},'Config speichern'),find=h('input',{type:'search',placeholder:'Einstellung suchen','aria-label':'Einstellung suchen'});let rows=[],dirty=new Set();
+function config({s,url,body,game}){const box=h('div'),msg=h('span',{class:'muted',role:'status'}),b=h('button',{class:'primary'},'Config speichern'),find=h('input',{type:'search',placeholder:'Einstellung suchen','aria-label':'Einstellung suchen'});let rows=[],dirty=new Set();const mods=s.rights.includes('mods');
 const value=i=>i.type=='checkbox'?String(i.checked):i.value;
 const f=form({class:'panel'},()=>work(b,'Speichert …',async()=>{const v={};for(const r of rows)if(dirty.has(r.key))v[r.key]=value(r.input);if(!dirty.size)return toast('Es gibt nichts zu speichern.');
 const r=await api(url('config'),v);toast(r.restart?'Gespeichert. Gilt ab dem nächsten Neustart.':'Gespeichert.');await load()}),find,box,h('div',{class:'save actions'},b,msg));
@@ -50,7 +57,7 @@ else i=h('input',{type:x.type=='password'?'password':'text',autocomplete:'off',m
 i.value=x.value??'';if(x.type!='password')return[field(x.label,i),i];
 return[field(x.label,secret(i)),i]}
 async function load(){const l=await api(url('config'));dirty=new Set();const groups=new Map();
-rows=l.map(x=>{const[e,input]=control(x),hint=[x.value==null&&isJava(s)&&'Noch nicht festgelegt, Minecraft entscheidet beim ersten Start.',x.hint,x.pending&&'Gilt ab dem nächsten Start.'].filter(Boolean).map(tr).join(' ');if(hint)(x.type=='bool'?e.lastChild:e).append(h('small',{},hint));
+rows=l.map(x=>{const need=mods?null:x.mods;if(need=='own')x.custom=false;const[e,input]=control(x),hint=[x.value==null&&isJava(s)&&'Noch nicht festgelegt, Minecraft entscheidet beim ersten Start.',x.hint,x.pending&&'Gilt ab dem nächsten Start.',need&&{always:'Gesperrt, weil es Mods oder fremde Inhalte lädt. Dafür brauchst du das Recht „Mods und Plugins installieren“.',own:'Eigene Werte gehen nur mit dem Recht „Mods und Plugins installieren“.',workshop:'Karten aus dem Workshop gehen nur mit dem Recht „Mods und Plugins installieren“.'}[need]].filter(Boolean).map(tr).join(' ');if(hint)(x.type=='bool'?e.lastChild:e).append(h('small',{},hint));input.disabled=need=='always';
 const mark=()=>{dirty.add(x.key);say(msg,dirty.size==1?'1 Änderung noch nicht gespeichert':`${dirty.size} Änderungen noch nicht gespeichert`)};input.addEventListener('input',mark);
 const g=x.group||'';if(!groups.has(g))groups.set(g,[]);groups.get(g).push(e);return{key:x.key,e,input,text:`${tr(x.label)} ${x.key} ${tr(x.hint||'')}`.toLowerCase()}});
 box.replaceChildren(...[...groups].map(([g,l])=>h('section',{class:'group'},g&&h('h2',{},g),h('div',{class:'settings'},l))));find.hidden=l.length<16;filter();
@@ -120,9 +127,9 @@ const l=[...j.dir].sort((a,b)=>b.endsWith('/')-a.endsWith('/'));list.replaceChil
 else{const t=h('textarea',{value:j.text,spellcheck:false,'aria-label':`Inhalt von ${p}`}),b=h('button',{class:'primary',onclick:()=>work(b,'Speichert …',async()=>{await api(url('save'),{path:p,text:t.value});toast('Datei gespeichert.')})},'Datei speichern');bar.replaceChildren(b);list.replaceChildren(t)}}
 body.append(box);browse('')}
 
-function einstellungen({s,url,body,tick}){const native=NATIVE.includes(s.type),mc=native||MC.includes(s.type),steam=s.type=='steam';
+function einstellungen({s,url,body,tick,game}){const native=NATIVE.includes(s.type),mc=native||MC.includes(s.type),steam=s.type=='steam';
 const port=h('input',{value:s.port||'',inputMode:'numeric'}),ports=h('input',{value:s.ports||'',placeholder:'z. B. +1, 27016'}),ram=h('input',{value:(steam?s.mem:s.ram)||'',inputMode:'decimal'}),cores=h('input',{value:s.cores||'',inputMode:'decimal'}),auto=check('Beim Start automatisch updaten',{checked:s.autoupdate!==false},'Ausgeschaltet startet der Server sofort mit der vorhandenen Version.'),start=check('Nach einem Neustart des Rechners automatisch starten',{checked:s.autostart!==false},'Nur, wenn er vorher lief. Einen gestoppten Server lässt das Panel aus.');
-body.append(zugriff(url),panel('Leistung und Netzwerk',form({class:'stack'},async()=>{await api(url('port'),{port:port.value,ports:ports.value,ram:ram.value,cores:cores.value,autoupdate:auto.input.checked,autostart:start.input.checked});toast('Gespeichert. Gilt ab dem nächsten Start.')},
+body.append(zugriff({s,url,game}),panel('Leistung und Netzwerk',form({class:'stack'},async()=>{await api(url('port'),{port:port.value,ports:ports.value,ram:ram.value,cores:cores.value,autoupdate:auto.input.checked,autostart:start.input.checked});toast('Gespeichert. Gilt ab dem nächsten Start.')},
 h('div',{class:'fields'},field('Port',port),field('Weitere Ports',ports,s.fixed_ports?.length?s.fixed_ports.length==1?`Port ${s.fixed_ports[0]} braucht das Spiel, den öffnet das Panel immer. Hier nur zusätzliche eintragen.`:`Die Ports ${s.fixed_ports.join(', ')} braucht das Spiel, die öffnet das Panel immer. Hier nur zusätzliche eintragen.`:'Für Serverliste oder Voice-Chat. +1 ist der Port nach dem Hauptport.'),field('RAM in GB',ram,ramHint(gameOf(s),steam||native)),field('CPU-Kerne',cores)),steam&&auto,start,h('button',{class:'primary'},'Einstellungen speichern'))));
 const ver=h('select',{'aria-label':s.type=='pumpkin'?'Version':'Minecraft-Version'},option('Lädt …','')),soft=h('div',{class:'stack'});
 if(mc){soft.append(form({class:'inline'},async()=>{if(!await ask(`Zu Version ${ver.value} wechseln?`,'Welten lassen sich nicht auf ältere Versionen zurücksetzen. Mach vorher ein Backup.','Version wechseln'))return;await api(url('version'),{version:ver.value});s.version=ver.value;tick()},ver,h('button',{},'Version wechseln')));
@@ -136,12 +143,12 @@ h('div',{class:'actions'},h('button',{class:'primary'},'Startbefehl speichern'),
 body.append(panel('Version und Serverdateien',soft),panel('Server löschen',h('div',{class:'stack',style:'margin-top:4px'},h('p',{class:'lead'},'Löscht den Server samt Welt. Backups bleiben am Speicherort liegen.'),h('button',{class:'danger',onclick:async()=>{if(await ask(`„${s.name}“ löschen?`,'Der Server und seine Welt sind danach endgültig weg.','Server löschen',true)){await api(url('delete'),{});go('/')}}},'Server löschen'))))}
 
 /// Wer darf auf diesen Server, und was genau
-function zugriff(url){const people=h('div',{class:'wide'}),add=h('div',{class:'wide'}),open=new Set();
+function zugriff({s,url,game}){const people=h('div',{class:'wide'}),add=h('div',{class:'wide'}),open=new Set();
 const what=r=>r.length?r.length==Object.keys(NAMES).length?'Darf alles auf diesem Server':r.map(k=>tr(NAMES[k])).join(', '):'Darf den Server nur sehen';
 function person(u){const text=h('small',{},what(u.rights)),boxes={},apply=l=>{for(const k in boxes)boxes[k].checked=l.includes(k);say(text,what(l))};let last=Promise.resolve(),turn=0;
 const save=()=>{const me=++turn,rights=Object.keys(boxes).filter(k=>boxes[k].checked);say(text,what(rights));
 last=last.then(async()=>{try{const j=await api(url('users'),{name:u.name,rights});if(me==turn){u.rights=j.users.find(x=>x.name==u.name).rights;apply(u.rights);toast(`Rechte von ${u.name} gespeichert.`)}}catch{if(me==turn)apply(u.rights)}})};
-const groups=RIGHTS.map(([title,l])=>h('fieldset',{},h('legend',{},title),l.map(([k,label,hint])=>{const c=check(label,{checked:u.rights.includes(k),onchange:()=>{const on=boxes[k].checked;for(const a in NEEDS){if(on&&a==k)boxes[NEEDS[a]].checked=true;if(!on&&NEEDS[a]==k)boxes[a].checked=false}save()}},hint);boxes[k]=c.input;return c})));
+const groups=RIGHTS.map(([title,l])=>h('fieldset',{},h('legend',{},title),l.map(([k,label,hint])=>{const c=check(label,{checked:u.rights.includes(k),onchange:()=>{const on=boxes[k].checked;for(const a in NEEDS){if(on&&a==k)boxes[NEEDS[a]].checked=true;if(!on&&NEEDS[a]==k)boxes[a].checked=false}save()}},[hint,extraHint(k,s,game)].filter(Boolean).map(tr).join(' '));boxes[k]=c.input;return c})));
 return h('details',{class:'person',open:open.has(u.name),ontoggle:e=>e.target.open?open.add(u.name):open.delete(u.name)},h('summary',{},icon('next'),h('b',{},raw(u.name)),text),
 h('div',{class:'presets actions'},h('span',{class:'muted'},'Schnellauswahl'),PRESETS.map(([t,l])=>h('button',{onclick:()=>{apply(l);save()}},t)),h('button',{class:'quiet danger',onclick:async()=>{if(await ask(`Zugriff von ${u.name} entfernen?`,`${u.name} sieht diesen Server danach nicht mehr.`,'Zugriff entfernen',true)){show(await api(url('users'),{name:u.name,remove:true}));toast(`Zugriff von ${u.name} entfernt.`)}}},'Zugriff entfernen')),h('div',{class:'rights'},groups))}
 function show(j){people.replaceChildren(...j.users.map(person));if(!j.users.length)people.append(h('p',{class:'muted'},'Bisher haben nur Admins Zugriff.'));

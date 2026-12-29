@@ -27,7 +27,7 @@
     {"key": "decay.scale", "label": "Verfall (Faktor)", "group": "Bauen", "type": "float", "min": 0, "default": 1, "in": "main"},
     {"key": "worldsize", "label": "Größe der Karte", "hint": "Eine neue Größe beginnt eine neue Karte", "group": "Welt", "type": "int", "min": 1000, "max": 6000, "default": 4500, "in": "cmd", "arg": "+server.worldsize"},
     {"key": "seed", "label": "Seed", "hint": "Ein neuer Seed beginnt eine neue Karte", "group": "Welt", "type": "int", "min": 0, "max": 2147483647, "default": 1337, "in": "cmd", "arg": "+server.seed"},
-    {"key": "levelurl", "label": "Eigene Karte (Adresse)", "hint": "Link zu einer .map-Datei", "group": "Welt", "type": "text", "in": "cmd", "arg": "+server.levelurl"},
+    {"key": "levelurl", "label": "Eigene Karte (Adresse)", "hint": "Link zu einer .map-Datei", "group": "Welt", "type": "text", "in": "cmd", "arg": "+server.levelurl", "mods": "always"},
     {"key": "server.events", "label": "Ereignisse (Hubschrauber, Abwürfe)", "group": "Welt", "type": "bool", "default": "true", "in": "main"},
     {"key": "heli.lifetimeminutes", "label": "Hubschrauber bleibt (Minuten)", "group": "Welt", "type": "float", "min": 0, "default": 30, "in": "main"},
     {"key": "ai.npc_enable", "label": "Wissenschaftler", "group": "Welt", "type": "bool", "default": "true", "in": "main"},

@@ -438,3 +438,57 @@ async fn waiting_requests_lose_their_rights() {
     assert!(!t.p.state.config.data.join("servers/mc/a.txt").exists());
     assert_eq!(crate::servers::tests::spec_of(&t.p.state, "mc"), before);
 }
+
+/// Was Mods lädt oder auswählt, verlangt neben `config` auch `mods`: gestoppt, laufend, beim Laden und nach dem Warten.
+#[tokio::test]
+async fn config_fields_for_mods_need_mods() {
+    let (t, kim) = panel().await;
+    let ark = json!({"name": "ark", "type": "steam", "game": "ark", "appid": 5, "port": "25841", "cmd": "./srv TheIsland?listen -Port={PORT}"});
+    assert_eq!(t.p.post("/api/servers", &t.chef, ark).await.0, OK);
+    let state = async |want: &str| {
+        for _ in 0..300 { if t.p.get("/api/servers/ark/log", &t.chef).await.1["state"] == want { return; } tokio::time::sleep(Duration::from_millis(20)).await; }
+        panic!("{want} nicht erreicht");
+    };
+    state("stopped").await;
+    let save = async |body: Value| t.p.post("/api/servers/ark/config", &kim, body).await;
+    let value = async |key: &str| { let c = t.p.get("/api/servers/ark/config", &t.chef).await.1; c.as_array().unwrap().iter().find(|f| f["key"] == key).unwrap()["value"].clone() };
+    let refused = |label: &str| (DENIED, json!({"error": format!("{label}: Dafür brauchst du das Recht „Mods und Plugins installieren“. Gespeichert wurde nichts")}));
+    let saved = |restart: bool| (OK, json!({"restart": restart}));
+    let live = t.p.state.servers.get("ark");
+
+    for phase in ["stopped", "loading", "running"] {
+        let busy = (phase == "loading").then(|| live.reserve(crate::model::State::Installing).unwrap());
+        if phase == "running" { t.p.post("/api/servers/ark/start", &t.chef, json!({})).await; state("running").await; }
+        let restart = phase == "running";
+        t.p.grant("kim", "ark", "config mods");
+        assert_eq!(save(json!({"ActiveMods": "7", "SessionName": phase})).await, saved(restart), "{phase}");
+        t.p.grant("kim", "ark", "config");
+        for body in [json!({"ActiveMods": "1"}), json!({"ActiveMods": 1}), json!({"ActiveMods": ""}), json!({"SessionName": "neu", "ActiveMods": "7,8"})] { assert_eq!(save(body.clone()).await, refused("Mods"), "{phase} {body}"); }
+        for map in ["/Game/Mods/123/Karte", "Karte"] { assert_eq!(save(json!({"map": map, "SessionName": "neu"})).await, refused("Karte"), "{phase} {map}"); }
+        assert_eq!((value("ActiveMods").await, value("SessionName").await, value("map").await), (json!("7"), json!(phase), json!("TheIsland")), "{phase}: nichts gespeichert");
+        // Unverändert mitgeschickt stört nicht, Karten des Spiels sind frei
+        assert_eq!(save(json!({"ActiveMods": "7", "SessionName": "frei", "map": "Ragnarok"})).await, saved(restart), "{phase}");
+        assert_eq!(save(json!({"map": "TheIsland"})).await.0, OK);
+        t.p.grant("kim", "ark", "mods");
+        assert_eq!(save(json!({"ActiveMods": "1"})).await, (DENIED, json!({"error": NO_RIGHT})), "mods allein öffnet die Config nicht");
+        drop(busy);
+        if phase == "running" { t.p.post("/api/servers/ark/kill", &t.chef, json!({})).await; }
+        state("stopped").await;
+    }
+
+    // Das Recht verschwindet, während die Anfrage auf eine der beiden Sperren wartet
+    for loading in [false, true] {
+        t.p.grant("kim", "ark", "config mods");
+        let _busy = loading.then(|| live.reserve(crate::model::State::Installing).unwrap());
+        let files = if loading { None } else { Some(live.files.lock().await) };
+        let notes = if loading { Some(live.notes.lock().await) } else { None };
+        let (got, ()) = tokio::join!(save(json!({"ActiveMods": "9"})), async {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            t.p.grant("kim", "ark", "config");
+            drop((files, notes));
+        });
+        assert_eq!(got, refused("Mods"), "loading: {loading}");
+    }
+    assert_eq!(value("ActiveMods").await, json!("7"));
+    assert!(t.p.audit().iter().any(|a| a.0 == "kim" && a.2 == refused("Mods").1["error"].as_str().unwrap()), "steht im Protokoll");
+}

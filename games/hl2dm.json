@@ -6,7 +6,7 @@
     "main": {"path": "hl2mp/cfg/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\nsv_lan 0\nexec banned_user.cfg\nexec banned_ip.cfg\n"}
   },
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dm_lockdown", "dm_lockdown"], ["dm_overwatch", "dm_overwatch"], ["dm_powerhouse", "dm_powerhouse"], ["dm_resistance", "dm_resistance"], ["dm_runoff", "dm_runoff"], ["dm_steamlab", "dm_steamlab"], ["dm_underpass", "dm_underpass"], ["halls3", "halls3"]], "custom": true},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["dm_lockdown", "dm_lockdown"], ["dm_overwatch", "dm_overwatch"], ["dm_powerhouse", "dm_powerhouse"], ["dm_resistance", "dm_resistance"], ["dm_runoff", "dm_runoff"], ["dm_steamlab", "dm_steamlab"], ["dm_underpass", "dm_underpass"], ["halls3", "halls3"]], "custom": true, "mods": "workshop"},
     {"key": "mp_fraglimit", "label": "Abschüsse bis zum Kartenwechsel", "group": "Spielregeln", "type": "int", "in": "main", "min": 0, "hint": "0 = keine Grenze", "default": "0"},
     {"key": "mp_teamplay", "label": "Team gegen Team", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "0"},
     {"key": "mp_forcerespawn", "label": "Sofort neu einsteigen", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "hint": "Aus: Der Spieler drückt selbst eine Taste", "default": "0"},

@@ -6,7 +6,7 @@
     "main": {"path": "ricochet/server.cfg", "format": "cfg", "create": "hostname \"Mein Server\"\nsv_password \"\"\nrcon_password \"\"\npausable 0\nsv_aim 0\nexec listip.cfg\nexec banned.cfg\n"}
   },
   "settings": [
-    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["rc_arena", "rc_arena"], ["rc_deathmatch", "rc_deathmatch"], ["rc_deathmatch2", "rc_deathmatch2"]], "custom": true},
+    {"key": "map", "label": "Startkarte", "group": "Allgemein", "type": "select", "in": "cmd", "arg": "+map", "options": [["rc_arena", "rc_arena"], ["rc_deathmatch", "rc_deathmatch"], ["rc_deathmatch2", "rc_deathmatch2"]], "custom": true, "mods": "workshop"},
     {"key": "rc_rounds", "label": "Runden je Begegnung", "group": "Spielregeln", "type": "int", "in": "main", "min": 1, "default": "3"},
     {"key": "rc_playersperteam", "label": "Spieler je Team", "group": "Spielregeln", "type": "int", "in": "main", "min": 1, "default": "1"},
     {"key": "allow_spectators", "label": "Zuschauer erlaubt", "group": "Spielregeln", "type": "bool", "in": "main", "true": "1", "false": "0", "default": "1"}

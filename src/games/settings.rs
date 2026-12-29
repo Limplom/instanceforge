@@ -4,7 +4,7 @@
 //! vorgemerkt und direkt vor dem nächsten Start eingetragen. Wer hier schreibt, hält `live.files`.
 //!
 //! Werte gehen hier immer in der Form der Schnittstelle um: `true`/`false` bei bool, leer heißt „nicht festgelegt“.
-use super::{File, Game, Setting, Type, cmd, format::{self, Text, is_control}, resolve_port};
+use super::{File, Game, NeedsMods, Setting, Type, cmd, format::{self, Text, is_control}, resolve_port};
 use crate::{error::{Error, Result}, files::ServerDir, minecraft::properties::{Props, pending, set_pending}, model::ServerSpec};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -29,6 +29,8 @@ pub struct Shown<'a> {
     pub default: Option<String>,
     hint: &'a str,
     pending: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mods: Option<NeedsMods>,
 }
 
 /// Fehler mit einem Hinweis davor, worum es geht.
@@ -120,6 +122,17 @@ impl Setting {
         }))
     }
 
+    /// Verlangt dieser geprüfte Wert das Recht `mods`?
+    pub fn needs_mods(&self, v: &str) -> bool {
+        match self.mods {
+            None => false,
+            Some(NeedsMods::Always) => true,
+            Some(NeedsMods::Own) => !self.unset(v) && !self.listed(v),
+            // TF2 nimmt auch `cp_name.ugc123`, Pavlov `UGC123`
+            Some(NeedsMods::Workshop) => { let v = v.to_lowercase(); v.contains("workshop") || v.contains("ugc") }
+        }
+    }
+
     pub fn read_cmd(&self, arg: &str, cmd: &str) -> Result<Option<String>> {
         if self.is_flag() { return Ok(Some(cmd::has_flag(cmd, arg)?.to_string())); }
         Ok(cmd::get(cmd, arg)?.and_then(|raw| self.show(&raw)))
@@ -166,20 +179,23 @@ pub fn config<'a>(dir: &ServerDir, store: &Path, spec: &ServerSpec, game: &'a Ga
         let value = match wait.get(&s.key) { Some(v) => Some(v.clone()).filter(|v| !s.unset(v)), None => current.clone() };
         Some(Shown {
             key: &s.key, label: &s.label, group: &s.group, kind: s.kind, options, custom: s.custom, value,
-            default: s.default.as_deref().and_then(|d| s.show(d)), hint: &s.hint, pending: wait.contains_key(&s.key),
+            default: s.default.as_deref().and_then(|d| s.show(d)), hint: &s.hint, pending: wait.contains_key(&s.key), mods: s.mods,
         })
     }).collect())
 }
 
 /// Eingaben prüfen, ohne etwas zu ändern. Was schon so dasteht, fällt weg, auch wenn es heute nicht mehr erlaubt wäre.
-pub fn check(dir: &ServerDir, store: &Path, spec: &ServerSpec, game: Option<&Game>, input: &Map<String, Value>) -> Result<Props> {
+/// `mods`: Der Benutzer hat das Recht dazu. Ohne lehnt ein einziger Wert, der es verlangt, die ganze Anfrage ab.
+pub fn check(dir: &ServerDir, store: &Path, spec: &ServerSpec, game: Option<&Game>, input: &Map<String, Value>, mods: bool) -> Result<Props> {
     let shown = game.map(|g| config(dir, store, spec, g)).transpose()?.unwrap_or_default();
     let mut out = Props::new();
     for (key, v) in input {
         let now = shown.iter().find(|s| s.key == key).ok_or_else(|| Error::bad(format!("Unbekannte Einstellung: {key}")))?;
         let s = game.and_then(|g| g.setting(key)).ok_or_else(|| Error::bad(format!("Unbekannte Einstellung: {key}")))?;
         if v.as_str().is_some_and(|v| now.value.as_deref() == Some(v) || now.value.is_none() && s.unset(v)) { continue; }
-        out.insert(key.clone(), s.check(v)?);
+        let v = s.check(v)?;
+        if !mods && s.needs_mods(&v) { return Err(Error::forbidden(format!("{}: Dafür brauchst du das Recht „Mods und Plugins installieren“. Gespeichert wurde nichts", s.label))); }
+        out.insert(key.clone(), v);
     }
     Ok(out)
 }

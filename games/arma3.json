@@ -26,8 +26,8 @@
     {"key": "disconnectTimeout", "label": "Wartezeit bei abgebrochener Verbindung (Sekunden)", "group": "Netzwerk", "type": "int", "min": 5, "max": 90, "default": 90, "in": "main"},
     {"key": "timeStampFormat", "label": "Zeitstempel im Protokoll", "group": "Protokolle", "type": "select", "options": [["none", "Aus"], ["short", "Uhrzeit"], ["full", "Datum und Uhrzeit"]], "in": "main"},
     {"key": "cfg", "label": "Netzwerk-Datei", "hint": "Meist basic.cfg", "group": "Netzwerk", "type": "text", "in": "cmd", "arg": "-cfg="},
-    {"key": "mod", "label": "Mods", "hint": "Ordner mit Semikolon getrennt, zum Beispiel @CBA_A3;@ace", "group": "Allgemein", "type": "text", "max": 10000, "in": "cmd", "arg": "-mod="},
-    {"key": "serverMod", "label": "Mods nur auf dem Server", "hint": "Müssen die Spieler nicht haben", "group": "Allgemein", "type": "text", "max": 10000, "in": "cmd", "arg": "-serverMod="},
+    {"key": "mod", "label": "Mods", "hint": "Ordner mit Semikolon getrennt, zum Beispiel @CBA_A3;@ace", "group": "Allgemein", "type": "text", "max": 10000, "in": "cmd", "arg": "-mod=", "mods": "always"},
+    {"key": "serverMod", "label": "Mods nur auf dem Server", "hint": "Müssen die Spieler nicht haben", "group": "Allgemein", "type": "text", "max": 10000, "in": "cmd", "arg": "-serverMod=", "mods": "always"},
     {"key": "limitFPS", "label": "Berechnungen je Sekunde höchstens", "group": "Leistung", "type": "int", "min": 5, "max": 1000, "default": 50, "in": "cmd", "arg": "-limitFPS="},
     {"key": "autoinit", "label": "Mission ohne Spieler starten", "hint": "Nur mit persistent = 1 in der Config-Datei sinnvoll", "group": "Spielregeln", "type": "bool", "in": "cmd", "arg": "-autoinit"},
     {"key": "loadmissiontomemory", "label": "Mission im Speicher halten", "group": "Leistung", "type": "bool", "in": "cmd", "arg": "-loadmissiontomemory"}
