@@ -4,7 +4,7 @@ use crate::{
     audit,
     auth::{Access, Right},
     error::{Error, Result},
-    model::{Kind, State as Phase},
+    model::State as Phase,
     servers::{detached, dir, save_spec, spec, store},
     state::AppState,
 };
@@ -31,7 +31,7 @@ async fn game(State(state): State<AppState>, a: Access) -> Answer {
     let g = of(&spec);
     let commands = g.filter(|_| rights.has(Right::Command)).map(|g| g.commands.as_slice()).unwrap_or_default();
     let lists = g.filter(|_| rights.has(Right::Players)).map(|g| g.lists.as_slice()).unwrap_or_default();
-    let minecraft = spec.kind != Kind::Steam;
+    let minecraft = spec.kind.java();
     Ok(Json(json!({
         "checked": g.and_then(|g| g.checked),
         "notes": g.map(|g| g.notes.as_slice()).unwrap_or_default(),
@@ -140,7 +140,12 @@ async fn change_list(State(state): State<AppState>, a: Access, Json(e): Json<Ent
             let _files = live.files.lock().await;
             let d = dir(&state, &name)?;
             blocking(move || list.change(&d, e.value.trim(), e.remove)).await?;
-            Ok(Json(json!({ "restart": live.state() != Phase::Stopped })))
+            let running = live.state() != Phase::Stopped;
+            if running && let Some(cmd) = &list.reload {
+                state.runtime.input(&name, cmd).await?;
+                return Ok(Json(json!({ "restart": false })));
+            }
+            Ok(Json(json!({ "restart": running })))
         }.await;
         audit::record_result(&state, &a.user.name, &name, &what, result)
     }).await

@@ -37,4 +37,4 @@ The Steam image contains the unmodified program [DepotDownloader](https://github
 The Rust libraries are listed with their exact versions in `Cargo.lock`; `cargo metadata` shows their licenses. Anyone who passes on built programs must include those license texts.
 
 ## Services
-The browser loads game images from Steam. Mods and server files come from their providers at runtime (among them Steam, Modrinth, CurseForge, Thunderstore, uMod, PaperMC and Mojang); none of it is stored here.
+The browser loads game images from Steam. Mods and server files come from their providers at runtime (among them Steam, Modrinth, CurseForge, Thunderstore, uMod, PaperMC, Mojang and the Pumpkin project); none of it is stored here.

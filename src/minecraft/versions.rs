@@ -18,14 +18,14 @@ static CACHE: Mutex<Cache> = Mutex::new(Vec::new());
 pub async fn versions(http: &reqwest::Client, kind: Kind) -> Result<Vec<String>> {
     let cache = || CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((_, _, v)) = cache().iter().find(|(k, at, _)| *k == kind && at.elapsed() < KEEP) { return Ok(v.clone()); }
-    let list = sorted(match kind {
+    let list = if matches!(kind, Kind::Bedrock | Kind::Pumpkin) { super::native::versions(http, kind).await? } else { sorted(match kind {
         Kind::Paper => paper(&get_json(http, PAPER).await?),
         Kind::Fabric => fabric(&get_json(http, &format!("{FABRIC}/game")).await?),
         Kind::Vanilla => vanilla(&get_json(http, MOJANG).await?),
         Kind::Forge => forge(&get_json(http, FORGE_PROMOS).await?),
         Kind::Neoforge => neoforge_builds(http).await?.into_keys().collect(),
-        Kind::Manual | Kind::Steam => return Err(Error::not_found("Für diese Serverart gibt es keine Versionsliste")),
-    });
+        _ => return Err(Error::not_found("Für diese Serverart gibt es keine Versionsliste")),
+    }) };
     // Eine leere Liste heißt, dass die Quelle ihr Format geändert hat
     if list.is_empty() { return Err(super::gateway("Die Versionsliste ist gerade nicht lesbar")); }
     let mut c = cache();

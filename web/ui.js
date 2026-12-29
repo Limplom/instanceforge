@@ -1,5 +1,5 @@
 // Bausteine für alle Seiten: Elemente, Anfragen, Meldungen, Rückfragen
-import{games,art,LOADER}from'./games.js';
+import{games,art,LOADER,NATIVE}from'./games.js';
 import{tr,lang}from'./i18n.js';
 
 export const session={me:null,servers:[]};
@@ -90,3 +90,7 @@ function paint(){for(const k in b){const on=when[k].includes(state);b[k].hidden=
 return{e:h('div',{class:'actions'},...Object.values(b)),set(s,r){state=s;rights=r;paint()}}}
 
 export{LOADER};
+/// Server der Java Edition von Minecraft
+export const isJava=s=>s.type!='steam'&&!NATIVE.includes(s.type);
+/// Hinweis an Spielen, deren Server noch nicht fertig ist
+export const beta=key=>games[key]?.experimental&&h('span',{class:'tag'},'Experimentell');

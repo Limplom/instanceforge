@@ -1,7 +1,9 @@
 // Spielekatalog: Bild, Ports und Startbefehle. ram: GB, die ein kleiner Server braucht, nur bei belegten Angaben
 export const LOADER={fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
 export const MC=['paper','vanilla',...Object.keys(LOADER)];
-export const games={paper:{n:'Minecraft Paper',t:'paper',port:25565},fabric:{n:'Minecraft Fabric',t:'fabric',port:25565},forge:{n:'Minecraft Forge',t:'forge',port:25565},neoforge:{n:'Minecraft NeoForge',t:'neoforge',port:25565},vanilla:{n:'Minecraft Vanilla',t:'vanilla',port:25565},manual:{n:'Eigene Minecraft-Dateien',t:'manual',port:25565},
+// Minecraft ohne Java: laufen ohne server.properties der Java Edition, das Panel beschreibt sie wie die Steam-Spiele
+export const NATIVE=['bedrock','pumpkin'];
+export const games={paper:{n:'Minecraft Paper',t:'paper',port:25565},fabric:{n:'Minecraft Fabric',t:'fabric',port:25565},forge:{n:'Minecraft Forge',t:'forge',port:25565},neoforge:{n:'Minecraft NeoForge',t:'neoforge',port:25565},vanilla:{n:'Minecraft Vanilla',t:'vanilla',port:25565},bedrock:{n:'Minecraft Bedrock',t:'bedrock',port:19132,ram:2},pumpkin:{n:'Pumpkin',t:'pumpkin',port:25565,ram:1,experimental:true},manual:{n:'Eigene Minecraft-Dateien',t:'manual',port:25565},
 valheim:{n:'Valheim',ram:4,t:'steam',img:892970,appid:896660,port:2456,cmd:'env LD_LIBRARY_PATH=./linux64 SteamAppId=892970 ./valheim_server.x86_64 -name MeinServer -port {PORT} -world Welt -password BitteAendern -nographics -batchmode -savedir "$PWD/welt"'},
 satisfactory:{n:'Satisfactory',ram:8,t:'steam',img:526870,appid:1690800,port:7777,cmd:'./FactoryServer.sh -Port={PORT} -log -unattended'},
 palworld:{n:'Palworld',ram:16,t:'steam',img:1623730,appid:2394010,port:8211,cmd:'./PalServer.sh -port={PORT}'},
@@ -110,9 +112,9 @@ const katalog={
 };
 for(const k in katalog)games[k]={...katalog[k]};
 const own=games.steam;delete games.steam;games.steam=own; // "Anderes Steam-Spiel" immer zuletzt
-export const alias={cs:'cs16',csgo:'csgo',css:'css',tf2:'tf2',gmod:'gmod',sdtd:'7dtd 7d2d',ark:'ase',pz:'pz',l4d2:'l4d2',dst:'dst',paper:'mc java plugins spigot bukkit',fabric:'mc java mods',forge:'mc java mods',neoforge:'mc java mods',vanilla:'mc java',manual:'mc java modpack'};
+export const alias={cs:'cs16',csgo:'csgo',css:'css',tf2:'tf2',gmod:'gmod',sdtd:'7dtd 7d2d',ark:'ase',pz:'pz',l4d2:'l4d2',dst:'dst',paper:'mc java plugins spigot bukkit',fabric:'mc java mods',forge:'mc java mods',neoforge:'mc java mods',vanilla:'mc java',bedrock:'mc be handy konsole xbox playstation switch windows',pumpkin:'mc java minecraft rust experimentell',manual:'mc java modpack'};
 // Eigene Bilder für Einträge ohne Steam-Shopbild
-export function art(key){const w={paper:['#5fa844','#8a5a3a','Paper'],fabric:['#d8c9a3','#9c8560','Fabric'],forge:['#7f8ea3','#3b4a63','Forge'],neoforge:['#f0a04b','#8a4a1c','NeoForge'],vanilla:['#6cbf4b','#7a5230','Vanilla'],manual:['#8d99a6','#5b6570','Eigene Dateien']}[key];
+export function art(key){const w={paper:['#5fa844','#8a5a3a','Paper'],fabric:['#d8c9a3','#9c8560','Fabric'],forge:['#7f8ea3','#3b4a63','Forge'],neoforge:['#f0a04b','#8a4a1c','NeoForge'],vanilla:['#6cbf4b','#7a5230','Vanilla'],bedrock:['#7d8791','#3d444b','Bedrock'],pumpkin:['#f2902b','#a8480f','Pumpkin'],manual:['#8d99a6','#5b6570','Eigene Dateien']}[key];
 const f=(p,c)=>`<path d="${p}" fill="${c}"/>`,t=(x,y,z,s)=>`<text x="${x}" y="${y}" fill="#fff" font-family="system-ui,sans-serif" font-weight="700" font-size="${z}">${s}</text>`;
 const body=w?f('M110 42l62 31-62 31-62-31z',w[0])+f('M48 73l62 31v72l-62-31z',w[1])+f('M172 73l-62 31v72l62-31z',w[1])+f('M172 73l-62 31v72l62-31z','#0004')
 +f('M48 73l62 31v18l-12-6v8l-14-7v-9l-12-6v9l-12-6v-8l-12-6z',w[0])+f('M172 73l-62 31v18l14-7v9l12-6v-10l12-6v7l12-6v-8l12-6z',w[0])+t(200,100,34,'Minecraft')+t(200,136,24,w[2])

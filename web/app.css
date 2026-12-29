@@ -195,6 +195,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(
 .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px 16px}
 .game{display:block;padding:0;border:0;background:none;text-align:left;white-space:normal;min-height:0;font-weight:550}
 .game .cover{margin-bottom:7px}
+.tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:5px;background:color-mix(in srgb,var(--wait) 16%,transparent);color:var(--wait);font-size:12px;font-weight:650;vertical-align:middle}
 .game:hover{text-decoration:underline;text-underline-offset:3px}
 .addon{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--line);width:100%}
 .addon:first-child{border-top:0}

@@ -86,7 +86,7 @@ It grew out of an earlier Python panel. “Instead of” and “no longer” ref
 | `auth` | sign-in, sessions, users, rights on a server (`rights`). Extractors `auth::User { name, role }` (signed in), `auth::Admin(User)`, `auth::Access { user, server }` (checks `{n}`, then `require(Right)`) |
 | `audit` | `audit::record(&state, user, server, what, error)` and `GET /api/audit` |
 | `runtime` | trait; `runtime/docker.rs` is the implementation |
-| `minecraft` | version lists, downloads, server.properties, whitelist, blacklist |
+| `minecraft` | version lists, downloads, server.properties, whitelist, blacklist; `native`: Bedrock and Pumpkin, which run without Java in the image `instanceforge/native` |
 | `files` | access to server files. The only permitted way, never `std::fs` in the server folder |
 | `archive` | check a ZIP and unpack it through `ServerDir`: `Archive::open(file, limits)`, `names`, `read`, `unpack(dir, pick)`. For import and modpacks |
 | `fetch` | the only way for addresses supplied by others: https only, every redirect checked, never into the local network, size and checksum. In tests, `fetch::testing::internet` replaces the internet |

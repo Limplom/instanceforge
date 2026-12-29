@@ -55,6 +55,8 @@ impl ServerDir {
         })
     }
 
+    pub fn try_clone(&self) -> Result<Self> { self.0.try_clone().map(Self).map_err(explain) }
+
     /// Normale Datei zum Lesen öffnen. O_NONBLOCK, damit ein FIFO nicht hängt, sondern abgelehnt wird.
     pub fn open_file(&self, rel: impl AsRef<Path>) -> Result<std::fs::File> {
         let f = self.0.open_with(rel, OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY)).map_err(|e| match e.raw_os_error() {

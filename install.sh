@@ -192,6 +192,7 @@ build_images() {
     for v in 17 21 25; do
         build_image "$IMAGES/java:$v" --build-arg "JAVA=$v" "$TMP/new/images/java" || { wait "$pid" || true; image_failed; }
     done
+    build_image "$IMAGES/native:latest" "$TMP/new/images/native" || { wait "$pid" || true; image_failed; }
     wait "$pid" || image_failed
     # Nur eigene, abgelöste Images, die kein Container mehr benutzt
     docker image prune -f --filter "label=$IMAGES.image=1" >/dev/null || true

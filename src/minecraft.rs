@@ -1,6 +1,7 @@
 //! Alles, was nur Minecraft-Server betrifft: Versionen, Installation, server.properties, Spielerlisten.
 //! Hier läuft nie fremder Code; was in den Container muss, wird als Befehl zurückgegeben.
 pub mod install;
+pub mod native;
 pub mod players;
 pub mod properties;
 pub mod version_text;
@@ -25,6 +26,8 @@ pub fn label(kind: Kind) -> &'static str {
         Kind::Neoforge => "NeoForge",
         Kind::Manual => "Minecraft",
         Kind::Steam => "Steam",
+        Kind::Bedrock => "Bedrock",
+        Kind::Pumpkin => "Pumpkin",
     }
 }
 

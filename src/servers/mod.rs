@@ -137,16 +137,16 @@ async fn create_server(state: &AppState, user: &User, j: &Input) -> Answer {
     let mut kind = kind(&text(j, "type"))?;
     if !valid_server_name(&name) { return Err(Error::bad("Ungültiger Name")); }
     let steam = if kind == Kind::Steam { steam_spec(user, j)? } else { SteamSpec::default() };
-    if kind != Kind::Steam && j.get("eula") != Some(&true.into()) { return Err(Error::bad("Bitte der Minecraft-EULA zustimmen")); }
+    if (kind.java() || kind == Kind::Bedrock) && j.get("eula") != Some(&true.into()) { return Err(Error::bad("Bitte der Minecraft-EULA zustimmen")); }
     let (mut version, pack) = if kind == Kind::Steam { Default::default() } else { (text(j, "version"), text(j, "pack")) };
     if kind != Kind::Steam && pack.is_empty() && (kind != Kind::Manual || !version.is_empty()) && !versions::valid_version(&version) { return Err(Error::bad("Version z. B. 1.21.1")); }
     let mut game: String = Some(text(j, "game")).filter(|g| !g.is_empty() && g.len() <= 32 && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')).unwrap_or_else(|| text(j, "type"));
     let ram = whole(j, if kind == Kind::Steam && j.contains_key("mem") { "mem" } else { "ram" })?;
-    if kind != Kind::Steam && ram.is_none() { return Err(Error::bad("Minecraft braucht eine RAM-Angabe")); }
+    if kind.java() && ram.is_none() { return Err(Error::bad("Minecraft braucht eine RAM-Angabe")); }
     let cmd = Some(text(j, "cmd")).filter(|c| matches!(kind, Kind::Manual | Kind::Steam) && !c.is_empty());
     if kind == Kind::Steam && cmd.is_none() { return Err(Error::bad("Startbefehl fehlt")); }
     let java = text(j, "java").parse().ok().filter(|v| kind == Kind::Manual && [17, 21, 25].contains(v));
-    let (port, cores) = (if kind != Kind::Steam && text(j, "port").is_empty() { 25565 } else { port(j, kind)? }, whole(j, "cores")?);
+    let (port, cores) = (if kind != Kind::Steam && text(j, "port").is_empty() { if kind == Kind::Bedrock { 19132 } else { 25565 } } else { port(j, kind)? }, whole(j, "cores")?);
     if manager::root(state).join(&name).exists() { return Err(Error::conflict("Name existiert schon")); }
     let pack = if pack.is_empty() { None } else { Some(modpacks::choose(state, &pack, None).await?) };
     // Das Modpack legt Art und Version fest, die genauen Angaben kommen beim Einrichten aus dem Pack selbst
@@ -163,7 +163,7 @@ async fn create_server(state: &AppState, user: &User, j: &Input) -> Answer {
     std::fs::create_dir_all(manager::root(state))?;
     std::fs::create_dir(manager::root(state).join(&name)).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { Error::conflict("Name existiert schon") } else { e.into() })?;
     state.db.lock().execute("INSERT INTO servers (name, spec) VALUES (?1, ?2)", [&name, &json])?;
-    if kind != Kind::Steam { dir(state, &name)?.write("eula.txt", b"eula=true\n")?; }
+    if kind.java() { dir(state, &name)?.write("eula.txt", b"eula=true\n")?; }
     match pack {
         Some(p) => modpacks::start(state, &name, &user.name, p, reserved),
         None if kind != Kind::Manual => manager::install(state, spec, reserved),
@@ -286,7 +286,7 @@ async fn run_action(state: &AppState, a: &Access, action: &str, j: &Input) -> An
             if j.contains_key("ports") { s.ports = more_ports(j, s.port)?; }
             if let Some(on) = j.get("autostart").and_then(Value::as_bool) { s.autostart = Some(on); }
             if s.kind == Kind::Steam && let Some(on) = j.get("autoupdate").and_then(Value::as_bool) { s.steam.autoupdate = Some(on); }
-            if s.kind != Kind::Steam && s.ram.is_none() { return Err(Error::bad("Minecraft braucht eine RAM-Angabe")); }
+            if s.kind.java() && s.ram.is_none() { return Err(Error::bad("Minecraft braucht eine RAM-Angabe")); }
             manager::save_spec(state, &s)?;
         }
         "command" => {
@@ -339,7 +339,7 @@ async fn run_action(state: &AppState, a: &Access, action: &str, j: &Input) -> An
 
 async fn config(State(state): State<AppState>, a: Access) -> Answer {
     a.require(Right::Config)?;
-    if spec(&state, &a.server)?.kind == Kind::Steam { return Ok(Json(games::api::config(&state, &a.server).await?)); }
+    if !spec(&state, &a.server)?.kind.java() { return Ok(Json(games::api::config(&state, &a.server).await?)); }
     let c = properties::config(&dir(&state, &a.server)?, &store(&state, &a.server), &spec(&state, &a.server)?)?;
     Ok(Json(serde_json::to_value(c).map_err(Error::internal)?))
 }
@@ -347,7 +347,7 @@ async fn config(State(state): State<AppState>, a: Access) -> Answer {
 async fn set_config(State(state): State<AppState>, a: Access, Json(j): Json<Input>) -> Answer {
     let plain = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_owned);
     // Fehler meldet erst `save_config`, nach der Prüfung der Rechte und mit Eintrag im Protokoll
-    let what = if spec(&state, &a.server)?.kind == Kind::Steam { games::api::describe(&state, &a.server, &j).await? } else {
+    let what = if !spec(&state, &a.server)?.kind.java() { games::api::describe(&state, &a.server, &j).await? } else {
         let old: HashMap<_, _> = properties::config(&dir(&state, &a.server)?, &store(&state, &a.server), &spec(&state, &a.server)?).unwrap_or_default().into_iter().map(|s| (s.key, s.value.unwrap_or_default())).collect();
         changes(j.iter().map(|(k, v)| (k, old.get(k.as_str()).cloned().unwrap_or_default(), plain(v))), "Config geändert")
     };
@@ -361,7 +361,7 @@ async fn save_config(state: &AppState, a: &Access, j: &Input) -> Answer {
     // Der Schalter der Whitelist gehört in der Oberfläche zu den Spielerlisten
     let whitelist = !j.is_empty() && j.keys().all(|k| k == "white-list");
     a.require(if whitelist && a.rights()?.has(Right::Players) { Right::Players } else { Right::Config })?;
-    if spec(state, &a.server)?.kind == Kind::Steam { return games::api::save(state, &a.server, j).await; }
+    if !spec(state, &a.server)?.kind.java() { return games::api::save(state, &a.server, j).await; }
     let live = state.servers.get(&a.server);
     let (d, store) = (dir(state, &a.server)?, store(state, &a.server));
     {
@@ -395,7 +395,7 @@ async fn wait_for(check: impl Fn() -> Result<bool>) -> Result<bool> {
 }
 
 fn minecraft_only(state: &AppState, name: &str) -> Result<()> {
-    if spec(state, name)?.kind == Kind::Steam { Err(Error::bad("Nur für Minecraft-Server")) } else { Ok(()) }
+    if spec(state, name)?.kind.java() { Ok(()) } else { Err(Error::bad("Nur für Minecraft-Server")) }
 }
 
 async fn player_lists(State(state): State<AppState>, a: Access) -> Answer {

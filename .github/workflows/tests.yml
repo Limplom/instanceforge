@@ -31,6 +31,7 @@ jobs:
         run: |
           for v in 17 21 25; do docker build -q --build-arg JAVA=$v -t instanceforge/java:$v images/java; done
           docker build -q -t instanceforge/steam images/steam
+          docker build -q -t instanceforge/native images/native
       - run: cargo build --locked
       - run: cargo test --locked
       - name: HTTP tests

@@ -1,7 +1,7 @@
 // Seite eines Servers
 import{tr,lang}from'./i18n.js';
-import{h,raw,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,secret,ramHint,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER}from'./ui.js';
-import{MC,games}from'./games.js';
+import{h,raw,say,option,versionText,api,ask,prompt_,playersText,toast,work,field,secret,ramHint,check,panel,form,filePick,upload,icon,gb,session,isAdmin,gameOf,cover,lamp,usage,controls,go,serverPath,LOADER,isJava,beta}from'./ui.js';
+import{MC,NATIVE,games}from'./games.js';
 import{results,ownPack}from'./mods.js';
 import{addons}from'./addons.js';
 
@@ -15,7 +15,7 @@ const NEEDS={command:'console',restore:'backup'};
 const PRESETS=[['Nur starten',['start']],['Bedienen',['start','stop','restart','console']],['Alles',Object.keys(NAMES)]];
 
 /// Reiter dieses Servers für den angemeldeten Benutzer
-function tabsOf(s,g){const r=x=>s.rights.includes(x),mc=s.type!='steam';
+function tabsOf(s,g){const r=x=>s.rights.includes(x),mc=isJava(s);
 return[['konsole','Konsole',r('console')],['config','Config',(mc||g.has_config)&&r('config')],['spieler','Spieler',(mc||g.lists?.length>0)&&r('players')],['mods',LOADER[s.type]||g.mods?'Mods':'Plugins',r('mods')&&(s.type=='paper'||!!LOADER[s.type]||!!g.mods)],['backups','Backups',r('backup')],['dateien','Dateien',r('files')],['einstellungen','Einstellungen',isAdmin()]].filter(t=>t[2])}
 
 export function serverPage(s,wanted,game={}){const name=s.name,url=a=>`/api/servers/${encodeURIComponent(name)}/${a}`,tabs=tabsOf(s,game),tab=(tabs.find(t=>t[0]==wanted)||tabs[0]||[])[0];
@@ -24,7 +24,7 @@ let view={};const tick=async()=>{const j=await api(url('log'),null,{quiet:true})
 const ctl=controls(name,tick),kill=h('button',{class:'quiet danger',onclick:async()=>{if(loading?await ask('Laden abbrechen?','Was schon da ist, bleibt. Später geht es unter „Einstellungen“ weiter.','Laden abbrechen'):await ask('Server sofort beenden?','Nicht gespeicherte Spielstände gehen verloren. Normalerweise reicht „Stoppen“.','Sofort beenden',true)){await api(url('kill'),{});tick()}}});let loading;
 ctl.e.append(kill);
 function paint(j){loading=j.state=='installing';say(kill,loading?'Laden abbrechen':'Sofort beenden');light.set(j.state);use.set(j);ver.textContent=versionText(j.ver);who.textContent=playersText(j.players)+(j.players?.map?', '+tr(`Karte ${j.players.map}`):'');who.hidden=!j.players;who.title=j.players?.names?.join(', ')||'';hero.classList.toggle('off',j.state=='stopped');say(alert,j.problem||'');alert.hidden=!j.problem||j.state!='stopped';ctl.set(j.state,j.rights||s.rights);kill.hidden=!(j.rights||s.rights).includes('kill')||j.state=='stopped'}
-hero.append(cover(gameOf(s)),h('div',{},h('div',{class:'top'},h('div',{},h('h1',{},raw(name)),h('div',{class:'meta'},light.e,who,ver,s.port?h('span',{},`Port ${s.port}`):null)),ctl.e),use.e));
+hero.append(cover(gameOf(s)),h('div',{},h('div',{class:'top'},h('div',{},h('h1',{},raw(name)),h('div',{class:'meta'},light.e,beta(gameOf(s)),who,ver,s.port?h('span',{},`Port ${s.port}`):null)),ctl.e),use.e));
 const views={konsole,config,spieler,mods,backups,dateien,einstellungen};
 if(tab)view=views[tab]({s,url,body,tick,game})||{};else body.append(h('p',{class:'empty'},'Mehr hat ein Admin für dich auf diesem Server nicht freigegeben.'));
 paint(s);
@@ -45,12 +45,12 @@ function control(x){if(x.type=='bool'){const v=x.value??x.default,c=check(x.labe
 const opt=o=>Array.isArray(o)?String(o[0]).includes(o[1])?new Option(o[1],o[0]):option(o[1],o[0]):new Option(o);let i;
 if(x.type=='select'&&!x.custom){i=h('select',{},x.options.map(opt));if(x.value!=null&&![...i.options].some(o=>o.value==x.value))i.prepend(x.value?new Option(x.value):option('Nicht festgelegt',''));if(x.value==null){const d=x.options.find(o=>o[0]==x.default);i.prepend(option(d?`Standard (${tr(d[1])})`:'Nicht festgelegt',''));x={...x,value:''}}}
 else if(x.type=='select'){const id='l-'+x.key;i=h('input',{maxLength:300,list:id,placeholder:x.default||''});const d=h('datalist',{id},x.options.map(o=>h('option',{value:o[0]},o[1])));i.value=x.value??'';return[field(x.label,h('span',{class:'combo'},i,d)),i]}
-else if(x.type=='int'||x.type=='float'){const [min,max]=x.options||[];i=h("input",{type:"number",step:x.type=="int"?1:"any",min,max,placeholder:x.default||'',required:s.type!='steam'})}
+else if(x.type=='int'||x.type=='float'){const [min,max]=x.options||[];i=h("input",{type:"number",step:x.type=="int"?1:"any",min,max,placeholder:x.default||'',required:isJava(s)})}
 else i=h('input',{type:x.type=='password'?'password':'text',autocomplete:'off',maxLength:Array.isArray(x.options)?x.options[1]:300,placeholder:x.type=='password'?'':x.default||''});
 i.value=x.value??'';if(x.type!='password')return[field(x.label,i),i];
 return[field(x.label,secret(i)),i]}
 async function load(){const l=await api(url('config'));dirty=new Set();const groups=new Map();
-rows=l.map(x=>{const[e,input]=control(x),hint=[x.value==null&&s.type!='steam'&&'Noch nicht festgelegt, Minecraft entscheidet beim ersten Start.',x.hint,x.pending&&'Gilt ab dem nächsten Start.'].filter(Boolean).map(tr).join(' ');if(hint)(x.type=='bool'?e.lastChild:e).append(h('small',{},hint));
+rows=l.map(x=>{const[e,input]=control(x),hint=[x.value==null&&isJava(s)&&'Noch nicht festgelegt, Minecraft entscheidet beim ersten Start.',x.hint,x.pending&&'Gilt ab dem nächsten Start.'].filter(Boolean).map(tr).join(' ');if(hint)(x.type=='bool'?e.lastChild:e).append(h('small',{},hint));
 const mark=()=>{dirty.add(x.key);say(msg,dirty.size==1?'1 Änderung noch nicht gespeichert':`${dirty.size} Änderungen noch nicht gespeichert`)};input.addEventListener('input',mark);
 const g=x.group||'';if(!groups.has(g))groups.set(g,[]);groups.get(g).push(e);return{key:x.key,e,input,text:`${tr(x.label)} ${x.key} ${tr(x.hint||'')}`.toLowerCase()}});
 box.replaceChildren(...[...groups].map(([g,l])=>h('section',{class:'group'},g&&h('h2',{},g),h('div',{class:'settings'},l))));find.hidden=l.length<16;filter();
@@ -68,7 +68,7 @@ async function load(){const j=await api(url('lists'));box.replaceChildren(...Obj
 return panel(l.label,h('div',{class:'stack'},form({class:'inline wide'},()=>send({list:k,value:i.value.trim()}),i,h('button',{},'Hinzufügen')),h('div',{class:'wide'},l.entries.length?l.entries.map(x=>h('div',{class:'line'},h('span',{},raw(x)),h('button',{class:'quiet',onclick:e=>work(e.target,'',()=>send({list:k,value:x,remove:true}))},'Entfernen'))):h('p',{class:'muted'},'Noch keine Einträge.'))))}))}
 load()}
 
-function spieler(o){if(o.s.type=='steam')return listen(o);const{url,body}=o;const on=check('Whitelist aktiv',{onchange:async()=>{try{const r=await api(url('config'),{'white-list':String(on.input.checked)});toast(r.restart?'Gespeichert. Gilt ab dem nächsten Neustart.':'Gespeichert.')}finally{load()}}},'Nur eingetragene Spieler dürfen beitreten.');
+function spieler(o){if(!isJava(o.s))return listen(o);const{url,body}=o;const on=check('Whitelist aktiv',{onchange:async()=>{try{const r=await api(url('config'),{'white-list':String(on.input.checked)});toast(r.restart?'Gespeichert. Gilt ab dem nächsten Neustart.':'Gespeichert.')}finally{load()}}},'Nur eingetragene Spieler dürfen beitreten.');
 const lists={whitelist:h('div'),banned:h('div')},who={whitelist:h('input',{placeholder:'Spielername','aria-label':'Spielername für die Whitelist',maxLength:16,required:true}),banned:h('input',{placeholder:'Spielername','aria-label':'Spielername für die Blacklist',maxLength:16,required:true})},why=h('input',{placeholder:'Grund (optional)','aria-label':'Grund',maxLength:200});
 const change=async(list,b)=>{try{await api(url('players'),{list,...b})}finally{await load()}};
 async function load(){const j=await api(url('players'));on.input.checked=!!j.enabled;on.input.indeterminate=j.enabled==null;
@@ -120,11 +120,11 @@ const l=[...j.dir].sort((a,b)=>b.endsWith('/')-a.endsWith('/'));list.replaceChil
 else{const t=h('textarea',{value:j.text,spellcheck:false,'aria-label':`Inhalt von ${p}`}),b=h('button',{class:'primary',onclick:()=>work(b,'Speichert …',async()=>{await api(url('save'),{path:p,text:t.value});toast('Datei gespeichert.')})},'Datei speichern');bar.replaceChildren(b);list.replaceChildren(t)}}
 body.append(box);browse('')}
 
-function einstellungen({s,url,body,tick}){const mc=MC.includes(s.type),steam=s.type=='steam';
+function einstellungen({s,url,body,tick}){const native=NATIVE.includes(s.type),mc=native||MC.includes(s.type),steam=s.type=='steam';
 const port=h('input',{value:s.port||'',inputMode:'numeric'}),ports=h('input',{value:s.ports||'',placeholder:'z. B. +1, 27016'}),ram=h('input',{value:(steam?s.mem:s.ram)||'',inputMode:'decimal'}),cores=h('input',{value:s.cores||'',inputMode:'decimal'}),auto=check('Beim Start automatisch updaten',{checked:s.autoupdate!==false},'Ausgeschaltet startet der Server sofort mit der vorhandenen Version.'),start=check('Nach einem Neustart des Rechners automatisch starten',{checked:s.autostart!==false},'Nur, wenn er vorher lief. Einen gestoppten Server lässt das Panel aus.');
 body.append(zugriff(url),panel('Leistung und Netzwerk',form({class:'stack'},async()=>{await api(url('port'),{port:port.value,ports:ports.value,ram:ram.value,cores:cores.value,autoupdate:auto.input.checked,autostart:start.input.checked});toast('Gespeichert. Gilt ab dem nächsten Start.')},
-h('div',{class:'fields'},field('Port',port),field('Weitere Ports',ports,s.fixed_ports?.length?s.fixed_ports.length==1?`Port ${s.fixed_ports[0]} braucht das Spiel, den öffnet das Panel immer. Hier nur zusätzliche eintragen.`:`Die Ports ${s.fixed_ports.join(', ')} braucht das Spiel, die öffnet das Panel immer. Hier nur zusätzliche eintragen.`:'Für Serverliste oder Voice-Chat. +1 ist der Port nach dem Hauptport.'),field('RAM in GB',ram,ramHint(gameOf(s),steam)),field('CPU-Kerne',cores)),steam&&auto,start,h('button',{class:'primary'},'Einstellungen speichern'))));
-const ver=h('select',{'aria-label':'Minecraft-Version'},option('Lädt …','')),soft=h('div',{class:'stack'});
+h('div',{class:'fields'},field('Port',port),field('Weitere Ports',ports,s.fixed_ports?.length?s.fixed_ports.length==1?`Port ${s.fixed_ports[0]} braucht das Spiel, den öffnet das Panel immer. Hier nur zusätzliche eintragen.`:`Die Ports ${s.fixed_ports.join(', ')} braucht das Spiel, die öffnet das Panel immer. Hier nur zusätzliche eintragen.`:'Für Serverliste oder Voice-Chat. +1 ist der Port nach dem Hauptport.'),field('RAM in GB',ram,ramHint(gameOf(s),steam||native)),field('CPU-Kerne',cores)),steam&&auto,start,h('button',{class:'primary'},'Einstellungen speichern'))));
+const ver=h('select',{'aria-label':s.type=='pumpkin'?'Version':'Minecraft-Version'},option('Lädt …','')),soft=h('div',{class:'stack'});
 if(mc){soft.append(form({class:'inline'},async()=>{if(!await ask(`Zu Version ${ver.value} wechseln?`,'Welten lassen sich nicht auf ältere Versionen zurücksetzen. Mach vorher ein Backup.','Version wechseln'))return;await api(url('version'),{version:ver.value});s.version=ver.value;tick()},ver,h('button',{},'Version wechseln')));
 api('/api/versions/'+s.type).then(l=>{ver.replaceChildren(...l.map(v=>new Option(v)));ver.value=l.includes(s.version)?s.version:l[0]})}
 if(steam){const t=h('p',{class:'lead'}),b=h('button');const show=()=>{const own=s.steam=='own';say(t,own?'Wird mit deinem Steam-Konto geladen. Updates beim Start macht das Panel nur, wenn du selbst startest.':s.steam?'Wird mit dem Steam-Konto eines anderen Profils geladen.':'Wird ohne Steam-Konto geladen.');say(b,own?'Ohne Konto laden':'Mein Steam-Konto verwenden');b.onclick=async()=>{await api(url('steam'),{use:!own});s.steam=own?'':'own';show()}};show();soft.append(t,b)}

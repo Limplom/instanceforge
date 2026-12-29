@@ -38,6 +38,7 @@ class Missions : Basis
 }
 "##;
 const LUAX: &str = "Player =\n{\n    Pos   = Vector3( -6550, 209, -3290 ), -- a, b\n    N = -5,\n    F = function(a, b) if a then return { b, \"end\" } end for i=1,2 do f(i) end repeat x() until y end,\n    S = \"a\" .. b.c[1]:d{ e = 1 } == nil and not f 'x',\n    H = 0x1F, E = 1e-5; T = { f(1), 2 }\n}\nG = a.b(\n  1\n)\nK = Konst\nM = 2 * 3\nZ = 7 W = 'w'\n";
+const TOML: &str = "# a = 1\na = \"x \\\"y\\\" \\\\\" # Rest\nn = 5\n\n[s]\nc = [\"b\"]\n\n[s.t]\nb = true\n";
 const PROP: &str = "<?xml version=\"1.0\"?>\n<ServerSettings>\n\t<property name=\"ServerName\"\t\t\tvalue=\"Alt\"/>\t<!-- Name -->\n\t<!-- <property name=\"Weg\" value=\"1\"/> -->\n\t<property value='5' name='Zahl'></property>\n</ServerSettings>\n";
 
 #[test]
@@ -58,6 +59,7 @@ fn reads_formats() {
         (place(Format::Lua, "G"), LUAX, None), (place(Format::Lua, "K"), LUAX, None), (place(Format::Lua, "M"), LUAX, None), (place(Format::Lua, "Z"), LUAX, Some("7")), (place(Format::Lua, "W"), LUAX, Some("w")),
         (place(Format::Xml, "A/B"), XML, Some("Alt <1>")), (place(Format::Xml, "A/B@a"), XML, Some("x & y")), (place(Format::Xml, "A@v"), XML, Some("1")), (place(Format::Xml, "A/C"), XML, Some("")), (place(Format::Xml, "A/D"), XML, Some("<roh>")), (place(Format::Xml, "A/E"), XML, None),
         (place(Format::XmlProperty, "ServerName"), PROP, Some("Alt")), (place(Format::XmlProperty, "Zahl"), PROP, Some("5")), (place(Format::XmlProperty, "Weg"), PROP, None),
+        (place(Format::Toml, "a"), TOML, Some("x \"y\" \\")), (place(Format::Toml, "n"), TOML, Some("5")), (place(Format::Toml, "b"), TOML, None), (Place { section: Some("s.t"), ..place(Format::Toml, "b") }, TOML, Some("true")), (Place { section: Some("s"), ..place(Format::Toml, "b") }, TOML, None),
     ] { assert_eq!(format::get(&p, text).unwrap().as_deref(), want, "{p:?}"); }
     let ue = |name| Place { section: Some("/Script/Pal.Pal"), unreal: true, ..place(Format::UeStruct, name) };
     for (name, want) in [("OptionSettings.ServerName", Some("A, (B)=1")), ("OptionSettings.Rate", Some("1.000000")), ("OptionSettings.List", Some("(X,Y)")), ("OptionSettings.Pw", Some("")), ("OptionSettings.X", None), ("Fehlt.X", None)] {
@@ -74,6 +76,7 @@ fn nasty_values_change_nothing_else() {
     let cases: Vec<(Place, &str)> = vec![
         (ini("Name", Some("Eins"), false), INI), (ini("Name", Some("Zwei"), false), INI), (ini("Neu", Some("Zwei"), false), INI), (ini("Neu", Some("Drei"), false), INI), (ini("Neu", None, false), INI), (ini("Global", None, true), INI), (ini("Neu", Some("S"), true), ""),
         (place(Format::Cfg, "hostname"), CFG), (place(Format::Cfg, "sv_lan"), CFG), (place(Format::Cfg, "map"), CFG), (place(Format::Cfg, "leer"), CFG), (place(Format::Cfg, "neu"), CFG), (place(Format::Cfg, "neu"), ""),
+        (place(Format::Toml, "a"), TOML), (place(Format::Toml, "neu"), TOML), (place(Format::Toml, "neu"), ""), (Place { section: Some("s.t"), ..place(Format::Toml, "neu") }, TOML), (Place { section: Some("neu"), ..place(Format::Toml, "x") }, TOML),
         (place(Format::Sii, "lobby_name"), SII), (place(Format::Sii, "max_players"), SII), (place(Format::Sii, "neu"), SII),
         (place(Format::Space, "b"), "a 1\nb 2\nc 3"), (place(Format::Space, "neu"), "a 1\nb 2\nc 3"), (place(Format::Space, "c"), "a 1\nc\nd 1"),
         (ue("OptionSettings.ServerName"), UE), (ue("OptionSettings.Dead"), UE), (ue("OptionSettings.Neu"), UE), (ue("Neu.X"), UE),
@@ -481,6 +484,45 @@ fn templates() {
     assert_eq!((games.len(), errors.len()), (1, 4), "{errors:?}");
 }
 
+/// Bedrock und Pumpkin: Ports und die eigene Adresse stehen vor dem Start in der Datei, eine selbst gewählte bleibt.
+#[test]
+fn native_servers() {
+    let t = crate::files::TestDir::new();
+    let (d, store) = (t.dir(), t.0.join("store"));
+    let mut s = spec();
+    (s.kind, s.port, s.cmd) = (crate::model::Kind::Pumpkin, 30000, None);
+    let game = of(&s).unwrap();
+    let value = |d: &crate::files::ServerDir, s: &ServerSpec, key: &str| serde_json::to_value(settings::config(d, &store, s, game).unwrap()).unwrap().as_array().unwrap().iter().find(|x| x["key"] == key).unwrap()["value"].as_str().map(str::to_owned);
+    assert_eq!(before_start(&d, &store, &mut s, game), Vec::<String>::new());
+    let text = String::from_utf8(d.read("pumpkin.toml", 9999).unwrap()).unwrap();
+    assert!(text.contains("[networking.java]\nmax_players = 20\nmotd = \"Pumpkin Server\"\naddress = \"0.0.0.0:30000\"\n") && text.contains("address = \"0.0.0.0:30001\"") && text.contains("[telemetry]\nenabled = false"), "{text}");
+    assert_eq!(s.all_ports(), [30000, 30001]);
+    let own = value(&d, &s, "external_ip");
+    // Neue Adresse des Rechners: Die alte hatte das Panel eingetragen, also ersetzt es sie
+    if let Some(own) = own.filter(|x| !x.is_empty()) {
+        let change = |ip: &str| { let mut spec = s.clone(); settings::save(&d, &mut spec, game, &store, &[("external_ip".to_owned(), ip.to_owned())].into()).unwrap(); settings::saved(&store).unwrap(); };
+        change("10.9.9.9");
+        std::fs::write(store.join("adresse"), "10.9.9.9").unwrap();
+        before_start(&d, &store, &mut s.clone(), game);
+        assert_eq!(value(&d, &s, "external_ip"), Some(own));
+        change("203.0.113.7");
+        before_start(&d, &store, &mut s.clone(), game);
+        assert_eq!(value(&d, &s, "external_ip").as_deref(), Some("203.0.113.7"));
+    }
+
+    s.kind = crate::model::Kind::Bedrock;
+    let list = &of(&s).unwrap().lists[0];
+    let entries = || list.show(&d).unwrap()["entries"].clone();
+    assert_eq!(entries(), json!([]));
+    list.change(&d, "Kim Test", false).unwrap();
+    assert!(list.change(&d, "kim test", false).is_err() && list.change(&d, "a\nb", false).is_err() && list.change(&d, "Lena", true).is_err());
+    d.write("allowlist.json", br#"[{"name": "Kim Test", "xuid": "5"}, {"name": "Lena"}]"#).unwrap();
+    list.change(&d, "Lena", true).unwrap();
+    assert_eq!((entries(), String::from_utf8(d.read("allowlist.json", 999).unwrap()).unwrap().contains("xuid")), (json!(["Kim Test"]), true));
+    d.write("allowlist.json", b"{").unwrap();
+    assert!(list.show(&d).is_err() && list.change(&d, "Max", false).is_err());
+}
+
 // ---------- Beschreibungen unter games/ ----------
 
 /// Spiele der Oberfläche mit ihrem Startbefehl.
@@ -491,6 +533,7 @@ fn catalogue() -> HashMap<String, String> {
     for line in js.lines().filter(|l| l.contains(":{n:'")) {
         if let (Some((key, _)), Some((_, cmd))) = (line.split_once(":{"), line.split_once(",cmd:'")) { all.insert(key.into(), cmd.rsplit_once('\'').unwrap().0.into()); }
     }
+    for key in ["bedrock", "pumpkin"] { assert!(js.contains(&format!("{key}:{{n:'"))); all.insert(key.into(), String::new()); } // ohne Startbefehl
     assert!(all.len() > 90 && all["palworld"].starts_with("./PalServer.sh") && all["valheim"].ends_with("\"$PWD/welt\""));
     all
 }
@@ -577,7 +620,7 @@ fn problems(key: &str, game: &Game, commands: &HashMap<String, String>, samples:
         }
         need(s.arg.is_none(), "arg nur bei in: cmd");
         let Some(file) = game.files.get(&s.place) else { need(false, &format!("in: {:?} steht nicht in files", s.place)); continue };
-        need(s.section.is_none() || matches!(file.format, Format::Ini | Format::UeStruct), "section nur bei ini und ue-struct");
+        need(s.section.is_none() || matches!(file.format, Format::Ini | Format::UeStruct | Format::Toml), "section nur bei ini, ue-struct und toml");
         need(file.format != Format::UeStruct || s.name.as_deref().unwrap_or(&s.key).contains('.'), "name braucht die Form Schlüssel.Name");
         if let Some(text) = &file.create {
             let (at, Ok(old)) = (s.at(file), format::get(&s.at(file), text)) else { need(false, "create ist nicht lesbar"); continue };

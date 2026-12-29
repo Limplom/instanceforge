@@ -1,6 +1,6 @@
 # Game descriptions (`games/<key>.json`)
 
-One file per Steam game. The file name is the key from `web/games.js` (`sdtd.json`, `rust.json`). It tells the panel what can be configured, where it is stored, what can be displayed, where the world is and how to stop the server cleanly. The files are embedded in the program. Games without a file still work, with just the start command and the file manager.
+One file per Steam game, plus `bedrock.json` and `pumpkin.json` for the Minecraft servers without Java. The file name is the key from `web/games.js` (`sdtd.json`, `rust.json`). It tells the panel what can be configured, where it is stored, what can be displayed, where the world is and how to stop the server cleanly. The files are embedded in the program. Games without a file still work, with just the start command and the file manager.
 
 Files starting with `_` are templates for `extends` (`_source.json`, `_goldsrc.json`), not games of their own.
 
@@ -33,7 +33,7 @@ Every field except `checked` and `sources` may be omitted. Texts shown to users 
 | `checked` | `real`: keys were checked against the server's real file or output. `docs`: based on official documentation only. |
 | `sources` | Addresses the information comes from. |
 | `files` | Config files. `path` is relative to the server folder (`HOME` is the server folder too). `create`: content if the file is missing; `create_from`: copy this shipped file instead. Without either, the panel creates an empty file if the format allows it. |
-| `query` | A2S query (Steam server query, UDP) for player count, map and name. `port`: `+0` is the main port, `+1` the one after it, `27015` is fixed, `"arg:-QueryPort="` is taken from the start command. `kind`: `a2s` (default), `unreal2` (Killing Floor, Red Orchestra) or `assetto` (Assetto Corsa). Omit it if the game answers none of these. |
+| `query` | A2S query (Steam server query, UDP) for player count, map and name. `port`: `+0` is the main port, `+1` the one after it, `27015` is fixed, `"arg:-QueryPort="` is taken from the start command. `kind`: `a2s` (default), `unreal2` (Killing Floor, Red Orchestra) `assetto` (Assetto Corsa), `java` (Minecraft server list ping) or `nethernet` (Minecraft Bedrock, HTTP). Omit it if the game answers none of these. |
 | `ports` | Further ports that must be reachable from outside, written as in the server settings. Not RCON, Telnet or web administration. |
 | `saves` | Folder with the saved game, relative to the server folder, suggested for backups. Omit it if the game has none. |
 | `stop` | Console command for a clean shutdown. Only set it if the server accepts commands on standard input. Without it, the panel sends SIGINT. |
@@ -42,7 +42,7 @@ Every field except `checked` and `sources` may be omitted. Texts shown to users 
 | `mods` | Where the panel gets mods: `{"source": "workshop", "app": <the game's app ID>, "layout": "gmod", "zomboid", "ark", "arma3" or "dayz"}`, `{"source": "umod"}` or `{"source": "thunderstore", "community": "valheim"}`. See `src/addons.rs`. |
 | `prepare` | Shell command right before the start, to repair game files, enter memory limits or hook in a mod loader. It runs in the container, in the same shell as the start command: put a `cd` in parentheses, `(cd …)`. |
 | `commands` | Useful console commands as buttons, only for servers with standard input. `{text}` asks for input. |
-| `lists` | Text files with one entry per line (admins, banned players, whitelist). `id`: `steamid64`, `steamid` or `name`. Omit other layouts. |
+| `lists` | Text files with one entry per line (admins, banned players, whitelist). `id`: `steamid64`, `steamid` or `name`. A file ending in `.json` is a list of objects with `name` (Minecraft Bedrock). `reload`: console command that makes a running server read the list again. Omit other layouts. |
 | `notes` | Short notes people need to know before the first start (license file, token, a manual step). Three at most. |
 
 ## Settings
@@ -59,7 +59,9 @@ Every field except `checked` and `sources` may be omitted. Texts shown to users 
 | `default` | The value the game uses if nothing is set. Omit it if unknown. |
 | `in` | Key from `files`, or `cmd` for the start command. |
 | `name` | Name in the file if it differs from `key`. |
-| `section` | Section for `ini`. |
+| `section` | Section for `ini` and `toml` (there also `a.b`). |
+| `before` | Only with `port`: text in front of the port, e.g. `0.0.0.0:`. |
+| `address` | `true`: the panel enters the address of this computer before each start until someone enters a different one. |
 | `arg` | For `in: "cmd"`, see below. |
 
 ### File formats
@@ -70,6 +72,7 @@ Every field except `checked` and `sources` may be omitted. Texts shown to users 
 | `json` | JSON | path with dots, `Cluster.Name`, a number for a list position |
 | `xml-property` | `<property name="…" value="…"/>` | name |
 | `xml` | `<A><B>value</B></A>` | path `A/B`, attribute `A/B@attr` |
+| `toml` | `key = value` under `[section]` | `key` |
 | `ue-struct` | one INI line `Key=(A=1,B="x")` as in Palworld | `Key.A` |
 | `space` | `Name value` per line, without quotes | name |
 | `lua` | `Name = value,` in a table. Calls and calculations (`Vector3( 1, 2 )`) are left alone but cannot be configured | path with dots |

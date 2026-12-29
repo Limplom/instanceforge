@@ -12,7 +12,7 @@ use crate::{
     files::{NewFile, Node, ServerDir, explain},
     games,
     minecraft::properties,
-    model::{Kind, ServerSpec, State as Phase},
+    model::{ServerSpec, State as Phase},
     state::AppState,
 };
 use axum::{
@@ -114,7 +114,7 @@ fn default_path(state: &AppState) -> String { state.config.data.join("backups").
 
 /// Speicherort laut Spielbeschreibung. `~` ist im Container der Serverordner.
 fn default_src(spec: &ServerSpec) -> String {
-    if spec.kind != Kind::Steam { return String::new(); }
+    if spec.kind.java() { return String::new(); }
     let cmd = spec.cmd.as_deref().unwrap_or_default();
     // Die Beschreibung geht vom üblichen Startbefehl aus, ohne `-savedir` liegt die Welt woanders
     if spec.game == "valheim" && !cmd.contains("-savedir") { return "~/.config/unity3d/IronGate/Valheim".into(); }
@@ -134,7 +134,7 @@ impl Source {
 
 fn source(state: &AppState, spec: &ServerSpec, src: &str) -> Result<Source> {
     if src.is_empty() {
-        if spec.kind == Kind::Steam { return Err(Error::bad("Bitte zuerst angeben, in welchem Ordner das Spiel seine Welt speichert")); }
+        if !spec.kind.java() { return Err(Error::bad("Bitte zuerst angeben, in welchem Ordner das Spiel seine Welt speichert")); }
         let level = properties::current(&dir(state, &spec.name)?, &store(state, &spec.name), "level-name")?.filter(|l| !l.is_empty()).unwrap_or_else(|| "world".into());
         if level == "." || level == ".." || level.contains(['/', '\0']) {
             return Err(Error::bad("Der Weltname (level-name) enthält einen Pfad. Bitte den Ordner von Hand angeben"));
@@ -233,7 +233,7 @@ async fn list(State(state): State<AppState>, a: Access) -> Answer {
         found.sort_by(|a, b| b.0.cmp(&a.0));
         Ok(Json(json!({
             // Pfade auf dem Rechner gehen nur Admins etwas an
-            "path": if admin { path } else { String::new() }, "src": if admin { settings.src(&spec) } else { String::new() }, "minecraft": spec.kind != Kind::Steam, "busy": busy,
+            "path": if admin { path } else { String::new() }, "src": if admin { settings.src(&spec) } else { String::new() }, "minecraft": spec.kind.java(), "busy": busy,
             "every": settings.every, "keep": settings.keep, "next": (settings.every > 0).then(|| local(settings.next.max(audit::now()))).flatten(), "last": last,
             "list": found.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         })))
@@ -302,7 +302,7 @@ async fn change(state: &AppState, name: &str, j: &Input) -> Answer {
             let (path, src) = (text(j, "path"), text(j, "src"));
             blocking(move || {
                 let spec = spec(&s, &n)?;
-                if !src.is_empty() || spec.kind != Kind::Steam { source(&s, &spec, &src)?; }
+                if !src.is_empty() || spec.kind.java() { source(&s, &spec, &src)?; }
                 let path = if path.is_empty() { default_path(&s) } else { path };
                 destination(&s, &n, &path, true)?;
                 let path = normalize(&path).to_string_lossy().into_owned();
@@ -480,16 +480,25 @@ impl Job {
 
     /// Backup erstellen. Rückgabe: Dateiname.
     async fn backup(self: Arc<Self>, state: &AppState, live: &Live, running: bool) -> Result<String> {
-        let pause = running && spec(state, &self.name)?.kind != Kind::Steam;
-        if pause {
+        let commands = super::manager::saving(spec(state, &self.name)?.kind).filter(|_| running);
+        let pause = commands.is_some();
+        if let Some([off, ..]) = commands {
             // Welt vollständig schreiben lassen und das Speichern währenddessen anhalten
             live.expect_save();
-            state.runtime.input(&self.name, "save-off").await?;
+            state.runtime.input(&self.name, off).await?;
         }
         let result = async {
-            if pause {
-                state.runtime.input(&self.name, "save-all flush").await?;
-                let wait = async { while !live.saved() && live.save_off() { tokio::time::sleep(Duration::from_millis(100)).await; } };
+            if let Some([_, flush, _]) = commands {
+                state.runtime.input(&self.name, flush).await?;
+                let wait = async {
+                    let mut turn = 0;
+                    while !live.saved() && live.save_off() {
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        turn += 1;
+                        // Bedrock antwortet nur auf Nachfrage, ob es fertig ist
+                        if flush == "save query" && turn % 10 == 0 && let Err(e) = state.runtime.input(&self.name, flush).await { tracing::warn!("{}: {e}", self.name); }
+                    }
+                };
                 if tokio::time::timeout(SAVE_TIME, wait).await.is_err() {
                     live.log("[Panel] Warnung: Server hat das Speichern nicht bestätigt, sichere trotzdem");
                 }
@@ -501,9 +510,9 @@ impl Job {
             blocking(|| new.commit()).await?;
             Ok(file)
         }.await;
-        if pause && live.save_off() && let Err(e) = state.runtime.input(&self.name, "save-on").await {
+        if let Some([.., on]) = commands && live.save_off() && let Err(e) = state.runtime.input(&self.name, on).await {
             tracing::warn!("{}: {e}", self.name);
-            live.log("[Panel] Warnung: Das automatische Speichern ließ sich nicht wieder einschalten. Bitte save-on in der Konsole eingeben");
+            live.log(format!("[Panel] Warnung: Das automatische Speichern ließ sich nicht wieder einschalten. Bitte {on} in der Konsole eingeben"));
         }
         result
     }

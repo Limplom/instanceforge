@@ -90,7 +90,7 @@ struct Query {
 /// Womit der Server Auskunft gibt.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Protocol { #[default] A2s, Unreal2, Assetto }
+enum Protocol { #[default] A2s, Unreal2, Assetto, /** Minecraft Java */ Java, /** Minecraft Bedrock */ Nethernet }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -102,7 +102,11 @@ enum Id { Steamid64, Steamid, Name }
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct List { key: String, label: String, file: String, id: Id }
+struct List {
+    key: String, label: String, file: String, id: Id,
+    /// Befehl, mit dem ein laufender Server die Liste neu liest.
+    reload: Option<String>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -141,6 +145,12 @@ struct Setting {
     /// `true` steht als `+0` da.
     #[serde(default, deserialize_with = "port")]
     port: Option<String>,
+    /// Steht vor dem Port, z. B. `0.0.0.0:`.
+    #[serde(default)]
+    before: String,
+    /// Solange hier niemand etwas anderes angibt, trägt das Panel die Adresse des Rechners ein.
+    #[serde(default)]
+    address: bool,
 }
 
 fn general() -> String { "Allgemein".into() }
@@ -257,8 +267,10 @@ static GAMES: LazyLock<HashMap<String, Game>> = LazyLock::new(|| {
     games
 });
 
-/// Beschreibung zum Spiel eines Steam-Servers.
-pub fn of(spec: &ServerSpec) -> Option<&'static Game> { if spec.kind == Kind::Steam { GAMES.get(&spec.game) } else { None } }
+/// Beschreibung zum Spiel eines Servers. Die Java Edition von Minecraft braucht keine.
+pub fn of(spec: &ServerSpec) -> Option<&'static Game> { 
+    match spec.kind { Kind::Steam => GAMES.get(&spec.game), Kind::Bedrock => GAMES.get("bedrock"), Kind::Pumpkin => GAMES.get("pumpkin"), _ => None }
+}
 
 /// Ports neben dem Hauptport, die das Panel dem Spiel vorgibt. Sie sind immer offen, auch wenn unter „Weitere Ports“ etwas anderes steht.
 pub fn fixed_ports(spec: &ServerSpec) -> Vec<u16> {

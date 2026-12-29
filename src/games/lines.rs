@@ -1,4 +1,4 @@
-//! Formate mit einem Eintrag je Zeile: `ini`, `cfg`, `space`, `sii`, dazu `ue-struct` innerhalb einer INI-Zeile.
+//! Formate mit einem Eintrag je Zeile: `ini`, `cfg`, `space`, `sii`, `toml`, dazu `ue-struct` innerhalb einer INI-Zeile.
 //! Groß- und Kleinschreibung der Namen ist egal, wie in den Spielen auch. Doppelte Einträge bekommen alle denselben Wert,
 //! dann ist gleich, ob das Spiel den ersten oder den letzten nimmt.
 use super::format::{Format, Place, broken, forbidden, newline, simple, splice};
@@ -41,6 +41,15 @@ fn find(p: &Place, text: &str, name: &str) -> Vec<Hit> {
                 if let Some(found) = section(s) { inside = p.section.is_some_and(|want| want.eq_ignore_ascii_case(found)); continue; }
                 if !inside || s.starts_with([';', '#']) { continue; }
                 if let Some((key, _)) = s.split_once('=') { hits.extend(entry(key, body.start + key.len() + 1)); }
+            }
+            Format::Toml => {
+                if let Some(found) = section(s) { inside = p.section == Some(found); continue; }
+                if !inside || s.starts_with('#') { continue; }
+                let Some((key, rest)) = s.split_once('=') else { continue };
+                if let Some(mut hit) = entry(key, body.start + key.len() + 1) {
+                    hit.value.end = hit.value.start + sii_len(rest.trim_start());
+                    hits.push(hit);
+                }
             }
             Format::Space => {
                 if s.starts_with(['#', ';']) || s.starts_with("//") { continue; }
@@ -118,7 +127,7 @@ fn decode(p: &Place, raw: &str) -> String {
     let Some(inner) = quoted(raw) else { return raw.into() };
     match p.format {
         Format::Ini if !p.unreal => inner.into(),
-        Format::Ini | Format::UeStruct => unescape(inner),
+        Format::Ini | Format::UeStruct | Format::Toml => unescape(inner),
         // `\xc3\xa4` sind einzelne Bytes von UTF-8
         Format::Sii => {
             let (mut out, mut i, b) = (Vec::new(), 0, inner.as_bytes());
@@ -154,6 +163,12 @@ fn encode(p: &Place, old: Option<&str>, v: &str) -> Result<String> {
                 if v.starts_with('"') { no_quotes()?; }
                 v.into()
             }
+        }
+        Format::Toml => {
+            if !p.text && !old.is_some_and(|o| o.starts_with('"')) {
+                return if simple(v) { Ok(v.into()) } else { Err(forbidden("Dieser Wert")) };
+            }
+            format!("\"{}\"", v.replace('\\', "\\\\").replace('"', "\\\""))
         }
         Format::Space => { (no_edge()?, no_tail()?); v.into() }
         Format::UeStruct => {
@@ -220,7 +235,7 @@ pub fn set(p: &Place, text: &str, value: Option<&str>) -> Result<String> {
     let edits = hits.into_iter().map(|h| {
         let new = encode(p, Some(&text[h.value.clone()]), v)?;
         // Name ohne Wert: Es fehlt noch der Abstand
-        let gap = h.value.is_empty() && p.format != Format::Ini && !text[..h.value.start].ends_with([' ', '\t']);
+        let gap = h.value.is_empty() && !matches!(p.format, Format::Ini | Format::Toml) && !text[..h.value.start].ends_with([' ', '\t']);
         Ok((h.value, if gap { format!(" {new}") } else { new }))
     }).collect::<Result<_>>()?;
     Ok(splice(text, edits))
@@ -259,7 +274,7 @@ fn insert(p: &Place, text: &str, value: &str) -> Result<String> {
     };
     let everything = 0..text.len();
     Ok(match p.format {
-        Format::Ini | Format::UeStruct => {
+        Format::Ini | Format::UeStruct | Format::Toml => {
             // Hinter die letzte belegte Zeile des Abschnitts
             let (mut at, mut inside) = (p.section.is_none().then_some(0..0), p.section.is_none());
             for (line, end) in lines(text) {
@@ -267,7 +282,7 @@ fn insert(p: &Place, text: &str, value: &str) -> Result<String> {
                 if let Some(found) = section(s) { inside = p.section.is_some_and(|want| want.eq_ignore_ascii_case(found)); }
                 if inside && !s.trim().is_empty() { at = Some(line); }
             }
-            let entry = format!("{}={value}", p.name);
+            let entry = format!("{}{}{value}", p.name, if p.format == Format::Toml { " = " } else { "=" });
             match (at, p.section) {
                 (Some(at), _) => row(&at, entry),
                 (None, Some(s)) => row(&everything, format!("{}[{s}]{nl}{entry}", if text.trim().is_empty() || text.ends_with("\n\n") || text.ends_with("\n\r\n") { "" } else { nl })),

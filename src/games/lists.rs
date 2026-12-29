@@ -1,4 +1,5 @@
 //! Textdateien mit einem Eintrag je Zeile: Admins, Gebannte, Whitelist. Kommentare und Unbekanntes bleiben stehen.
+//! Endet der Name auf `.json`, ist es wie bei Minecraft Bedrock eine Liste aus Objekten mit `name`.
 use super::{Id, List, format::{Text, is_control, newline, splice}};
 use crate::{error::{Error, Result}, files::ServerDir};
 use serde_json::{Value, json};
@@ -34,13 +35,34 @@ fn is_comment(line: &str) -> bool { line.starts_with(['#', ';']) || line.starts_
 impl List {
     fn read(&self, dir: &ServerDir) -> Result<Text> { Text::decode(&dir.read_opt(&self.file, MAX_FILE)?.unwrap_or_default()) }
 
-    pub fn show(&self, dir: &ServerDir) -> Result<Value> {
+    fn is_json(&self) -> bool { self.file.ends_with(".json") }
+    fn objects(&self, dir: &ServerDir) -> Result<Vec<Value>> {
         let text = self.read(dir)?.text;
+        if text.trim().is_empty() { return Ok(Vec::new()); }
+        serde_json::from_str(&text).map_err(|_| Error::conflict(format!("{} ist beschädigt, bitte im Dateimanager prüfen", self.file)))
+    }
+
+    pub fn show(&self, dir: &ServerDir) -> Result<Value> {
+        let text = if self.is_json() { self.objects(dir)?.iter().filter_map(|o| o["name"].as_str()).collect::<Vec<_>>().join("\n") } else { self.read(dir)?.text };
         let entries: Vec<String> = text.lines().filter_map(|l| self.id.entry(l)).take(MAX_SHOWN).map(|e| e.chars().filter(|c| !is_control(*c)).take(200).collect()).collect();
         Ok(json!({ "label": self.label, "id": self.id, "entries": entries }))
     }
 
     pub fn change(&self, dir: &ServerDir, value: &str, remove: bool) -> Result<()> {
+        if self.is_json() {
+            let mut all = self.objects(dir)?;
+            let before = all.len();
+            let is = |o: &Value| o["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(value));
+            if remove {
+                all.retain(|o| !is(o));
+                if all.len() == before { return Err(Error::conflict("Steht nicht auf der Liste")); }
+            } else {
+                if all.iter().any(is) { return Err(Error::conflict("Steht schon auf der Liste")); }
+                self.id.check(value)?;
+                all.push(json!({ "ignoresPlayerLimit": false, "name": value }));
+            }
+            return dir.write(dir.resolve(&self.file)?, &serde_json::to_vec_pretty(&all).map_err(Error::internal)?);
+        }
         let mut text = self.read(dir)?;
         let (mut hits, mut at) = (Vec::new(), 0);
         for line in text.text.split_inclusive('\n') {

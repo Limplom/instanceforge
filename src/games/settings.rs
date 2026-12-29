@@ -255,6 +255,15 @@ pub fn defer(dir: &ServerDir, store: &Path, spec: &ServerSpec, game: &Game, new:
     Ok(new.keys().any(|k| wait.contains_key(k)))
 }
 
+/// Hier merkt sich das Panel, welche Adresse es zuletzt selbst eingetragen hat.
+const ADDRESS: &str = "adresse";
+/// Adresse, mit der dieser Rechner nach außen spricht. Verbinden heißt bei UDP nur, den Weg nachzuschlagen: Es wird nichts gesendet.
+fn own_address() -> Option<String> {
+    let s = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    s.connect("192.0.2.1:9").ok()?;
+    s.local_addr().ok().map(|a| a.ip()).filter(|ip| !ip.is_loopback() && !ip.is_unspecified()).map(|ip| ip.to_string())
+}
+
 /// Direkt vor jedem Start: fehlende Dateien anlegen, Ports und Vormerkungen eintragen. Klappt etwas nicht, startet der
 /// Server trotzdem; Rückgabe sind die Meldungen dazu für die Konsole.
 pub fn before_start(dir: &ServerDir, store: &Path, spec: &mut ServerSpec, game: &Game) -> Vec<String> {
@@ -264,8 +273,16 @@ pub fn before_start(dir: &ServerDir, store: &Path, spec: &mut ServerSpec, game: 
         if let Err(e) = make() { trouble.push(crate::servers::public(&e)); }
     }
     let wait = pending(store).unwrap_or_default();
-    let ports = game.settings.iter().filter_map(|s| Some((s.key.clone(), resolve_port(s.port.as_ref()?, spec.port)?.to_string())));
-    let all: Props = wait.iter().map(|(k, v)| (k.clone(), v.clone())).chain(ports).collect();
+    let ports = game.settings.iter().filter_map(|s| Some((s.key.clone(), format!("{}{}", s.before, resolve_port(s.port.as_ref()?, spec.port)?))));
+    let mut all: Props = wait.iter().map(|(k, v)| (k.clone(), v.clone())).chain(ports).collect();
+    if game.settings.iter().any(|s| s.address) && let Some(ip) = own_address() {
+        let (now, last) = (read(dir, spec, game).unwrap_or_default(), std::fs::read_to_string(store.join(ADDRESS)).unwrap_or_default());
+        for s in game.settings.iter().filter(|s| s.address) {
+            let now = all.get(&s.key).cloned().or_else(|| now.get(s.key.as_str()).cloned().flatten()).unwrap_or_default();
+            if now.is_empty() || now == last { all.insert(s.key.clone(), ip.clone()); }
+        }
+        if ip != last && let Err(e) = std::fs::create_dir_all(store).and_then(|()| std::fs::write(store.join(ADDRESS), &ip)) { tracing::warn!("{e}"); }
+    }
     let mut left = Props::new();
     if apply(dir, spec, game, &all).is_err() {
         // Einzeln, damit nur wegfällt, was wirklich nicht geht

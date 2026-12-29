@@ -1,0 +1,40 @@
+{
+  "checked": "real",
+  "sources": ["https://www.minecraft.net/download/server/bedrock", "https://mojang.github.io/bedrock-protocol-docs/guides/nether-net-onboarding-guide/"],
+  "files": {"main": {"path": "server.properties", "format": "ini"}},
+  "settings": [
+    {"key": "server-name", "label": "Servername", "group": "Allgemein", "type": "text", "in": "main", "default": "Dedicated Server", "max": 100},
+    {"key": "max-players", "label": "Spielerplätze", "group": "Allgemein", "type": "int", "in": "main", "default": 10, "min": 1, "max": 1000},
+    {"key": "allow-list", "label": "Whitelist aktiv", "group": "Allgemein", "type": "bool", "in": "main", "default": true, "hint": "Nur eingetragene Spieler dürfen beitreten. Eintragen geht unter „Spieler“"},
+    {"key": "online-mode", "label": "Spielerkonten prüfen (Online-Modus)", "group": "Allgemein", "type": "bool", "in": "main", "default": true, "hint": "Aus: Im Heimnetz kann sich jeder mit beliebigem Namen anmelden"},
+    {"key": "gamemode", "label": "Spielmodus", "group": "Spielregeln", "type": "select", "in": "main", "default": "survival", "options": [["survival", "Überleben"], ["creative", "Kreativ"], ["adventure", "Abenteuer"]]},
+    {"key": "force-gamemode", "label": "Spielmodus beim Beitritt erzwingen", "group": "Spielregeln", "type": "bool", "in": "main", "default": false},
+    {"key": "difficulty", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "in": "main", "default": "easy", "options": [["peaceful", "Friedlich"], ["easy", "Einfach"], ["normal", "Normal"], ["hard", "Schwer"]]},
+    {"key": "allow-cheats", "label": "Befehle im Spiel erlauben (Cheats)", "group": "Spielregeln", "type": "bool", "in": "main", "default": false},
+    {"key": "default-player-permission-level", "label": "Rechte neuer Spieler", "group": "Spielregeln", "type": "select", "in": "main", "default": "member", "options": [["visitor", "Besucher"], ["member", "Mitglied"], ["operator", "Operator"]]},
+    {"key": "player-idle-timeout", "label": "Kick bei Inaktivität (Minuten)", "group": "Spielregeln", "type": "int", "in": "main", "default": 30, "hint": "0 = aus", "min": 0, "max": 100000},
+    {"key": "level-seed", "label": "Welt-Seed", "group": "Welt", "type": "text", "in": "main", "default": "", "hint": "Wirkt nur bei einer neuen Welt"},
+    {"key": "texturepack-required", "label": "Texturpaket des Servers erzwingen", "group": "Welt", "type": "bool", "in": "main", "default": false},
+    {"key": "view-distance", "label": "Sichtweite (Chunks)", "group": "Leistung", "type": "int", "in": "main", "default": 32, "hint": "Höher braucht deutlich mehr RAM und CPU", "min": 5, "max": 96},
+    {"key": "tick-distance", "label": "Simulationsweite (Chunks)", "group": "Leistung", "type": "int", "in": "main", "default": 4, "hint": "Umkreis, in dem Mobs und Redstone aktiv sind", "min": 4, "max": 12},
+    {"key": "max-threads", "label": "Prozessor-Threads", "group": "Leistung", "type": "int", "in": "main", "default": 8, "hint": "0 = so viele wie möglich", "min": 0, "max": 256},
+    {"key": "server-public-ip", "label": "Adresse für Mitspieler", "group": "Netzwerk", "type": "text", "in": "main", "default": "", "hint": "Für das Heimnetz trägt das Panel die Adresse dieses Rechners ein. Spielt jemand aus dem Internet mit, gehört hier deine öffentliche IP-Adresse hin", "max": 45, "address": true},
+    {"key": "server-port", "type": "int", "in": "main", "port": true}
+  ],
+  "query": {"port": "+0", "kind": "nethernet"},
+  "saves": "worlds",
+  "stop": "stop",
+  "commands": [
+    {"label": "Spieler anzeigen", "cmd": "list"},
+    {"label": "Nachricht an alle", "cmd": "say {text}"},
+    {"label": "Spieler kicken", "cmd": "kick {text}"},
+    {"label": "Spieler zum Operator machen", "cmd": "op {text}"}
+  ],
+  "lists": [
+    {"key": "allowlist", "label": "Whitelist", "file": "allowlist.json", "id": "name", "reload": "allowlist reload"}
+  ],
+  "notes": [
+    "Die Whitelist ist bei Bedrock von Anfang an aktiv. Trage dich und deine Mitspieler unter „Spieler“ mit dem Xbox-Namen ein, sonst kommt niemand auf den Server.",
+    "Mitspieler brauchen dieselbe Version wie der Server. Nach einem Update des Spiels wechselst du sie unter „Einstellungen“."
+  ]
+}

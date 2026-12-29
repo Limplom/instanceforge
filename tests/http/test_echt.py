@@ -1,5 +1,5 @@
 """Echte Minecraft-Server aus dem Internet (nur mit --echt, dauert mehrere Minuten)"""
-import urllib.parse
+import time, urllib.parse
 import basis
 from basis import PanelTest
 
@@ -48,6 +48,29 @@ class Echt(PanelTest):
 
     def test_paper_alt(self): self.paper("1.20.4")
     def test_paper_neu(self): self.paper("26.4.1")
+
+    def ohne_java(self, typ, liste):
+        """Bedrock und Pumpkin: laden, einstellen, starten, abfragen, im Betrieb sichern, sauber beenden"""
+        version = self.gut(self.admin.get("/api/versions/" + typ)).json[0]
+        s = self.bereit(typ, version)
+        self.gut(s.post("/config", {"max-players" if typ == "bedrock" else "max_players": "7"}))
+        self.assertEqual(self.hoch(s), ["starting", "running"], s.log()[-1500:])
+        self.assertIn(version, s.info()["ver"])
+        for _ in range(40):
+            if s.info()["players"]: break
+            time.sleep(1)
+        self.assertEqual([s.info()["players"][k] for k in ("online", "max")], [0, 7], s.log()[-1500:])
+        self.assertTrue(s.backup({"do": "run"}, sek=60)["ok"]); self.assertNotIn("Warnung", s.log())
+        if liste:
+            self.assertEqual(self.gut(s.post("/lists", {"list": liste, "value": "Kim Test"})).json, {"restart": False})
+            self.assertEqual(s.get("/lists")[liste]["entries"], ["Kim Test"])
+        s.befehl("stop"); self.assertEqual(s.warte("stopped", sek=30), ["stopping", "stopped"])
+        self.assertTrue(s.backup({"do": "restore", "file": s.get("/backups")["list"][0]["name"]})["ok"])
+        self.assertEqual(self.hoch(s)[-1], "running", s.log()[-1500:])
+        self.gut(s.post("/stop")); s.warte("stopped", sek=30)
+
+    def test_bedrock(self): self.ohne_java("bedrock", "allowlist")
+    def test_pumpkin(self): self.ohne_java("pumpkin", None)
 
     def test_forge_mit_mod(self):
         s = self.bereit("forge", "1.20.1")

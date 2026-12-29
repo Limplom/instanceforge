@@ -14,7 +14,7 @@ Wir sind ein paar Freunde und haben lange nach einem Ort gesucht, an dem mehrere
 Der Name sagt, worum es geht: Hier schmiedest du dir deine Server selbst, und jeder läuft als eigene Instanz in seinem Container. Mit Minecraft Forge und CurseForge hat das Projekt nichts zu tun, es unterstützt sie nur.
 
 ## Was es kann
-- **Minecraft**: Paper, Vanilla, Fabric, Forge und NeoForge. Mods, Plugins und Modpacks von Modrinth, Modpacks auch von CurseForge (eigener API-Schlüssel) oder als Datei.
+- **Minecraft**: Paper, Vanilla, Fabric, Forge und NeoForge, Bedrock Edition und als Experiment [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin). Mods, Plugins und Modpacks von Modrinth, Modpacks auch von CurseForge (eigener API-Schlüssel) oder als Datei.
 - **Steam-Spiele**: laden, aktualisieren und starten, mit eigenen Einstellungen je Spiel statt Config-Dateien von Hand.
 - **Mods für Steam-Spiele**: Garry's Mod, Project Zomboid, ARK, Arma 3 und DayZ (Workshop), Valheim (Thunderstore), Rust (uMod).
 - **Betrieb**: Konsole, Auslastung, Dateimanager, Backups von Hand und nach Zeitplan mit Obergrenze, Whitelist und Bannlisten.
@@ -64,6 +64,7 @@ git clone https://github.com/Limplom/instanceforge.git
 cd instanceforge
 for v in 17 21 25; do docker build --build-arg JAVA=$v -t instanceforge/java:$v images/java; done
 docker build -t instanceforge/steam images/steam
+docker build -t instanceforge/native images/native
 cargo build --release
 ./target/release/instanceforge
 ```

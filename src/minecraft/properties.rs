@@ -60,7 +60,7 @@ pub struct Setting {
 }
 
 fn visible(spec: &ServerSpec, props: &Props) -> Result<Vec<&'static Prop>> {
-    if spec.kind == Kind::Steam { return Err(Error::bad("Nur für Minecraft-Server")); }
+    if !spec.kind.java() { return Err(Error::bad("Nur für Minecraft-Server")); }
     let old = spec.kind == Kind::Manual || numbers(&spec.version) < vec![1, 21, 9];
     // level-name schreibt nur Minecraft selbst: dann ist die Datei vollständig
     let complete = props.contains_key("level-name");

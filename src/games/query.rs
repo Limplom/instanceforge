@@ -1,7 +1,7 @@
 //! Spielerzahl laufender Server: A2S (Steam-Serverabfrage über UDP) und die Serverliste von Minecraft (TCP).
 //! Die Antworten kommen vom Spielserver und sind nicht vertrauenswürdig: Alles ist in Zeit, Größe und Länge begrenzt.
 use super::{Game, Protocol, cmd, resolve_port};
-use crate::{model::{Kind, ServerSpec}, runtime::Runtime};
+use crate::{model::ServerSpec, runtime::Runtime};
 use serde::Serialize;
 use std::{io::{Error, ErrorKind, Result}, net::SocketAddr, time::Duration};
 use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::{TcpStream, UdpSocket}, time::timeout};
@@ -22,7 +22,9 @@ pub async fn players(runtime: &dyn Runtime, spec: &ServerSpec, game: Option<&Gam
     let addresses = runtime.reach(&spec.name, port, spec.all_ports().contains(&port)).await.unwrap_or_default();
     for to in addresses {
         let result = match game.and_then(|g| g.query.as_ref()).map(|q| q.kind) {
-            _ if spec.kind != Kind::Steam => minecraft(to).await,
+            _ if spec.kind.java() => minecraft(to).await,
+            Some(Protocol::Java) => minecraft(to).await,
+            Some(Protocol::Nethernet) => nethernet(to).await,
             Some(Protocol::Unreal2) => unreal2(to).await,
             Some(Protocol::Assetto) => assetto(to).await,
             _ => a2s(to).await,
@@ -34,7 +36,7 @@ pub async fn players(runtime: &dyn Runtime, spec: &ServerSpec, game: Option<&Gam
 
 /// Port der Abfrage. Ohne gibt es keine Spielerzahl.
 pub fn port(spec: &ServerSpec, game: Option<&Game>) -> Option<u16> {
-    if spec.kind != Kind::Steam { return Some(spec.port).filter(|p| *p > 0); }
+    if spec.kind.java() { return Some(spec.port).filter(|p| *p > 0); }
     let port = &game?.query.as_ref()?.port;
     match port.strip_prefix("arg:") {
         Some(arg) => cmd::get(&spec.cmd.as_ref()?.replace("{PORT}", &spec.port.to_string()), arg).ok()??.parse().ok().filter(|p| *p > 0),
@@ -221,6 +223,13 @@ async fn assetto(to: SocketAddr) -> Result<Players> {
 
 // ---------- Minecraft ----------
 
+/// Bedrock seit 1.26.60: Auskunft über HTTP auf dem Hauptport. Namen nennt der Server nicht.
+async fn nethernet(to: SocketAddr) -> Result<Players> {
+    let j = get_json(to, "/v1/join").await?;
+    let number = |k: &str| j[k].as_u64().and_then(|n| u32::try_from(n).ok());
+    Ok(Players { online: number("players").ok_or_else(|| bad("keine Spielerzahl"))?, max: number("maxPlayers").unwrap_or(0), ..Default::default() })
+}
+
 fn varint(mut n: u32) -> Vec<u8> {
     let mut out = Vec::new();
     while n > 127 { out.push(n as u8 | 128); n >>= 7; }
@@ -384,6 +393,25 @@ mod tests {
         for broken in ["", "{}", "[1]", r#"{"clients":-1}"#] { assert!(start(broken).await.is_err(), "{broken}"); }
     }
 
+    #[tokio::test]
+    async fn bedrock_info() {
+        let start = async |info: &'static str| {
+            let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let at = l.local_addr().unwrap();
+            tokio::spawn(async move {
+                let (mut s, _) = l.accept().await.unwrap();
+                let mut b = [0; 500];
+                let n = s.read(&mut b).await.unwrap();
+                assert!(b[..n].starts_with(b"GET /v1/join HTTP/1."));
+                let _ = s.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{info}").as_bytes()).await;
+            });
+            nethernet(at).await
+        };
+        let p = start(r#"{"name":"Mein Server","protocol":2259,"version":"1.26.71","level":"w","players":2,"maxPlayers":5,"gameType":0}"#).await.unwrap();
+        assert_eq!(p, Players { online: 2, max: 5, ..Default::default() });
+        for broken in ["", "{}", "[1]", r#"{"players":-1}"#] { assert!(start(broken).await.is_err(), "{broken}"); }
+    }
+
     async fn ping(answer: Vec<u8>) -> Result<Players> {
         let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let at = l.local_addr().unwrap();
@@ -409,7 +437,7 @@ mod tests {
             assert_eq!(port(&s, Some(&game(p))), want, "{p}");
         }
         assert_eq!((port(&s, None), port(&s, Some(&Game::default()))), (None, None));
-        s.kind = Kind::Paper;
+        s.kind = crate::model::Kind::Paper;
         assert_eq!(port(&s, None), Some(25565));
     }
 }

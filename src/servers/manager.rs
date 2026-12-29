@@ -5,7 +5,7 @@ use crate::{
     error::{Error, Result},
     files::ServerDir,
     games::{self, query::{self, Players}},
-    minecraft::{self, install, properties, version_text},
+    minecraft::{self, install, native, properties, version_text},
     model::{Kind, ServerSpec, State},
     runtime::{ContainerSpec, Usage},
     state::AppState,
@@ -177,7 +177,14 @@ pub fn save_spec(state: &AppState, spec: &ServerSpec) -> Result<()> {
 /// Obergrenze des Containers. Java braucht neben dem Heap noch Speicher für Klassen, Threads und Netzwerk.
 pub fn memory_limit(spec: &ServerSpec) -> Option<u64> {
     let gb = u64::from(spec.ram?) * GIB;
-    Some(if spec.kind == Kind::Steam { gb } else { gb + (gb / 4).max(GIB) })
+    Some(if !spec.kind.java() { gb } else { gb + (gb / 4).max(GIB) })
+}
+
+const NATIVE_IMAGE: &str = "instanceforge/native:latest";
+/// Befehle an der Konsole, damit sich die Welt eines laufenden Servers sichern lässt: Speichern anhalten, alles schreiben
+/// lassen, wieder freigeben. `None`: Das Spiel kennt so etwas nicht.
+pub fn saving(kind: Kind) -> Option<[&'static str; 3]> {
+    match kind { Kind::Steam => None, Kind::Bedrock => Some(["save hold", "save query", "save resume"]), _ => Some(["save-off", "save-all flush", "save-on"]) }
 }
 
 fn java_image(java: u32) -> String { format!("instanceforge/java:{java}") }
@@ -250,16 +257,24 @@ async fn launch(state: &AppState, name: &str, live: &Arc<Live>) -> Result<()> {
             }
         }
         let d = dir(state, name)?;
-        if spec.kind == Kind::Steam {
-            steam::install::start_command(&spec)?;
-            addons::before_start(state, &spec, live, spec.steam.autoupdate != Some(false)).await;
+        if !spec.kind.java() {
+            let steam = spec.kind == Kind::Steam;
+            if steam {
+                steam::install::start_command(&spec)?;
+                addons::before_start(state, &spec, live, spec.steam.autoupdate != Some(false)).await;
+            } else { native::start_command(&d, &spec)?; }
             if let Some(game) = games::of(&spec) {
                 let _notes = live.notes.lock().await;
                 let (store, before) = (store(state, name), spec.cmd.clone());
+                let d = dir(state, name)?;
                 let (changed, trouble) = tokio::task::spawn_blocking(move || { let t = games::before_start(&d, &store, &mut spec, game); (spec, t) }).await.map_err(Error::internal)?;
                 spec = changed;
                 if spec.cmd != before { save_spec(state, &spec)?; }
                 for t in trouble { live.log(format!("[Panel] Config nicht eingetragen: {t}")); }
+            }
+            if !steam {
+                state.runtime.start(&container(state, &spec, NATIVE_IMAGE.into(), native::start_command(&d, &spec)?)).await?;
+                return Ok(false);
             }
             let command = steam::install::start_command(&spec)?;
             if spec.all_ports().is_empty() { live.log("[Panel] Kein Port eingetragen: Von außen ist der Server so nicht erreichbar."); }
@@ -310,7 +325,7 @@ async fn quit(state: &AppState, name: &str) {
     let spec = spec(state, name).ok();
     let own = spec.as_ref().and_then(games::of).and_then(|g| g.stop.as_deref());
     let sent = match own {
-        _ if spec.as_ref().is_none_or(|s| s.kind != Kind::Steam) => state.runtime.input(name, "stop").await,
+        _ if spec.as_ref().is_none_or(|s| s.kind.java()) => state.runtime.input(name, "stop").await,
         None => state.runtime.interrupt(name).await,
         Some(stop) => match state.runtime.input(name, stop).await {
             Ok(()) => { interrupt_later(state, name); Ok(()) }
@@ -402,11 +417,13 @@ fn seen(live: &Live, line: &str) {
 }
 /// `[12:00:00] [Server thread/INFO]: Done (3.123s)! For help, type "help"`. Chat hat vor dem Text immer einen Namen.
 fn started(line: &str) -> bool {
+    if line.ends_with(" INFO] Server started.") || line.contains(" INFO Started server; took ") { return true; } // Bedrock, Pumpkin
     line.split_once("]: Done (").and_then(|(_, x)| x.split_once("s)!")).is_some_and(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit() || b == b'.' || b == b','))
 }
 
 /// `[12:00:00] [Server thread/INFO]: Saved the game`, vor 1.13 „the world“, bei Paper 26 mit „System chat: “ davor.
 fn stored(line: &str) -> bool {
+    if line == "Saved the game" || line.ends_with(" INFO] Data saved. Files are now ready to be copied.") { return true; } // Pumpkin, Bedrock
     line.split_once("]: ").is_some_and(|(_, x)| x.strip_prefix("System chat: ").unwrap_or(x).starts_with("Saved the "))
 }
 
@@ -496,7 +513,7 @@ pub async fn command(state: &AppState, name: &str, text: &str) -> Result<()> {
     let text: String = text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     let live = state.servers.get(name);
     let spec = spec(state, name)?;
-    let stop = if spec.kind == Kind::Steam { games::of(&spec).and_then(|g| g.stop.as_deref()).is_some_and(|s| s == text.trim()) } else { matches!(text.trim(), "stop" | "/stop") };
+    let stop = if !spec.kind.java() { games::of(&spec).and_then(|g| g.stop.as_deref()).is_some_and(|s| s == text.trim()) } else { matches!(text.trim(), "stop" | "/stop") };
     {
         let mut i = live.lock();
         if !i.up { return Err(Error::conflict("Der Server läuft nicht")); }
@@ -590,7 +607,7 @@ pub async fn resume(state: &AppState) -> Result<()> {
     for name in state.runtime.running().await? {
         let Ok(spec) = spec(state, &name) else { tracing::warn!("Container {name} gehört zu keinem Server"); continue };
         // Endete das Panel mitten in einem Backup, würde der Server sonst nie wieder von selbst speichern
-        if spec.kind != Kind::Steam && let Err(e) = state.runtime.input(&name, "save-on").await { tracing::warn!("{name}: {e}"); }
+        if let Some([.., on]) = saving(spec.kind) && let Err(e) = state.runtime.input(&name, on).await { tracing::warn!("{name}: {e}"); }
         let live = state.servers.get(&name);
         { let mut i = live.lock(); (i.state, i.up) = (State::Running, true); }
         live.log("[Panel] Neu verbunden");
@@ -623,6 +640,9 @@ mod tests {
         assert!(stored("[12:00:00] [Server thread/INFO]: Saved the game"));
         assert!(stored("[12:00:00] [Server thread/INFO] [minecraft/MinecraftServer]: Saved the game"));
         assert!(stored("[12:00:00 INFO]: System chat: Saved the game"));
+        assert!(stored("Saved the game"));
+        assert!(stored("[2026-12-29 10:08:05:767 INFO] Data saved. Files are now ready to be copied."));
+        assert!(!stored("[2026-12-29 10:03:36:212 ERROR] A previous save has not been completed."));
         assert!(!stored("[12:00:00] [Server thread/INFO]: <kim> Saved the game"));
         assert!(!stored("[12:00:00] [Server thread/INFO]: <kim> ]: Saved the game"));
     }
@@ -632,5 +652,7 @@ mod tests {
         assert!(started("[20:54:29] [Server thread/INFO] [minecraft/DedicatedServer]: Done (1,5s)! For help"));
         assert!(!started("[12:00:00] [Server thread/INFO]: <kim> ]: Done (jetzts)!"));
         assert!(!started("[12:00:00] [Server thread/INFO]: Done (s)!"));
+        assert!(started("[2026-12-29 10:03:17:930 INFO] Server started."));
+        assert!(started("10:04:39  INFO Started server; took 20ms"));
     }
 }

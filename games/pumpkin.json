@@ -1,0 +1,44 @@
+{
+  "checked": "real",
+  "sources": ["https://docs.pumpkinmc.org/", "https://github.com/Pumpkin-MC/Pumpkin"],
+  "files": {"main": {"path": "pumpkin.toml", "format": "toml", "create": "[networking.java]\nmax_players = 20\nmotd = \"Pumpkin Server\"\n\n[telemetry]\nenabled = false\n"}},
+  "settings": [
+    {"key": "motd", "label": "Beschreibung in der Serverliste", "group": "Allgemein", "type": "text", "in": "main", "section": "networking.java"},
+    {"key": "max_players", "label": "Spielerplätze", "group": "Allgemein", "type": "int", "in": "main", "default": 1000, "section": "networking.java", "min": 1, "max": 100000},
+    {"key": "white_list", "label": "Whitelist aktiv", "group": "Allgemein", "type": "bool", "in": "main", "default": false, "hint": "Spieler trägst du in der Konsole mit „whitelist add“ ein"},
+    {"key": "online_mode", "label": "Spielerkonten prüfen (Online-Modus)", "group": "Allgemein", "type": "bool", "in": "main", "default": true, "hint": "Aus: Jeder kann sich mit beliebigem Namen anmelden, auch als OP", "section": "networking.java"},
+    {"key": "default_gamemode", "label": "Spielmodus", "group": "Spielregeln", "type": "select", "in": "main", "default": "Survival", "options": [["Survival", "Überleben"], ["Creative", "Kreativ"], ["Adventure", "Abenteuer"], ["Spectator", "Zuschauer"]]},
+    {"key": "force_gamemode", "label": "Spielmodus beim Beitritt erzwingen", "group": "Spielregeln", "type": "bool", "in": "main", "default": false},
+    {"key": "default_difficulty", "label": "Schwierigkeit", "group": "Spielregeln", "type": "select", "in": "main", "default": "Normal", "options": [["Peaceful", "Friedlich"], ["Easy", "Einfach"], ["Normal", "Normal"], ["Hard", "Schwer"]]},
+    {"key": "hardcore", "label": "Hardcore", "group": "Spielregeln", "type": "bool", "in": "main", "default": false},
+    {"key": "pvp", "label": "PvP (Spieler gegen Spieler)", "group": "Spielregeln", "type": "bool", "in": "main", "default": true, "name": "enabled", "section": "pvp"},
+    {"key": "allow_flight", "label": "Fliegen erlauben", "group": "Spielregeln", "type": "bool", "in": "main", "default": false},
+    {"key": "spawn_protection", "label": "Spawn-Schutz (Blöcke)", "group": "Spielregeln", "type": "int", "in": "main", "default": 16, "hint": "0 = aus. Greift erst, wenn es mindestens einen OP gibt", "min": 0, "max": 10000},
+    {"key": "seed", "label": "Welt-Seed", "group": "Welt", "type": "text", "in": "main", "hint": "Wirkt nur bei einer neuen Welt"},
+    {"key": "allow_nether", "label": "Nether erlauben", "group": "Welt", "type": "bool", "in": "main", "default": true},
+    {"key": "allow_end", "label": "Ende erlauben", "group": "Welt", "type": "bool", "in": "main", "default": true},
+    {"key": "view_distance", "label": "Sichtweite (Chunks)", "group": "Leistung", "type": "int", "in": "main", "default": 16, "hint": "Höher braucht deutlich mehr RAM und CPU", "section": "networking.java", "min": 2, "max": 32},
+    {"key": "simulation_distance", "label": "Simulationsweite (Chunks)", "group": "Leistung", "type": "int", "in": "main", "default": 16, "hint": "Umkreis, in dem Mobs und Redstone aktiv sind", "section": "networking.java", "min": 2, "max": 32},
+    {"key": "bedrock", "label": "Spieler mit Bedrock Edition erlauben", "group": "Netzwerk", "type": "bool", "in": "main", "default": true, "hint": "Sie verbinden sich über den Port nach dem Hauptport", "name": "enabled", "section": "networking.bedrock"},
+    {"key": "external_ip", "label": "Adresse für Mitspieler mit Bedrock", "group": "Netzwerk", "type": "text", "in": "main", "default": "", "hint": "Für das Heimnetz trägt das Panel die Adresse dieses Rechners ein. Spielt jemand aus dem Internet mit, gehört hier deine öffentliche IP-Adresse hin", "section": "networking.bedrock.nethernet", "max": 45, "address": true},
+    {"key": "telemetry", "label": "Anonyme Nutzungsdaten an die Pumpkin-Entwickler senden", "group": "Netzwerk", "type": "bool", "in": "main", "default": true, "name": "enabled", "section": "telemetry"},
+    {"key": "java-port", "type": "text", "in": "main", "name": "address", "section": "networking.java", "port": true, "before": "0.0.0.0:"},
+    {"key": "bedrock-port", "type": "text", "in": "main", "name": "address", "section": "networking.bedrock.nethernet", "port": "+1", "before": "0.0.0.0:"}
+  ],
+  "query": {"port": "+0", "kind": "java"},
+  "saves": "world",
+  "stop": "stop",
+  "commands": [
+    {"label": "Spieler anzeigen", "cmd": "list"},
+    {"label": "Nachricht an alle", "cmd": "say {text}"},
+    {"label": "Spieler kicken", "cmd": "kick {text}"},
+    {"label": "Spieler zum Operator machen", "cmd": "op {text}"},
+    {"label": "Auf die Whitelist setzen", "cmd": "whitelist add {text}"},
+    {"label": "Spieler bannen", "cmd": "ban {text}"},
+    {"label": "Welt speichern", "cmd": "save-all"}
+  ],
+  "notes": [
+    "Experimentell: Pumpkin ist ein freier Nachbau des Minecraft-Servers in Rust und noch nicht fertig. Manches aus dem Spiel fehlt, und nach einem Update kann eine Welt unbrauchbar sein. Mach regelmäßig Backups.",
+    "Plugins und Mods für Paper, Fabric oder Forge laufen hier nicht."
+  ]
+}

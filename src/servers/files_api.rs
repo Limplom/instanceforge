@@ -6,7 +6,7 @@ use crate::{
     auth::{Access, Right},
     error::{Error, Result},
     files::{NewFile, ServerDir, explain},
-    model::{Kind, State as Phase},
+    model::State as Phase,
     state::AppState,
 };
 use axum::{
@@ -132,10 +132,10 @@ async fn import_files(state: &AppState, a: &Access, form: Form, what: &mut Strin
     a.require(Right::Files)?; // kann während der Übertragung entzogen worden sein
     let _reserved = live.reserve(Phase::Installing)?;
     let _files = live.files.lock().await;
-    let steam = spec(state, &a.server)?.kind == Kind::Steam;
+    let java = spec(state, &a.server)?.kind.java();
     spawn_blocking(move || match got {
         Import::Jar(new) => new.commit(),
-        Import::Zip(file) => unpack(&d, file, steam),
+        Import::Zip(file) => unpack(&d, file, java),
     }).await.map_err(Error::internal)??;
     Ok(Json(json!({})))
 }
@@ -151,7 +151,7 @@ fn spool(state: &AppState) -> Result<File> {
 }
 
 /// Serverdateien aus einem ZIP übernehmen. Liegt alles in einem einzigen Ordner, zählt dessen Inhalt.
-fn unpack(d: &ServerDir, file: File, steam: bool) -> Result<()> {
+fn unpack(d: &ServerDir, file: File, java: bool) -> Result<()> {
     let mut archive = Archive::open(file, Limits::default())?;
     let wanted = |n: &str| !n.starts_with("__MACOSX/");
     let top = {
@@ -161,7 +161,7 @@ fn unpack(d: &ServerDir, file: File, steam: bool) -> Result<()> {
     let count = archive.unpack(d, |n| if wanted(n) { n.strip_prefix(&top).map(Into::into) } else { None })?;
     if count == 0 { return Err(Error::bad("Das Archiv ist leer")); }
     // Der EULA wurde schon beim Anlegen zugestimmt
-    if !steam { d.write("eula.txt", b"eula=true\n")?; }
+    if java { d.write("eula.txt", b"eula=true\n")?; }
     Ok(())
 }
 

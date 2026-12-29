@@ -6,7 +6,11 @@ pub enum Role { Admin, User }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Kind { Paper, Vanilla, Fabric, Forge, Neoforge, Manual, Steam }
+pub enum Kind { Paper, Vanilla, Fabric, Forge, Neoforge, Manual, Steam, Bedrock, Pumpkin }
+impl Kind {
+    /// Java Edition: `server.properties`, Spielerlisten und Konsole von Minecraft. Alle anderen beschreibt `games/*.json`.
+    pub fn java(self) -> bool { !matches!(self, Self::Steam | Self::Bedrock | Self::Pumpkin) }
+}
 
 /// Zustand, wie ihn die Oberfläche kennt.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

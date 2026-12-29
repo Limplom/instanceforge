@@ -15,6 +15,9 @@ pub fn version_text(dir: &ServerDir, spec: &ServerSpec, live: Option<&str>) -> S
         let v = live.map(str::to_owned).or_else(|| cached_jar_version(dir, &spec.name));
         return v.map_or("Version noch unbekannt".into(), |v| format!("Minecraft {v}"));
     }
+    if spec.kind == Kind::Pumpkin {
+        return format!("Pumpkin {}{}", spec.version, spec.installed.as_ref().map_or(String::new(), |v| format!(" · Minecraft {v}")));
+    }
     let extra = spec.installed.as_ref().map(|x| format!(" · {} {x}", if spec.kind == Kind::Paper { "Build" } else { "Loader" }));
     format!("{} {}{}", label(spec.kind), live.unwrap_or(&spec.version), extra.unwrap_or_default())
 }

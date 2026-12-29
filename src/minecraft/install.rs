@@ -1,6 +1,6 @@
 //! Serverdateien laden und Startbefehle. Forge- und NeoForge-Installer führen fremden Code aus und laufen
 //! deshalb im Container: `prepare` lädt sie nur und gibt den Befehl zurück, `finish` prüft das Ergebnis.
-use super::{gateway, get, get_json, label, numbers, unreachable, versions::{self, valid_version}};
+use super::{gateway, get, get_json, label, native, numbers, unreachable, versions::{self, valid_version}};
 use crate::{error::{Error, Result}, files::ServerDir, model::{Kind, ServerSpec}};
 use futures_util::StreamExt;
 use serde_json::Value;
@@ -30,7 +30,7 @@ pub fn java_version(spec: &ServerSpec) -> u32 {
 
 /// Startbefehl für den Container, Arbeitsordner ist der Serverordner.
 pub fn start_command(dir: &ServerDir, spec: &ServerSpec) -> Result<Vec<String>> {
-    if spec.kind == Kind::Steam { return Err(Error::bad("Nur für Minecraft-Server")); }
+    if !spec.kind.java() { return Err(Error::bad("Nur für Minecraft-Server")); }
     let ram = spec.ram.filter(|r| *r > 0).ok_or_else(|| Error::bad("Minecraft braucht eine RAM-Angabe"))?;
     let missing = || Error::bad("Serverdateien fehlen. Bitte unter Einstellungen „Serverdateien neu laden“ anklicken");
     let mut cmd = vec!["java".to_owned()];
@@ -101,6 +101,7 @@ pub async fn prepare(http: &reqwest::Client, dir: &ServerDir, spec: &ServerSpec,
             let command = ["java", "-jar", INSTALLER, "--installServer"].map(String::from).to_vec();
             Ok(Prepared::Run { command, java: java_version(spec), loader })
         }
+        Kind::Bedrock | Kind::Pumpkin => native::prepare(http, dir, spec).await,
         Kind::Manual | Kind::Steam => Err(Error::bad("Nur für Minecraft-Server")),
     }
 }
@@ -115,8 +116,8 @@ pub fn finish(dir: &ServerDir, spec: &ServerSpec, loader: &str, exit: i64) -> Re
     Ok(loader.to_owned())
 }
 
-fn unavailable() -> Error { Error::bad("Version nicht verfügbar") }
-fn unreadable() -> Error { gateway("Die Antwort der Downloadquelle ist nicht lesbar") }
+pub(super) fn unavailable() -> Error { Error::bad("Version nicht verfügbar") }
+pub(super) fn unreadable() -> Error { gateway("Die Antwort der Downloadquelle ist nicht lesbar") }
 
 /// Loader-Versionen landen in Adressen und Pfaden und können aus Modpacks stammen.
 fn check_loader(l: &str) -> Result<()> {
@@ -157,10 +158,10 @@ async fn fabric_stable(http: &reqwest::Client, what: &str) -> Result<String> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-enum Sum { Sha1(String), Sha256(String) }
+pub(super) enum Sum { Sha1(String), Sha256(String) }
 
 /// Datei in den Serverordner laden. Unter ihrem Namen erscheint sie erst vollständig und geprüft.
-async fn download(http: &reqwest::Client, url: &str, dir: &ServerDir, name: &str, sum: Option<Sum>) -> Result<()> {
+pub(super) async fn download(http: &reqwest::Client, url: &str, dir: &ServerDir, name: &str, sum: Option<Sum>) -> Result<()> {
     // Keine Grenze für den ganzen Download, nur dafür, wie lange nichts ankommen darf
     let wait = Duration::from_secs(60);
     let stalled = |_| gateway("Der Download ist hängen geblieben, bitte erneut versuchen");

@@ -105,7 +105,7 @@ Every `POST` by a signed-in user and every backup download is recorded with its 
 ## Machine and versions
 **GET `/api/stats`** → `{cpu: percent, cores, ram: [used, total], disk: [used, total]}` in bytes.
 
-**GET `/api/versions/{kind}`** → `["26.4.1", "1.21.11", …]`, newest first, only finished versions from 1.18 on. `kind`: `paper`, `vanilla`, `fabric`, `forge`, `neoforge`, otherwise 404.
+**GET `/api/versions/{kind}`** → `["26.4.1", "1.21.11", …]`, newest first, only finished versions from 1.18 on. `kind`: `paper`, `vanilla`, `fabric`, `forge`, `neoforge`, `bedrock` (only the current version, Mojang lists no others), `pumpkin` (its own version numbers), otherwise 404.
 
 ## Servers
 **States** (`state`): `stopped`, `starting`, `running`, `stopping`, `restarting`, `installing`, `updating` (Steam update before the start), `backup`, `restoring` (both only while the server is stopped). For Paper, Vanilla, Fabric, Forge and NeoForge, `starting` ends with the line `]: Done (…s)!`; `manual` and `steam` count as `running` immediately. “Must be stopped” below always means: 409 if `state` is not `stopped`.
@@ -114,7 +114,7 @@ Every `POST` by a signed-in user and every backup download is recorded with its 
 
 | Field | Contents |
 |---|---|
-| `name`, `type`, `game`, `version` | `type`: `paper`, `vanilla`, `fabric`, `forge`, `neoforge`, `manual`, `steam` |
+| `name`, `type`, `game`, `version` | `type`: `paper`, `vanilla`, `fabric`, `forge`, `neoforge`, `bedrock`, `pumpkin`, `manual`, `steam` |
 | `state`, `ver` | state; readable version, e.g. `Paper 1.21.11 · Build 77`, `Fabric 26.4.1 · Loader 0.20.1`, `Minecraft 1.20.4` or `Version noch unbekannt` (version not known yet, manual), `Build 17654321 (geladen am 23.12.2025) · Zweig test` (downloaded on, branch) or `Noch nicht installiert` (not installed yet, steam) |
 | `port`, `ram`, `cores`, `mem` | old version: text or `null`. The tests accept numbers too. `ram` in GB (heap for Minecraft), `mem` the same as an upper limit for Steam |
 | `cpu`, `used`, `limit`, `cpucores` | percent of the allowed cores, bytes without file cache, limit in bytes (Minecraft: `ram` plus a quarter, at least 1 GB); `null` if not measurable or stopped |
@@ -155,7 +155,7 @@ Every `POST` by a signed-in user and every backup download is recorded with its 
 **Rust:** unknown actions give 404; the old version reports success.
 
 ## Config and players
-This section applies to Minecraft and `manual`. Steam: 400 `Nur für Minecraft-Server` (Minecraft servers only); in Rust only for `/players`, for the rest see “Steam games”.
+This section applies to Minecraft Java Edition and `manual`. `bedrock` and `pumpkin` behave like Steam games here (see “Steam games”): settings and lists come from `games/*.json`. Steam: 400 `Nur für Minecraft-Server` (Minecraft servers only); in Rust only for `/players`, for the rest see “Steam games”.
 
 **GET `/config`** → `[{key, label, type, options, value, hint, pending}]`. `type`: `bool`, `text`, `select` (`options` = list) or `int` (`options` = `[min, max]`). `value` is always text, `null` for `white-list` if undecided. `pending`: remembered, takes effect after the restart. `pvp`, `allow-nether`, `spawn-monsters` and `enable-command-block` only exist before 1.21.9 and for `manual`. Once Minecraft has written the file (`level-name` present), only entries it contains appear.
 

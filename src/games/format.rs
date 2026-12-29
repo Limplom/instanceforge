@@ -10,7 +10,7 @@ use std::ops::Range;
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Format { Ini, Cfg, Json, XmlProperty, Xml, UeStruct, Space, Lua, Sii, Bohemia }
+pub enum Format { Ini, Cfg, Json, XmlProperty, Xml, UeStruct, Space, Lua, Sii, Bohemia, Toml }
 
 /// Wo ein Wert steht.
 #[derive(Clone, Copy, Debug)]
