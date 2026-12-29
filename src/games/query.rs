@@ -114,8 +114,7 @@ fn join(parts: &[Vec<u8>]) -> Option<Vec<u8>> {
     if total == 0 || usize::from(total) > MAX_PACKETS { return None; }
     let mut out = Vec::new();
     for want in 0..total { out.extend(mine.iter().find(|p| number(p) == (want, total))?.get(head..)?); }
-    out.drain(..4);
-    Some(out)
+    out.get(4..).map(Into::into)
 }
 
 fn info(kind: u8, mut r: Reader) -> Option<Result<Players>> {
@@ -270,6 +269,13 @@ mod tests {
         let mut out = vec![b'D', names.len() as u8];
         for n in names { out.extend([&[0][..], n.as_bytes(), &[0; 9]].concat()); }
         out
+    }
+
+    #[test]
+    fn split_answer_without_content() {
+        // Ein zweites Paket mit derselben Nummer ist leer und kommt zuerst
+        let head = b"\xfe\xff\xff\xff\x01\0\0\0\x01\0".to_vec();
+        assert_eq!(join(&[head.clone(), [&head[..], HEAD, b"x"].concat()]), None);
     }
 
     /// Nachgestellter Server: `answer` bekommt jede Anfrage und liefert die Pakete dazu.
