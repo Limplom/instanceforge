@@ -23,11 +23,13 @@ class Ergebnis(unittest.TestResult):
     def startTest(self, t): super().startTest(t); self.jetzt = {"test": t.id(), "art": "ok", "text": ""}; self.t0 = time.time()
     def stopTest(self, t): self.zeilen.append(self.jetzt | {"dauer": time.time() - self.t0}); super().stopTest(t)
     def merke(self, test, art, text):
+        # Aus setUpClass: Es betrifft die ganze Klasse, und noch läuft kein Test
+        if not isinstance(test, unittest.TestCase): self.zeilen.append({"test": str(test), "art": art, "text": text, "dauer": 0}); return
         if art == "fehler" and self.jetzt["art"] == "fehler": self.jetzt["text"] += "\n" + text
         elif art == "fehler" or self.jetzt["art"] == "ok": self.jetzt |= {"art": art, "text": text}
     def schlecht(self, t, e):
         # Fehlte unterwegs schon ein Endpunkt, ist ein späterer Fehler nur die Folge davon
-        if self.jetzt["art"] != "fehlt": self.merke(t, "fehler", self._exc_info_to_string(e, t))
+        if not isinstance(t, unittest.TestCase) or self.jetzt["art"] != "fehlt": self.merke(t, "fehler", self._exc_info_to_string(e, t))
     def addError(self, t, e): super().addError(t, e); self.schlecht(t, e)
     def addFailure(self, t, e): super().addFailure(t, e); self.schlecht(t, e)
     def addSubTest(self, t, sub, e):

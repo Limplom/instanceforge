@@ -10,9 +10,9 @@ store=$HOME/.local/share/IsolatedStorage/aaa.bbb/ccc.ddd/Url.eee/AssemFiles/acco
 if [ -n "$qr" ]; then
   echo 'Logging in with QR code...'
   printf 'Use the Steam Mobile App to sign in with this QR code:\n██  \n  ██\n'
-  sleep 1.5
+  sleep 4
   printf '\nThe QR code has changed:\nUse the Steam Mobile App to sign in with this QR code:\n  ██\n██  \n'
-  sleep 1.5
+  sleep 4
   mkdir -p "${store%/*}"
   # Protobuf in einem ungepackten Deflate-Block: Feld 4 mit dem Paar aus Name und Token
   pair=$'\x0a\x07qrkonto\x12\x10TOKEN-qrkonto-xx'
