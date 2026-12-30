@@ -300,6 +300,18 @@ class Oberflaeche(PanelTest):
         s.set_viewport_size({"width": 390, "height": 800}); s.click("#burger"); v.scroll_into_view_if_needed(); self.assertTrue(v.is_visible())
         self.sauber(s)
 
+    def test_logo(self):
+        """Menü, Kopfzeile auf dem Handy, Anmeldeseite und Browser-Tab zeigen das Logo wirklich an"""
+        s = self.seite(); bild = os.environ.get("BILDER")
+        def da(wo): s.wait_for_selector(wo); self.assertTrue(s.eval_on_selector(wo, "async e => { await e.decode(); return e.naturalWidth > 0 && e.alt == 'InstanceForge' }"), wo)
+        da("#side .brand img")
+        if bild: s.screenshot(path=bild + "/logo-menue.png")
+        self.assertEqual(self.admin.get(s.get_attribute("link[rel=icon]", "href"), roh=True).header["content-type"], "image/svg+xml")
+        s.set_viewport_size({"width": 390, "height": 800}); da("#bar img")
+        if bild: s.screenshot(path=bild + "/logo-handy.png")
+        s.click("#burger"); s.click("#side button:has-text('Abmelden')"); s.wait_for_selector("#login:visible"); da("#login img")
+        if bild: s.screenshot(path=bild + "/logo-anmelden-handy.png"); s.set_viewport_size({"width": 1280, "height": 800}); s.screenshot(path=bild + "/logo-anmelden.png")
+
     def test_neue_version(self):
         """Admins sehen den Hinweis mit dem Befehl, andere nicht"""
         s = self.seite(); s.click("#side .update:has-text('Version 99.1.0 verfügbar')")

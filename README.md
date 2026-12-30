@@ -1,4 +1,4 @@
-# InstanceForge
+<h1 align="center"><img src="web/logo.svg" alt="InstanceForge" width="300"></h1>
 
 *[Deutsch](README.de.md)*
 

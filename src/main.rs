@@ -91,9 +91,13 @@ fn web_state() -> u64 {
 }
 
 const JS: &str = "text/javascript; charset=utf-8";
+const SVG: &str = "image/svg+xml";
 /// Eingebaute Dateien der Oberfläche
 const WEB: &[(&str, &str, &str)] = &[
     ("/app.css", "text/css; charset=utf-8", include_str!("../web/app.css")),
+    ("/icon.svg", SVG, include_str!("../web/icon.svg")),
+    ("/logo.svg", SVG, include_str!("../web/logo.svg")),
+    ("/name.svg", SVG, include_str!("../web/name.svg")),
     ("/app.js", JS, include_str!("../web/app.js")),
     ("/ui.js", JS, include_str!("../web/ui.js")),
     ("/i18n.js", JS, include_str!("../web/i18n.js")),

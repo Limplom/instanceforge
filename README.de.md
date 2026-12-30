@@ -1,4 +1,4 @@
-# InstanceForge
+<h1 align="center"><img src="web/logo.svg" alt="InstanceForge" width="300"></h1>
 
 *[English](README.md)*
 
@@ -6,7 +6,7 @@ Ein offenes Web-Panel für eigene Spielserver: Minecraft und über 100 Steam-Spi
 
 > **Früher Stand.** Das Panel funktioniert, ist aber jung und wurde noch nicht unabhängig auf Sicherheitslücken geprüft. Stell es nicht offen ins Internet und behalte eigene Backups.
 
-![Übersicht](docs/images/overview.png)
+![Übersicht](docs/images/overview.de.png)
 
 ## Warum es InstanceForge gibt
 Wir sind ein paar Freunde und haben lange nach einem Ort gesucht, an dem mehrere Spielserver gleichzeitig laufen, ohne dafür zu bezahlen. Gefunden haben wir keinen, der uns gefiel, also bauen wir ihn selbst.
@@ -21,7 +21,7 @@ Der Name sagt, worum es geht: Hier schmiedest du dir deine Server selbst, und je
 - **Mehrere Benutzer**: Rechte je Benutzer und Server, Zwei-Faktor-Anmeldung, dazu ein Protokoll, wer was gemacht hat.
 - **Oberfläche**: Deutsch, Englisch, Französisch, Spanisch, Polnisch und Türkisch, mehrere Farben, auch am Handy.
 
-![Mods für Rust](docs/images/mods.png)
+![Mods für Rust](docs/images/mods.de.png)
 
 ## Installieren
 Du brauchst einen Rechner oder eine VM mit Linux (Intel oder AMD, 64 Bit) und mindestens 6 GB freien Platz, dazu den Platz für deine Spiele.
